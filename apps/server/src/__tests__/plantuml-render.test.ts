@@ -1,0 +1,149 @@
+// PlantUML/Kroki render proxy, without network. The source is encoded into the Kroki path, so it
+// cannot choose the URL. Page-view authz is tested with the route.
+import { describe, it, expect } from 'vitest'
+import { inflateSync } from 'node:zlib'
+import { renderPlantuml, renderPlantumlResult, injectPlantumlTheme, PLANTUML_DARK_SKINPARAM, MAX_RENDER_BYTES } from '../plantuml-render.js'
+
+const png = (bytes = 8) => new Response(new Uint8Array(bytes), { headers: { 'content-type': 'image/png' } })
+
+// Decode the Kroki GET path (deflate + base64url) back to the source the server actually sent.
+const decodeKrokiSource = (url: string): string => {
+  const encoded = url.split('/plantuml/png/')[1]!
+  return inflateSync(Buffer.from(encoded, 'base64url')).toString('utf8')
+}
+
+describe('renderPlantuml', () => {
+  it('degrades (null) when no endpoint is configured', async () => {
+    expect(await renderPlantuml('@startuml\nA->B\n@enduml', { endpoint: '' })).toBeNull()
+  })
+
+  it('returns PNG bytes from the operator endpoint, encoding source into the Kroki path', async () => {
+    const calls: string[] = []
+    const fetcher = async (url: string) => { calls.push(url); return png(16) }
+    const out = await renderPlantuml('@startuml\nA->B\n@enduml', { endpoint: 'https://kroki.example/', fetcher })
+    expect(out).toBeInstanceOf(Buffer)
+    expect(out!.byteLength).toBe(16)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]).toMatch(/^https:\/\/kroki\.example\/plantuml\/png\/[A-Za-z0-9_-]+$/) // base64url path, no doubled slash
+  })
+
+  it('degrades on a non-image response (HTML rejected)', async () => {
+    const fetcher = async () => new Response('<svg/>', { headers: { 'content-type': 'image/svg+xml' } })
+    // image/* is accepted (the format is the operator's choice). A text/html error page must degrade.
+    const htmlFetcher = async () => new Response('<html>err</html>', { headers: { 'content-type': 'text/html' } })
+    expect(await renderPlantuml('x', { endpoint: 'https://k/', fetcher: htmlFetcher })).toBeNull()
+    expect(await renderPlantuml('x', { endpoint: 'https://k/', fetcher })).toBeInstanceOf(Buffer)
+  })
+
+  it('degrades to the source fence on a fetch error or non-ok status', async () => {
+    const boom = async () => { throw new Error('ECONNREFUSED') }
+    expect(await renderPlantuml('x', { endpoint: 'https://k/', fetcher: boom })).toBeNull()
+    const err500 = async () => new Response('err', { status: 500, headers: { 'content-type': 'image/png' } })
+    expect(await renderPlantuml('x', { endpoint: 'https://k/', fetcher: err500 })).toBeNull()
+  })
+
+  it('degrades on an over-size image', async () => {
+    const big = async () => png(MAX_RENDER_BYTES + 1)
+    expect(await renderPlantuml('x', { endpoint: 'https://k/', fetcher: big })).toBeNull()
+  })
+
+  it('degrades on an over-size streamed body without content-length', async () => {
+    // A chunked response has no content-length, so the stream itself must be bounded.
+    const streamed = async () => {
+      const stream = new ReadableStream<Uint8Array>({
+        pull(ctrl) {
+          ctrl.enqueue(new Uint8Array(MAX_RENDER_BYTES + 1)) // one over-cap chunk, no content-length
+          ctrl.close()
+        },
+      })
+      return new Response(stream, { headers: { 'content-type': 'image/png' } })
+    }
+    expect(await renderPlantuml('x', { endpoint: 'https://k/', fetcher: streamed })).toBeNull()
+  })
+
+  // Dark mode injects dark-canvas skinparams because a `!theme` alone leaves a white canvas.
+  it('injects a skinparam block after @startuml for dark renders and nothing for light', async () => {
+    const cap: string[] = []
+    const fetcher = async (url: string) => { cap.push(decodeKrokiSource(url)); return png() }
+    await renderPlantuml('@startuml\nA->B\n@enduml', { endpoint: 'https://k/', fetcher, dark: true })
+    const sent = cap[0]!
+    expect(sent.startsWith('@startuml\nskinparam backgroundColor')).toBe(true) // dark canvas, inside the diagram
+    expect(sent).toContain('skinparam defaultFontColor') // light text
+    expect(sent).toContain('A->B\n@enduml') // the body is preserved after the block
+    cap.length = 0
+    await renderPlantuml('@startuml\nA->B\n@enduml', { endpoint: 'https://k/', fetcher, dark: false })
+    expect(cap[0]).toBe('@startuml\nA->B\n@enduml') // light = unchanged
+  })
+})
+
+// A small stub block for the placement tests (the real one is long).
+const STUB = ['skinparam backgroundColor #111', 'skinparam defaultFontColor #eee']
+
+describe('injectPlantumlTheme', () => {
+  it('the dark block sets a dark canvas and a light default font', () => {
+    expect(PLANTUML_DARK_SKINPARAM.some((l) => /^skinparam backgroundColor #[0-9a-f]{3,6}$/i.test(l))).toBe(true)
+    expect(PLANTUML_DARK_SKINPARAM.some((l) => /^skinparam defaultFontColor /i.test(l))).toBe(true)
+  })
+
+  it('inserts the skinparam block after the first @start… (must sit inside the diagram)', () => {
+    expect(injectPlantumlTheme('@startuml\nA->B\n@enduml', STUB)).toBe('@startuml\nskinparam backgroundColor #111\nskinparam defaultFontColor #eee\nA->B\n@enduml')
+    // a non-uml @start (mindmap/gantt/…) is handled the same
+    expect(injectPlantumlTheme('@startmindmap\n* root\n@endmindmap', STUB)).toBe('@startmindmap\nskinparam backgroundColor #111\nskinparam defaultFontColor #eee\n* root\n@endmindmap')
+  })
+
+  it('prepends when the snippet has no @start… line', () => {
+    expect(injectPlantumlTheme('A->B', STUB)).toBe('skinparam backgroundColor #111\nskinparam defaultFontColor #eee\nA->B')
+  })
+
+  it('respects an explicit !theme from the author', () => {
+    const src = '@startuml\n!theme cyborg\nA->B\n@enduml'
+    expect(injectPlantumlTheme(src, STUB)).toBe(src)
+  })
+
+  it('respects an explicit skinparam (leading whitespace tolerated)', () => {
+    const src = '@startuml\n  skinparam backgroundColor #111\nA->B\n@enduml'
+    expect(injectPlantumlTheme(src, STUB)).toBe(src)
+  })
+
+  it('a commented-out directive does not count (leading quote)', () => {
+    // a commented-out skinparam must not block the dark styling
+    const src = "@startuml\n' skinparam mono true\nA->B\n@enduml"
+    expect(injectPlantumlTheme(src, STUB)).toBe("@startuml\nskinparam backgroundColor #111\nskinparam defaultFontColor #eee\n' skinparam mono true\nA->B\n@enduml")
+  })
+})
+
+// An invalid diagram, an unconfigured endpoint and a transient outage must be distinguishable, or a
+// broken diagram looks like a no-op.
+describe('renderPlantumlResult distinguishes its failure modes', () => {
+  const png = () =>
+    new Response(Buffer.from([0x89, 0x50, 0x4e, 0x47]), { status: 200, headers: { 'content-type': 'image/png' } })
+
+  it('returns { kind: "unconfigured" } for an unconfigured endpoint, a degrade and no error', async () => {
+    expect(await renderPlantumlResult('@startuml\nA->B\n@enduml', { endpoint: '' })).toEqual({ kind: 'unconfigured' })
+  })
+
+  it('returns { kind: "invalid" } for a 4xx from the endpoint (the diagram is bad)', async () => {
+    const fetcher = async () => new Response('syntax error', { status: 400 })
+    expect(await renderPlantumlResult('@startuml\nnope', { endpoint: 'https://k/', fetcher })).toEqual({ kind: 'invalid' })
+  })
+
+  it('a 5xx / network failure / non-image → { kind: "unavailable" }, not a syntax error', async () => {
+    const five = async () => new Response('boom', { status: 502 })
+    expect(await renderPlantumlResult('x', { endpoint: 'https://k/', fetcher: five })).toEqual({ kind: 'unavailable' })
+    const boom = async () => { throw new Error('offline') }
+    expect(await renderPlantumlResult('x', { endpoint: 'https://k/', fetcher: boom })).toEqual({ kind: 'unavailable' })
+    const html = async () => new Response('<html/>', { status: 200, headers: { 'content-type': 'text/html' } })
+    expect(await renderPlantumlResult('x', { endpoint: 'https://k/', fetcher: html })).toEqual({ kind: 'unavailable' })
+  })
+
+  it('returns { kind: "ok" } with the bytes on a successful render', async () => {
+    const r = await renderPlantumlResult('@startuml\nA->B\n@enduml', { endpoint: 'https://k/', fetcher: async () => png() })
+    expect(r.kind).toBe('ok')
+    if (r.kind === 'ok') expect(r.png).toBeInstanceOf(Buffer)
+  })
+
+  it('renderPlantuml keeps its buffer-or-null shape (existing callers unchanged)', async () => {
+    expect(await renderPlantuml('x', { endpoint: 'https://k/', fetcher: async () => new Response('e', { status: 400 }) })).toBeNull()
+    expect(await renderPlantuml('x', { endpoint: 'https://k/', fetcher: async () => png() })).toBeInstanceOf(Buffer)
+  })
+})

@@ -1,0 +1,213 @@
+/* Callout header icons: Lucide SVGs (ISC) via mask-image, tinted with the callout colour. Generated
+   from lucide-react. Regenerate if the mapping changes. The label text is in ::after. */
+/* The icon sits large in the left gutter (the .cm-lp-callout padding-left zone), aligned to the title
+   line. The coloured bar and tint come from baseTheme. */
+.cm-lp-directive-label::before{content:"";position:absolute;left:0.7em;top:0.28em;width:1.5em;height:1.5em;background-color:var(--cb-color,var(--callout-note,#6e7781));-webkit-mask:var(--cb-icon) center/contain no-repeat;mask:var(--cb-icon) center/contain no-repeat}
+.cm-lp-directive-label::after{content:attr(data-label);font-weight:700;font-size:0.9em;color:var(--cb-color,var(--callout-note,#6e7781))}
+/* Panel layout: a two-column flex callout. The large icon column is vertically centred on the whole
+   panel. The main column stacks a coloured title over the nested Markdown body. */
+/* Overrides baseTheme's absolute-icon gutter with normal padding. The two-class selector wins over
+   baseTheme's .cm-lp-callout. */
+/* position:relative so the panel is the containing block for the absolute edit button. */
+/* The left padding includes the bar's 3px (the bar is a ::before strip). Set here because this
+   two-class selector's shorthand would override the single-class rule. */
+.cm-lp-callout.cm-lp-callout-panel{display:flex;align-items:center;gap:0.75em;padding:0.6em 0.8em 0.6em calc(0.8em + var(--wks-bar-w, 3px));position:relative}
+/* The callout panel box (tint and left bar) for renderCalloutPanel output outside the editor (template
+   preview .cm-lp-md-preview, public reader), where the .cm-editor-scoped baseTheme does not reach. The
+   per-type tint mirrors baseTheme. Inside .cm-editor baseTheme still wins. */
+/* The bar is a strip because a `border-left` follows the corner radius and curves at both ends.
+   `padding-left` reserves the 3px a border would take. */
+/* The bar is a background layer because a 3px child's `border-radius: inherit` would clamp to
+   1.5px, so its corners would not match the box's 4px. A background is always clipped to the box's
+   radius. Per-type rules must set `background-color`. The `background` shorthand would reset
+   `background-image` and remove the bar. */
+.cm-lp-callout-panel{border-radius:4px;background-color:color-mix(in srgb,var(--cb-color,var(--callout-note,#6e7781)) 10%,transparent);background-image:linear-gradient(to right, var(--cb-color,var(--callout-note,#6e7781)) 0 var(--wks-bar-w, 3px), rgba(0,0,0,0) var(--wks-bar-w, 3px));background-repeat:no-repeat}
+.cm-lp-callout-panel.cm-lp-callout-note{background-color:color-mix(in srgb,var(--callout-note,#57606a) 8%,transparent)}
+.cm-lp-callout-panel.cm-lp-callout-warning{background-color:color-mix(in srgb,var(--callout-warning,#d29922) 13%,transparent)}
+/* Diagram/media alignment classes, mirrored globally for the out-of-editor render path (the baseTheme
+   versions are .cm-editor-scoped). */
+.cm-lp-align-center{display:flex;flex-direction:column;align-items:center}
+.cm-lp-align-left{display:flex;flex-direction:column;align-items:flex-start}
+.cm-lp-align-right{display:flex;flex-direction:column;align-items:flex-end}
+.cm-lp-callout-panel-icon{flex:0 0 auto;width:1.75em;height:1.75em;background-color:var(--cb-color,var(--callout-note,#6e7781));-webkit-mask:var(--cb-icon) center/contain no-repeat;mask:var(--cb-icon) center/contain no-repeat}
+.cm-lp-callout-panel-main{flex:1 1 auto;min-width:0}
+.cm-lp-callout-panel-title{font-weight:700;color:var(--cb-color,var(--callout-note,#6e7781));margin-bottom:0.2em}
+.cm-lp-callout-panel-body>*:first-child{margin-top:0}
+.cm-lp-callout-panel-body>*:last-child{margin-bottom:0}
+.cm-lp-callout-note{--cb-color:var(--callout-note);--cb-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%22M21.174%206.812a1%201%200%200%200-3.986-3.987L3.842%2016.174a2%202%200%200%200-.5.83l-1.321%204.352a.5.5%200%200%200%20.623.622l4.353-1.32a2%202%200%200%200%20.83-.497z%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22m15%205%204%204%22%3E%3C%2Fpath%3E%3C%2Fsvg%3E")}
+.cm-lp-callout-info{--cb-color:var(--callout-info);--cb-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2210%22%3E%3C%2Fcircle%3E%3Cpath%20d%3D%22M12%2016v-4%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M12%208h.01%22%3E%3C%2Fpath%3E%3C%2Fsvg%3E")}
+.cm-lp-callout-tip{--cb-color:var(--callout-tip);--cb-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%22M15%2014c.2-1%20.7-1.7%201.5-2.5%201-.9%201.5-2.2%201.5-3.5A6%206%200%200%200%206%208c0%201%20.2%202.2%201.5%203.5.7.7%201.3%201.5%201.5%202.5%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M9%2018h6%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M10%2022h4%22%3E%3C%2Fpath%3E%3C%2Fsvg%3E")}
+.cm-lp-callout-warning{--cb-color:var(--callout-warning);--cb-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%22m21.73%2018-8-14a2%202%200%200%200-3.48%200l-8%2014A2%202%200%200%200%204%2021h16a2%202%200%200%200%201.73-3%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M12%209v4%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M12%2017h.01%22%3E%3C%2Fpath%3E%3C%2Fsvg%3E")}
+.cm-lp-callout-danger{--cb-color:var(--callout-danger);--cb-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%22M12%2016h.01%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M12%208v4%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M15.312%202a2%202%200%200%201%201.414.586l4.688%204.688A2%202%200%200%201%2022%208.688v6.624a2%202%200%200%201-.586%201.414l-4.688%204.688a2%202%200%200%201-1.414.586H8.688a2%202%200%200%201-1.414-.586l-4.688-4.688A2%202%200%200%201%202%2015.312V8.688a2%202%200%200%201%20.586-1.414l4.688-4.688A2%202%200%200%201%208.688%202z%22%3E%3C%2Fpath%3E%3C%2Fsvg%3E")}
+/* :::todo (promoted GFM task list): a box using the tenant accent, with a Lucide list-checks icon.
+   Rendered on the line path so the checkboxes stay interactive. */
+.cm-lp-callout-todo,.cm-lp-todo{--cb-color:var(--accent,#4ea1ff);--cb-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%22m3%2017%202%202%204-4%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22m3%207%202%202%204-4%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M13%206h8%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M13%2012h8%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M13%2018h8%22%3E%3C%2Fpath%3E%3C%2Fsvg%3E")}
+/* The :::todo progress ring, positioned at the open line's right edge. Grey track with an orange arc
+   (--callout-warning) that turns green (--callout-tip) at 100%. Shared by the macro header, title band
+   and sidebar. */
+.cm-lp-todo-ring{position:absolute;right:0.7em;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:0.3em;font-size:0.78em;color:var(--fg-dim,#888);pointer-events:none}
+.cm-lp-todo-ring-track{fill:none;stroke:color-mix(in srgb,var(--fg-dim,#888) 35%,transparent);stroke-width:2.5}
+.cm-lp-todo-ring-arc{fill:none;stroke:var(--callout-warning,#d29922);stroke-width:2.5;stroke-linecap:round;transition:stroke-dashoffset 200ms ease,stroke 200ms ease}
+.cm-lp-todo-ring-arc.cm-lp-todo-ring-complete{stroke:var(--callout-tip,#2ea043)}
+.cm-lp-todo-ring-label{font-variant-numeric:tabular-nums}
+/* The header's remove-ring button, shown on hover in edit mode, left of the ring. */
+.cm-lp-todo-demote{position:absolute;right:3.6em;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--fg-dim,#888);cursor:pointer;font-size:0.85em;line-height:1;padding:0.15em 0.3em;border-radius:4px;opacity:0;transition:opacity 120ms ease}
+.cm-lp-todo:hover .cm-lp-todo-demote{opacity:1}
+.cm-lp-todo-demote:hover{background:color-mix(in srgb,var(--fg-dim,#888) 18%,transparent);color:var(--fg,#222)}
+/* The list-checks icon sits in the left gutter, centred on the whole block. Line boxes vary in height,
+   so TodoIconWidget measures the block and sets `top`; 0.35em is the fallback for the first frame. */
+.cm-lp-todo.cm-lp-directive-label::before{display:none}
+/* A directive label without an icon (:::details) must not paint the ::before box, which would show a
+   grey square without a mask. Only the label text (::after) shows. */
+.cm-lp-details.cm-lp-directive-label::before{display:none}
+/* Highlight (`==text==`) as a <mark> on surfaces outside the editor, mirroring .cm-lp-highlight. */
+mark{background:color-mix(in srgb,var(--accent,#4ea1ff) 22%,transparent);color:inherit;border-radius:2px;padding:0 0.1em}
+/* Footnotes outside the editor: a reference is a superscript in-document link, and definitions form an
+   end-of-document section. An undefined reference shows a muted `?`, and an unreferenced definition is
+   de-emphasised but shown. */
+.cm-lp-footnote-ref{font-size:0.75em;line-height:1}
+/* Ref and back links are clickable on read surfaces, so show a pointer over them. */
+.cm-lp-footnote-ref a{color:var(--link,#4ea1ff);text-decoration:none;cursor:pointer}
+.cm-lp-footnote-ref a:hover{text-decoration:underline}
+.cm-lp-footnote-undef{color:var(--fg-dim,#888)}
+.cm-lp-footnotes{padding-top:1.5em;font-size:0.9em;color:var(--fg-dim,#666)}
+.cm-lp-footnotes hr{border:none;border-top:1px solid var(--border,rgba(127,127,127,0.3));margin:0 0 0.6em}
+/* Explicit list-style:decimal, since the global `ol{list-style:none}` reset would hide the numbers in
+   the editor. */
+.cm-lp-footnotes-list{padding-left:1.4em;margin:0;list-style:decimal}
+.cm-lp-footnote-item{margin:0.2em 0}
+.cm-lp-footnote-item p{display:inline;margin:0}
+/* An unreferenced definition has no number, so the `<ol>` count stays aligned with the referenced
+   items' `value`. */
+.cm-lp-footnote-unref{opacity:0.65;list-style:none}
+/* inline-flex: the back link is a bare inline <a>, and preflight's `svg{display:block}` would make the
+   anchor span the line and wrap the arrow. */
+.cm-lp-footnote-back{display:inline-flex;align-items:center;vertical-align:middle;margin-left:0.4em;text-decoration:none;color:var(--link,#4ea1ff);cursor:pointer}
+.cm-lp-footnote-back:hover{text-decoration:underline}
+/* The bar width goes into this offset too: padding does not move an absolutely positioned icon. Uses
+   the same token as the bar and the padding. */
+.cm-lp-todo-icon{position:absolute;left:calc(0.65em + var(--wks-bar-w));top:0.35em;width:1.5em;height:1.5em;background-color:var(--cb-color,var(--accent,#4ea1ff));-webkit-mask:var(--cb-icon) center/contain no-repeat;mask:var(--cb-icon) center/contain no-repeat;pointer-events:none}
+/* Round the todo box like the callout panel (keep the radii equal, since the e2e compares them). Line
+   boxes need explicit corner classes. */
+.cm-lp-todo.cm-lp-todo-first{border-top-left-radius:4px;border-top-right-radius:4px}
+.cm-lp-todo.cm-lp-todo-last{border-bottom-left-radius:4px;border-bottom-right-radius:4px}
+/* The title-band progress ring flows inline. `display:block` on the svg centres it on the row. */
+.wks-page-ring{display:inline-flex;align-items:center;gap:0.3em;font-size:0.8em;color:var(--fg-dim,#888);vertical-align:middle}
+.wks-page-ring svg{display:block}
+/* Nested renderMarkdownToDom output (in columns, tabs, transclude, callout bodies) uses the same
+   vertical rhythm as top-level blocks: --lp-block-gap (one blank line). */
+/* The rendered-markdown preview (template picker and public reader) must not overflow horizontally:
+   SVGs are clamped and wide tables scroll on their own, with overflow-x:auto on the container as a last
+   resort. */
+.cm-lp-md-preview{max-width:100%;overflow-x:auto}
+.cm-lp-md-preview svg{max-width:100%;height:auto}
+.cm-lp-md-preview img{max-width:100%;height:auto}
+.cm-lp-md-preview table{display:block;max-width:100%;overflow-x:auto}
+/* The inline-image rule lives in styles/prose.css (.wks-prose p img). */
+.cm-lp-column>*+*,.cm-lp-tabpanel>*+*,.cm-lp-embed-page>*+*,.cm-lp-callout-panel-body>*+*,.cm-lp-md-preview>*+*{margin-top:var(--lp-block-gap)}
+.cm-lp-column>*:first-child,.cm-lp-tabpanel>*:first-child,.cm-lp-embed-page>*:first-child,.cm-lp-md-preview>*:first-child{margin-top:0}
+
+/* Align transcluded content with body text. A `.cm-line` has CM6's 6px left padding but
+   `.cm-lp-embed-page` has none, so embeds (and the denied placeholder) would sit 6px left. Not on
+   `.cm-lp-macro-wrap`, which also frames callouts and mermaid. --lp-line-pad-left tracks the `.cm-line`
+   value. */
+.cm-lp-embed-page{padding-left:var(--lp-line-pad-left,6px)}
+
+/* Nested-container prose rules live in styles/prose.css under .wks-prose. Only macro-specific chrome
+   stays below. */
+
+/* Tab switching is styled in the .cm-editor-scoped baseTheme, which nested tabs rendered by
+   renderMarkdownToDom may not reach (every panel would show). These rules repeat it globally, along
+   with the columns flex. */
+.cm-lp-tabs .cm-lp-tabbar{display:flex;gap:0.25em;border-bottom:1px solid var(--border,#888);margin-bottom:0.6em}
+/* Right padding reserves the × chip's slot, only where the × shows (edit mode, via :has). Reading mode
+   reuses the edit DOM with the × hidden, so it needs the override below. */
+.cm-lp-tabs .cm-lp-tab{padding:0.2em 0.6em;border:none;background:transparent;color:var(--fg-dim,#888);cursor:pointer;border-bottom:2px solid transparent;font:inherit}
+.cm-lp-tabs .cm-lp-tab:has(.cm-lp-tab-remove){padding-right:1.9em}
+.cm-lp-mode-reading .cm-lp-tabs .cm-lp-tab{padding-right:0.6em}
+.cm-lp-mode-reading .cm-lp-tab-remove,.cm-lp-mode-reading .cm-lp-layout-item-remove,.cm-lp-mode-reading .cm-lp-layout-item-add{display:none}
+.cm-lp-tabs .cm-lp-tab-active{color:var(--fg);border-bottom-color:var(--accent)}
+.cm-lp-tabs .cm-lp-tabpanel{display:none}
+.cm-lp-tabs .cm-lp-tabpanel-active{display:block}
+.cm-lp-columns{display:flex;gap:1.2em;align-items:flex-start}
+.cm-lp-columns .cm-lp-column{flex:1 1 0;min-width:0}
+
+/* The shared callout type chip (calloutTypeOption), used by the editUI Type field and the icon-badge
+   picker. Global because the badge menu is mounted on document.body. The variant class supplies the
+   colour, icon and tint. */
+.cm-lp-callout-type-opt{display:inline-flex;align-items:center;gap:0.35em;padding:0.25em 0.6em;border:1px solid var(--border,#8884);border-radius:6px;background:color-mix(in srgb,var(--cb-color,var(--callout-note,#6e7781)) 8%,transparent);color:var(--fg,#222);cursor:pointer;font:inherit;font-size:0.85em;text-transform:capitalize}
+.cm-lp-callout-type-opt:hover{background:color-mix(in srgb,var(--cb-color,var(--callout-note,#6e7781)) 18%,transparent)}
+.cm-lp-callout-type-opt-icon{width:1em;height:1em;flex:0 0 auto}
+/* The selected chip has the variant-coloured ring (aria-pressed mirrors it). */
+.cm-lp-callout-type-opt-on{outline:2px solid var(--cb-color,var(--accent,#4ea1ff));outline-offset:1px}
+/* The icon-badge picker menu, global for the same reason. */
+.cm-lp-callout-type-menu{z-index:60;display:flex;flex-direction:column;gap:3px;background:var(--panel,#fff);border:1px solid var(--border,#888);border-radius:6px;padding:4px;box-shadow:0 2px 8px rgba(0,0,0,0.18);min-width:8em}
+
+/* Edit entry on the callout panel for WYSIWYG, where the syntax never shows. Shown on hover at the
+   same position as other macros' button row (top:-1.5em/left:0). The two-class selector outranks
+   .cm-lp-macro-edit. */
+.cm-lp-callout-panel-editable{position:relative}
+.cm-lp-callout-panel-editable .cm-lp-callout-panel-edit{position:absolute;top:-1.5em;left:0;bottom:auto;right:auto;opacity:0;transition:opacity 120ms ease;z-index:2}
+.cm-lp-callout-panel-editable:hover .cm-lp-callout-panel-edit{opacity:1}
+
+/* The code-fence settings panel, in CodeMirror's tooltip layer. CM's default `.cm-tooltip` chrome is
+   removed so only the panel's own frame shows. */
+/* 1. CM's `&light .cm-tooltip { background:#f5f5f5 }` rule (with its #bbb border) outranks a single-class
+      rule and would stay light in dark mode, so these use `!important`.
+   2. The panel element is itself the tooltip (CM adds `cm-tooltip` to it and appends the arrow as a
+      child), so `.cm-tooltip:has(.cm-lp-fence-settings)` cannot match. Hence direct class rules.
+   The arrow is two triangles: `::before` the outline, `::after` the fill. */
+.cm-lp-fence-settings {
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; min-width: 232px;
+  /* Match the app's popovers: panel background, hairline border, token radius and shadow, DS font. */
+  background: var(--panel) !important; color: var(--foreground);
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius, 8px); box-shadow: var(--shadow-2, 0 4px 16px rgba(0,0,0,.18));
+  font-family: var(--font-sans, inherit);
+}
+.cm-lp-fence-settings > .cm-tooltip-arrow::before {
+  border-top-color: var(--border) !important; border-bottom-color: var(--border) !important;
+}
+.cm-lp-fence-settings > .cm-tooltip-arrow::after {
+  border-top-color: var(--panel) !important; border-bottom-color: var(--panel) !important;
+}
+/* Header with a title and a close button, since the panel never closes by itself. */
+.cm-lp-fence-settings-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+.cm-lp-fence-settings-title { color: var(--fg-dim); font-size: 0.78em; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+.cm-lp-fence-settings-close {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  border: none; background: transparent; color: var(--fg-dim); border-radius: 6px; cursor: pointer;
+  font-size: 1.15em; line-height: 1; padding: 0; transition: background .12s, color .12s;
+}
+.cm-lp-fence-settings-close:hover { background: var(--panel-2); color: var(--foreground); }
+.cm-lp-fence-settings-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cm-lp-macro-settings { display: flex; flex-direction: column; gap: 8px; }
+.cm-lp-macro-setting { display: flex; align-items: center; gap: 10px; justify-content: space-between; font-size: 0.86em; }
+.cm-lp-macro-setting-label { color: var(--fg-dim); white-space: nowrap; }
+/* Controls styled like ui/Select, Input and Switch instead of the browser defaults. */
+.cm-lp-macro-setting input[type="text"], .cm-lp-macro-setting select {
+  background: var(--panel-2); color: var(--foreground); border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 6px); padding: 4px 8px; font: inherit; min-width: 132px;
+  transition: border-color .12s, box-shadow .12s;
+}
+.cm-lp-macro-setting input[type="text"]:focus-visible, .cm-lp-macro-setting select:focus-visible {
+  outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.cm-lp-macro-setting select { appearance: none; -webkit-appearance: none; padding-right: 22px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--fg-dim) 50%), linear-gradient(135deg, var(--fg-dim) 50%, transparent 50%);
+  background-position: calc(100% - 12px) 50%, calc(100% - 7px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+.cm-lp-macro-setting input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+/* A native <select>'s dropdown and other OS-drawn widgets render light unless `color-scheme` is set,
+   so it is declared on the panels and their controls (it is not inherited). */
+.cm-lp-fence-settings, .cm-lp-macro-settings,
+.cm-lp-macro-setting select, .cm-lp-macro-setting input { color-scheme: light; }
+:root[data-theme="dark"] :is(.cm-lp-fence-settings, .cm-lp-macro-settings,
+  .cm-lp-macro-setting select, .cm-lp-macro-setting input) { color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] :is(.cm-lp-fence-settings, .cm-lp-macro-settings,
+    .cm-lp-macro-setting select, .cm-lp-macro-setting input) { color-scheme: dark; }
+}
+
+/* Notices and errors use ui/NoticeBand.tsx (tinted panel and icon, no left bar). There is no shared
+   left-bar class here. --wks-bar-w is still used by the callout panel bar above. */

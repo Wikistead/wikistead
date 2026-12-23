@@ -1,0 +1,83 @@
+# Shared middleware definitions extended by the dev, e2e and server-test stacks. Not runnable on its
+# own. `up` one of the stack files. With `extends`, mappings merge per key and ports/volumes append.
+# depends_on does not inherit reliably across Compose versions, so each stack file declares it.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      # postgres = superuser (migration runner only). App runtime uses the restricted 'app' role
+      # created by infra/db/init/001_app_role.sql.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: app
+    volumes:
+      - ./infra/db/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  valkey:
+    image: valkey/valkey:8
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+
+  # OpenFGA connects as its own LOGIN-only role that owns the `openfga` database, not as the
+  # superuser. This idempotent one-shot creates the role and database, takes over objects an older
+  # volume left owned by the superuser, and exits before OpenFGA starts. Kubernetes does the same
+  # through the migration runner (ensure-roles.ts).
+  openfga-db-role:
+    image: postgres:16
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-v", "fga_role=openfga", "-v", "fga_pw=openfga", "-v", "fga_db=openfga", "-f", "/openfga-role.sql"]
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: app
+    volumes:
+      - ./infra/db/openfga-role.sql:/openfga-role.sql:ro
+
+  openfga-migrate:
+    # Fixed version so every machine and CI runs the same server.
+    image: openfga/openfga:v1.18.3
+    command: migrate
+    environment:
+      OPENFGA_DATASTORE_ENGINE: postgres
+      # The role created by openfga-db-role (dev fixture password).
+      OPENFGA_DATASTORE_URI: postgres://openfga:openfga@postgres:5432/openfga?sslmode=disable
+    restart: on-failure
+
+  openfga:
+    image: openfga/openfga:v1.18.3
+    command: run
+    environment:
+      OPENFGA_DATASTORE_ENGINE: postgres
+      OPENFGA_DATASTORE_URI: postgres://openfga:openfga@postgres:5432/openfga?sslmode=disable
+      # The FGA datastore shares this Postgres with the app database. The cap stops a burst of
+      # checks from exhausting connections and stalling unrelated queries, so checks queue in FGA instead.
+      OPENFGA_DATASTORE_MAX_OPEN_CONNS: "10"
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.13.3
+    environment:
+      # Read from the environment so a self-hoster's key reaches both sides. In production the server
+      # refuses to start with the published fixture key.
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-dev_master_key_change_me}
+      MEILI_ENV: development
+      # Meilisearch enables vendor telemetry by default. Turn it off here and in the chart.
+      MEILI_NO_ANALYTICS: "true"
+      # v1.13 cannot open a v1.10 database, so it starts on a fresh path in the same volume and
+      # migration 206 reindexes every live page from Postgres. The old `data.ms` directory can be
+      # deleted once search works again.
+      MEILI_DB_PATH: /meili_data/data.ms-v1.13
+
+  # S3-compatible object storage (SeaweedFS, Apache-2.0). Each stack overrides `command` to set its
+  # web origin in -s3.allowedOrigins (browser presigned PUT/GET is CORS) and appends a data volume.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.34
+    volumes:
+      - ./infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+
+  # Local mail catcher. SMTP on 1025, web UI and HTTP API on 8025.
+  mailpit:
+    image: axllent/mailpit:v1.30.2

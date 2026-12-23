@@ -1,0 +1,212 @@
+# Local development stack: all middleware, so `pnpm dev` (or the app containers) can run against
+# real services. Shared service definitions live in docker-compose.middleware.yml. This file adds the
+# dev ports and volumes, the OpenFGA playground, and the dev-only `apps` profile and extras.
+services:
+  postgres:
+    extends: { file: docker-compose.middleware.yml, service: postgres }
+    # If upgrading from an older setup: docker compose down -v && docker compose up -d
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      interval: 5s
+      retries: 10
+
+  valkey:
+    extends: { file: docker-compose.middleware.yml, service: valkey }
+    ports: ["6379:6379"]
+
+  # OpenFGA on the persistent Postgres datastore, so the store and model IDs in .env survive
+  # `docker compose down`. The one-shot migrate is idempotent.
+  openfga-db-role:
+    extends: { file: docker-compose.middleware.yml, service: openfga-db-role }
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  openfga-migrate:
+    extends: { file: docker-compose.middleware.yml, service: openfga-migrate }
+    depends_on:
+      openfga-db-role: { condition: service_completed_successfully }
+
+  openfga:
+    extends: { file: docker-compose.middleware.yml, service: openfga }
+    environment:
+      OPENFGA_PLAYGROUND_ENABLED: "true"
+    depends_on:
+      openfga-migrate: { condition: service_completed_successfully }
+    ports: ["8080:8080", "8081:8081", "3000:3000"]
+
+  meilisearch:
+    extends: { file: docker-compose.middleware.yml, service: meilisearch }
+    ports: ["7700:7700"]
+    volumes: ["meilidata:/meili_data"]
+
+  # S3 gateway (container :8333) on host :9000 so S3_ENDPOINT is unchanged.
+  seaweedfs:
+    extends: { file: docker-compose.middleware.yml, service: seaweedfs }
+    # The S3 identity is written from .env at start, so changing the keys in .env changes what the
+    # store accepts. allowedOrigins lists both the `pnpm dev` origin and the `apps` profile origin,
+    # because browser presigned PUT/GET requests are CORS requests.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        printf '{"identities":[{"name":"app","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' "$${S3K}" "$${S3S}" > /tmp/s3.json &&
+        exec weed server -dir=/data -s3 -s3.port=8333 -s3.config=/tmp/s3.json -s3.allowedOrigins=http://dev.localhost:5173,https://${SITE_HOST:-dev.localhost}
+    environment:
+      S3K: ${S3_ACCESS_KEY:-wksadmin}
+      S3S: ${S3_SECRET_KEY:-wksadmin}
+    # The gateway takes ~15s to listen; the server needs it for its bucket check at boot.
+    # Any HTTP answer on :8333 means it is up.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333 || [ $$? -le 8 ]"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    ports: ["9000:8333"]
+    volumes:
+      - seaweeddata:/data
+
+  # ── The `apps` profile: the whole product on one origin ────────────────────────
+  #
+  # This is the self-host path described in docs/self-hosting.md. For day-to-day development, run
+  # `pnpm dev` on the host instead.
+  #
+  # Each app service sets its own `environment:` because `.env` is the dev file, with `localhost`
+  # URLs and NODE_ENV=development (which would accept the `dev-token` bearer).
+  #
+  # Only `proxy` publishes ports. The SPA calls a relative /api, which nginx would otherwise answer
+  # with index.html.
+  server:
+    build: { context: ., dockerfile: apps/server/Dockerfile }
+    env_file: [.env]
+    environment:
+      NODE_ENV: production
+      # Trust X-Forwarded-* only from private addresses (Caddy). Override for another front end.
+      TRUST_PROXY: ${TRUST_PROXY:-loopback,uniquelocal}
+      DATABASE_URL: postgres://app:app@postgres:5432/app
+      # Superuser, so the storage GC can see attachment rows across tenants (RLS).
+      DATABASE_ADMIN_URL: postgres://postgres:postgres@postgres:5432/app
+      VALKEY_URL: redis://valkey:6379
+      OPENFGA_API_URL: http://openfga:8080
+      # In production the server refuses to start on the `memory` engine, whose tuples vanish on
+      # restart. `lint:selfhost-profile` checks this matches the openfga service.
+      OPENFGA_DATASTORE_ENGINE: postgres
+      MEILI_HOST: http://meilisearch:7700
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      # The server talks to the container. Presigned URLs are signed for the public host
+      # (SigV4 covers the Host header).
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_PUBLIC_ENDPOINT: https://s3.${SITE_HOST:-dev.localhost}
+      # Set to blank so a developer's `.env` value is not inherited. The server rejects a
+      # workspace-address template in single-tenant mode. For multiple workspaces, set it to
+      # `https://{slug}.${SITE_HOST}` in docker-compose.override.yml (see deploy/caddy/Caddyfile).
+      WKS_TENANT_URL_TEMPLATE: ""
+      # Single-workspace: one workspace whatever the host, so no wildcard DNS is needed. On a fresh
+      # database the server logs a one-time setup token for https://${SITE_HOST}/setup. For several
+      # workspaces, set WKS_SINGLE_TENANT: "false" in docker-compose.override.yml with a wildcard
+      # certificate and WKS_TENANT_URL_TEMPLATE (the server refuses the template in this mode).
+      WKS_SINGLE_TENANT: "true"
+      # Base URL for links in mail. In single-workspace mode it is used as written. In
+      # multi-workspace mode it is a parent zone that slugs are prefixed onto.
+      WKS_PUBLIC_BASE_URL: https://${SITE_HOST:-dev.localhost}
+      # Without this the public HTML shell is off and every published page under /pub returns 404.
+      PUBLIC_SHELL_INDEX: /shell/index.html
+    volumes:
+      - web-shell:/shell:ro
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      openfga: { condition: service_started }
+      seaweedfs: { condition: service_healthy }
+      web-shell: { condition: service_completed_successfully }
+    profiles: ["apps"]
+
+  collab:
+    build: { context: ., dockerfile: apps/collab/Dockerfile }
+    env_file: [.env]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://app:app@postgres:5432/app
+      VALKEY_URL: redis://valkey:6379
+      OPENFGA_API_URL: http://openfga:8080
+      # Collab reads none of these. Blank them so `.env` does not hand it a superuser database
+      # credential or values that depend on the developer's machine.
+      DATABASE_ADMIN_URL: ""
+      MEILI_HOST: ""
+      S3_ENDPOINT: ""
+      SMTP_HOST: ""
+      WKS_PUBLIC_BASE_URL: ""
+    depends_on: { valkey: { condition: service_started } }
+    restart: unless-stopped
+    profiles: ["apps"]
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    profiles: ["apps"]
+
+  # Compose has no initContainers, so this one-shot service copies the shell the server injects head
+  # tags into. It builds the same image as `web` so the two cannot drift.
+  web-shell:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    command: ["sh", "-c", "cp /usr/share/nginx/html/index.html /shell/index.html"]
+    volumes:
+      - web-shell:/shell
+    profiles: ["apps"]
+
+  # The one published port. deploy/caddy/Caddyfile is checked against infra/routes/origin-routes.mjs,
+  # so this stack and the production edge route the same paths.
+  #
+  # HTTPS is required: with NODE_ENV=production the session cookie is `secure`, so sign-in would fail
+  # over http://. Caddy issues an internal certificate for a .localhost host. Run `caddy trust` to
+  # silence the browser warning.
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      SITE_HOST: ${SITE_HOST:-dev.localhost}
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    ports: ["80:80", "443:443"]
+    networks:
+      default:
+        aliases:
+          # Lets the server resolve the same attachment host it signs URLs for.
+          - s3.${SITE_HOST:-dev.localhost}
+    depends_on: { server: { condition: service_started }, collab: { condition: service_started }, web: { condition: service_started } }
+    profiles: ["apps"]
+
+  mailpit:
+    extends: { file: docker-compose.middleware.yml, service: mailpit }
+    ports: ["1025:1025", "8025:8025"]
+
+  # PlantUML rendering via a Kroki gateway. Opt-in (`--profile diagrams`); without
+  # PLANTUML_RENDER_URL a diagram renders as its source. PlantUML is GPL, so it runs out of process in
+  # this operator-deployed container and only the HTTP client ships with Wikistead. To enable, set
+  # PLANTUML_RENDER_URL=http://kroki:8000/ for the server. Do not point it at the public kroki.io in
+  # production: diagram source would be sent to a third party.
+  kroki:
+    image: yuzutech/kroki:0.32.1
+    profiles: ["diagrams"]
+    ports: ["8000:8000"]
+    restart: unless-stopped
+
+  # Page embedder for related pages, topics and hybrid search. Opt-in (`--profile embeddings`):
+  # text-embeddings-inference (Apache-2.0) serving intfloat/multilingual-e5-small (MIT) at a fixed
+  # revision, downloaded on first start. Set EMBEDDINGS_URL=http://localhost:8088 for the server
+  # (or http://embeddings:80 from the apps profile). Unset, the features are off.
+  embeddings:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1
+    profiles: ["embeddings"]
+    command: ["--model-id=intfloat/multilingual-e5-small", "--revision=614241f622f53c4eeff9890bdc4f31cfecc418b3", "--auto-truncate", "--port=80"]
+    ports: ["8088:80"]
+    volumes: ["embeddingsmodels:/data"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  meilidata:
+  seaweeddata:
+  caddydata: # Caddy's internal CA and issued certs. Losing it re-issues them and the browser warns again
+  web-shell: # the built index.html the server injects public head tags into
+  embeddingsmodels: # the embedding model, downloaded once

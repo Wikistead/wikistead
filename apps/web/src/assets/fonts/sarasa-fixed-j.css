@@ -1,0 +1,23 @@
+/* Sarasa Fixed J (OFL-1.1): self-hosted vim-mono body font, replacing UDEV Gothic everywhere (its
+ * cmap is a strict subset of Sarasa's, and this subset is lighter). This is the base --font-body-vim
+ * face for every locale,
+ * subset to the exact cmap UDEV Gothic shipped (11,038 codepoints: Latin, kana, and the same
+ * ideograph set) so nothing already relying on it narrows. Loaded unconditionally and statically
+ * (main.tsx), same as UDEV Gothic was: the @font-face declaration is cheap and the woff2 itself is
+ * fetched lazily by the browser only once "Sarasa Fixed J" is actually painted (vim-mono on).
+ * Subset built with fonttools/pyftsubset from Sarasa-Gothic v1.0.41 (unhinted release).
+ * Source + license: https://github.com/be5invis/Sarasa-Gothic (SIL OFL 1.1). See LICENSE-SarasaGothic.txt. */
+@font-face {
+  font-family: "Sarasa Fixed J";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./sarasa-fixed-j-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Sarasa Fixed J";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./sarasa-fixed-j-Bold.woff2") format("woff2");
+}

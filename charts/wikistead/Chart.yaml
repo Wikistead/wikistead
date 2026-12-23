@@ -1,0 +1,12 @@
+apiVersion: v2
+name: wikistead
+description: Self-hostable multi-tenant collaborative knowledge base — anonymous real-time editing over a share link, no account required.
+type: application
+# The chart version and appVersion equal the product version. CI rewrites both when it cuts a release.
+version: 0.4.1
+appVersion: "0.4.1"
+home: https://github.com/wikistead/wikistead
+sources:
+  - https://github.com/wikistead/wikistead
+kubeVersion: ">=1.24.0-0"
+keywords: [wiki, knowledge-base, collaboration, markdown, self-hosted]

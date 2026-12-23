@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "wikistead.fullname" . }}-server
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.server.replicas }}
+  selector: { matchLabels: { app: {{ include "wikistead.fullname" . }}-server } }
+  template:
+    metadata:
+      labels:
+        app: {{ include "wikistead.fullname" . }}-server
+        {{- include "wikistead.labels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "wikistead.envChecksum" . | sha256sum }}
+    spec:
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # `/pub` serves HTML built from the SPA's own index.html, copied from the web image. The server
+      # does not start if PUBLIC_SHELL_INDEX is unreadable.
+      initContainers:
+        - name: copy-web-index
+          image: {{ include "wikistead.image" (list .Values.web .) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["sh", "-c", "cp /usr/share/nginx/html/index.html /shell/index.html"]
+          volumeMounts: [{ name: web-index, mountPath: /shell }]
+      volumes:
+        - { name: web-index, emptyDir: {} }
+      containers:
+        - name: server
+          image: {{ include "wikistead.image" (list .Values.server .) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # The metrics port is token-gated, in-cluster only, and never published by the ingress.
+          ports:
+            - { name: http, containerPort: 4000 }
+            - { name: metrics, containerPort: 9464 }
+          envFrom:
+            - configMapRef: { name: {{ include "wikistead.fullname" . }}-config }
+            - secretRef: { name: {{ .Values.secrets.existingSecret }} }
+          # Kubernetes silently drops secret keys that are not valid variable names, so the
+          # hyphenated keys are mapped explicitly.
+          env:
+            - { name: PUBLIC_SHELL_INDEX, value: /shell/index.html }
+            - { name: MEILI_MASTER_KEY, valueFrom: { secretKeyRef: { name: {{ .Values.secrets.existingSecret }}, key: meili-master-key } } }
+            - { name: S3_ACCESS_KEY, valueFrom: { secretKeyRef: { name: {{ .Values.secrets.existingSecret }}, key: s3-access-key } } }
+            - { name: S3_SECRET_KEY, valueFrom: { secretKeyRef: { name: {{ .Values.secrets.existingSecret }}, key: s3-secret-key } } }
+            - { name: GUEST_TOKEN_SECRET, valueFrom: { secretKeyRef: { name: {{ .Values.secrets.existingSecret }}, key: guest-token-secret } } }
+            # Optional: absent, the server boots with metrics off and logs that it did.
+            - { name: METRICS_TOKEN, valueFrom: { secretKeyRef: { name: {{ .Values.secrets.existingSecret }}, key: metrics-token, optional: true } } }
+            {{- with .Values.extraEnv }}{{- toYaml . | nindent 12 }}{{- end }}
+          volumeMounts:
+            - { name: web-index, mountPath: /shell, readOnly: true }
+          readinessProbe: { httpGet: { path: /readyz, port: 4000 } }
+          livenessProbe: { httpGet: { path: /healthz, port: 4000 } }
+          {{- with .Values.server.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- with .Values.server.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.server.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.server.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "wikistead.fullname" . }}-server
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  selector: { app: {{ include "wikistead.fullname" . }}-server }
+  ports:
+    - { name: http, port: 4000, targetPort: 4000 }
+    - { name: metrics, port: 9464, targetPort: 9464 }

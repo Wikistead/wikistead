@@ -1,0 +1,14 @@
+# Keep the build context to sources. Without this, a developer's incremental state travels into the image
+# and `tsc -b` reads it as "already built", so the image build reports success without typechecking
+# anything: the same commit can build clean with a local tsbuildinfo present and fail without it. CI checks
+# out fresh and is unaffected; a local build of the same command is not.
+**/*.tsbuildinfo
+**/node_modules
+**/dist
+**/.turbo
+
+# Not build inputs, and the largest things in the tree.
+.git
+test-results
+playwright-report
+**/coverage

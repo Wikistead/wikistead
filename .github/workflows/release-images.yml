@@ -1,0 +1,209 @@
+# Release images and Helm chart.
+#
+# A pushed version tag builds the three self-host images (web, server, collab) from that tag's tree, checks
+# that each one carries built output only, and pushes them to ghcr.io/wikistead with this repository's own
+# GITHUB_TOKEN. The chart is packaged from the same tree and pushed beside them. Nothing here holds a
+# long-lived credential: the token is issued for the run and can write packages only because the job asks
+# for `packages: write`.
+#
+# The last job creates the GitHub Release for the tag, or updates it if it exists. Its notes are the
+# version's section of CHANGELOG.md. Only that job may write repository contents.
+#
+# The image check (scripts/check-image-contents.mjs) lists every file each image adds to its base image and
+# fails on anything that is not built output: source, tests, source maps, type declarations, documentation,
+# hidden directories, repository directories, or a workspace package the app does not depend on at run time.
+#
+# Every job runs only in the wikistead/wikistead repository, so a fork or a copy of this tree never pushes
+# images or charts anywhere.
+name: release-images
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag to build again (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io/wikistead
+  # One multi-arch index per image: amd64 and arm64 servers both pull the same tag.
+  IMAGE_PLATFORMS: linux/amd64,linux/arm64
+
+concurrency:
+  group: release-images-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    if: github.repository == 'wikistead/wikistead'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          TAG="${INPUT_TAG:-$GITHUB_REF_NAME}"
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error title=not a release tag::'${TAG}' is not vX.Y.Z; images are built from release tags only"
+            exit 1
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+  images:
+    needs: version
+    if: github.repository == 'wikistead/wikistead'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        app: [web, server, collab]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.version.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc }
+      - uses: docker/setup-qemu-action@v3
+        with: { platforms: arm64 }
+      - uses: docker/setup-buildx-action@v3
+      - name: Build every platform
+        env:
+          APP: ${{ matrix.app }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          IMG="${REGISTRY}/wikistead-${APP}"
+          # Written once and reused by the push below, so the image pushed is the image built and checked here.
+          {
+            printf '%s\n' --platform "$IMAGE_PLATFORMS" -f "apps/${APP}/Dockerfile"
+            printf '%s\n' --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}"
+            printf '%s\n' --label "org.opencontainers.image.version=${VERSION}"
+            printf '%s\n' --label "org.opencontainers.image.licenses=AGPL-3.0-only"
+            printf '%s\n' -t "${IMG}:${VERSION}" -t "${IMG}:${VERSION%.*}" -t "${IMG}:${VERSION%%.*}" -t "${IMG}:latest"
+          } > "$RUNNER_TEMP/buildx-args"
+          mapfile -t ARGS < "$RUNNER_TEMP/buildx-args"
+          docker buildx build "${ARGS[@]}" --output=type=cacheonly .
+      - name: Check the image contents on every platform
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          set -euo pipefail
+          for platform in $(echo "$IMAGE_PLATFORMS" | tr ',' ' '); do
+            echo "::group::${APP} ${platform}"
+            docker buildx build --platform "$platform" -f "apps/${APP}/Dockerfile" --target runtime-base \
+              --output "type=tar,dest=$RUNNER_TEMP/base.tar" .
+            docker buildx build --platform "$platform" -f "apps/${APP}/Dockerfile" \
+              --output "type=tar,dest=$RUNNER_TEMP/image.tar" .
+            tar -tf "$RUNNER_TEMP/base.tar" > "$RUNNER_TEMP/base.txt"
+            tar -tf "$RUNNER_TEMP/image.tar" > "$RUNNER_TEMP/image.txt"
+            rm -f "$RUNNER_TEMP/base.tar" "$RUNNER_TEMP/image.tar"
+            node scripts/check-image-contents.mjs --app "$APP" --base "$RUNNER_TEMP/base.txt" "$RUNNER_TEMP/image.txt"
+            echo "::endgroup::"
+          done
+      - name: Log in to the registry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Push all tags
+        run: |
+          set -euo pipefail
+          mapfile -t ARGS < "$RUNNER_TEMP/buildx-args"
+          docker buildx build "${ARGS[@]}" --push .
+      - name: The pushed tag is an index carrying every platform
+        env:
+          APP: ${{ matrix.app }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          IMG="${REGISTRY}/wikistead-${APP}:${VERSION}"
+          docker buildx imagetools inspect "$IMG" | grep -E 'Platform:' > "$RUNNER_TEMP/platforms.txt"
+          cat "$RUNNER_TEMP/platforms.txt"
+          for p in $(echo "$IMAGE_PLATFORMS" | tr ',' ' '); do
+            grep -qE "Platform:[[:space:]]+${p}(/|\$)" "$RUNNER_TEMP/platforms.txt" || { echo "::error title=platform missing::${IMG} has no ${p} image"; exit 1; }
+          done
+
+  chart:
+    needs: [version, images]
+    if: github.repository == 'wikistead/wikistead'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.version.outputs.tag }}
+          persist-credentials: false
+      - uses: azure/setup-helm@v4
+      - name: Chart.yaml carries this release's version
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          GOT_VERSION=$(grep '^version:' charts/wikistead/Chart.yaml | awk '{print $2}')
+          GOT_APP_VERSION=$(grep '^appVersion:' charts/wikistead/Chart.yaml | cut -d'"' -f2)
+          if [ "$GOT_VERSION" != "$VERSION" ] || [ "$GOT_APP_VERSION" != "$VERSION" ]; then
+            echo "::error title=Chart.yaml version mismatch::Chart.yaml says version=${GOT_VERSION} appVersion=${GOT_APP_VERSION} but this tag is v${VERSION}"
+            exit 1
+          fi
+      - name: helm package
+        run: helm package charts/wikistead
+      - name: Log in to the registry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Push the chart
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: helm push "wikistead-${VERSION}.tgz" "oci://${REGISTRY}/charts"
+
+  release:
+    needs: [version, images, chart]
+    if: github.repository == 'wikistead/wikistead'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.version.outputs.tag }}
+          persist-credentials: false
+      - name: Take the release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          awk -v v="$VERSION" '
+            /^## / { if (found) exit; if ($2 == v) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error title=no release notes::CHANGELOG.md has no section for ${VERSION}"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/notes.md"
+      - name: Create or update the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+          fi

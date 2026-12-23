@@ -1,0 +1,183 @@
+/* The raw-tag prose stylesheet.
+ *
+ * Markdown renders through two DOM vocabularies: CM6 decorates `.cm-line`s with `.cm-lp-*` classes,
+ * and `renderMarkdownToDom` emits real tags into widget, nested and tooltip DOM the editor's baseTheme
+ * cannot reach. Every container receiving renderMarkdownToDom output gets `.wks-prose` (added by
+ * appendMarkdownInto in md-render.ts), and this file styles that vocabulary. Surface-specific tweaks
+ * stay with their surfaces.
+ *
+ * Shared values live in the custom properties below and are also read by livePreviewTheme.
+ *
+ * `.wks-prose` goes only on renderMarkdownToDom output containers, never on `.cm-content` or other DOM. */
+
+:root {
+  /* the heading scale (mirrored by .cm-lp-h1..h6) */
+  --wks-prose-h1: 1.8em;
+  --wks-prose-h2: 1.5em;
+  --wks-prose-h3: 1.3em;
+  --wks-prose-h4: 1.15em;
+  --wks-prose-h5: 1.05em;
+  --wks-prose-h6: 1em;
+  /* the inline-code box (mirrored by .cm-lp-inline-code) */
+  --wks-inline-code-bg: rgba(127, 127, 127, 0.18);
+  --wks-inline-code-radius: 3px;
+  /* quote / rule / table (mirrored by .cm-lp-quote / .cm-lp-hr / .cm-lp-table) */
+  --wks-quote-border: 3px solid var(--border, #888);
+  --wks-hr-border: 2px solid var(--border, #888);
+  --wks-table-cell-border: 1px solid var(--border, #888);
+  /* Fence card and table cells: the CM surface's values, shared so the static render matches
+   * (mirrored by .cm-lp-code-line/.cm-lp-code-first/.cm-lp-table). */
+  --wks-code-bg: rgba(127, 127, 127, 0.12);
+  --wks-code-radius: 6px;
+  /* The code card's frame, header bar and inset. A grey wash like --wks-code-bg in both themes. */
+  --wks-code-border: var(--border, #d8dee4);
+  --wks-code-header-bg: rgba(127, 127, 127, 0.17);
+  --wks-code-pad-x: 14px;
+  --wks-code-pad-y: 10px;
+  --wks-table-th-bg: var(--panel-2, #f0f1f3);
+  --wks-table-cell-padding: 3px 8px;
+  /* Vertical rhythm. In the editor, blocks are separated by a blank line one body line tall. The raw
+     tag render has no separator (preflight strips UA margins). Not `--lp-block-gap` (`1lh`), which
+     resolves against the using element, so the gap before an h2 would use the h2's taller line box. */
+  --wks-prose-block-gap: calc(var(--text-body, 16px) * var(--lh-normal, 1.5));
+}
+
+/* The prose face. On screen the body takes --font-body from .cm-content. Other surfaces rendering the
+   same markdown (read surface, print portal, export) would otherwise fall back to the chrome's sans. */
+.wks-prose { font-family: var(--font-body); }
+
+/* Block separation on the export root and the print portal, which should look like the editor.
+   `> * + *` adds nothing before the first block. Not applied to every `.wks-prose`: hover cards, the
+   search preview and transclude excerpts are compact, and nested macro bodies use `--lp-block-gap`. */
+.wks-export-doc > * + *,
+[data-print-root] > * + * { margin-top: var(--wks-prose-block-gap); }
+
+/* ── block prose ──
+ * Tailwind's preflight strips h1-h6 / blockquote / hr / list defaults. Headings mirror the editor's
+ * .cm-lp-h* sizes and --font-body. */
+.wks-prose :is(h1, h2, h3, h4, h5, h6) { font-weight: 700; line-height: 1.3; font-family: var(--font-body); }
+.wks-prose h1 { font-size: var(--wks-prose-h1); }
+.wks-prose h2 { font-size: var(--wks-prose-h2); }
+.wks-prose h3 { font-size: var(--wks-prose-h3); }
+.wks-prose h4 { font-size: var(--wks-prose-h4); }
+.wks-prose h5 { font-size: var(--wks-prose-h5); }
+.wks-prose h6 { font-size: var(--wks-prose-h6); opacity: 0.85; }
+.wks-prose blockquote { margin: 0; border-left: var(--wks-quote-border); padding-left: 0.8em; color: var(--fg-dim, #888); }
+.wks-prose hr { border: none; border-top: var(--wks-hr-border); }
+.wks-prose ul { list-style: disc; padding-left: 1.5em; margin: 0; }
+.wks-prose ol { list-style: decimal; padding-left: 1.5em; margin: 0; }
+.wks-prose code { font-family: var(--font-code); background: var(--wks-inline-code-bg); border-radius: var(--wks-inline-code-radius); padding: 0 3px; }
+/* The static fence matches the CM card: the shared header (label + copy, buildFenceHeader) over the
+ * code body, one bordered card with a slim header bar. Margins mirror the editor: after a fence it
+ * shows the hidden closing ``` line plus a blank line (3em), and before it just the blank line (1.5em). */
+.wks-prose .cm-lp-fence-card { margin: 1.5em 0 3em; position: relative; border: 1px solid var(--wks-code-border); border-radius: var(--wks-code-radius); background: var(--wks-code-bg); overflow: hidden; }
+.wks-prose pre { font-family: var(--font-code); background: var(--wks-code-bg); border-radius: var(--wks-code-radius); padding: 0 6px; margin: 0; overflow: auto; }
+.wks-prose .cm-lp-fence-card > pre { background: none; border-radius: 0; padding: var(--wks-code-pad-y) var(--wks-code-pad-x); }
+.wks-prose pre code { background: none; padding: 0; }
+/* The header row, mirrored here for surfaces outside .cm-editor that baseTheme does not reach. */
+/* Fence line numbers and highlighted lines outside the editor (reader, print, export), which the
+   editor's baseTheme does not reach. Same classes and look. */
+.wks-prose .cm-lp-code-line { display: block; }
+.wks-prose .cm-lp-fence-card > pre.cm-lp-code-lines { padding-left: 0; padding-right: 0; }
+/* Border/background reset: inside the editor (a fence nested in a directive body), the baseTheme's
+ * .cm-lp-code-line rule also matches these rows. */
+.wks-prose .cm-lp-code-lines > .cm-lp-code-line { padding: 0 var(--wks-code-pad-x); border: none; background: none; }
+.wks-prose .cm-lp-code-lines > .cm-lp-code-numbered { padding-left: calc(var(--wks-code-pad-x) + 2.4em); position: relative; }
+.wks-prose .cm-lp-code-numbered::before { content: attr(data-linenum); position: absolute; left: 0; width: 2.4em; text-align: right; color: var(--fg-dim, #888); user-select: none; opacity: 0.7; }
+.wks-prose .cm-lp-code-lines > .cm-lp-code-hl { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 2px 0 0 var(--accent); }
+
+.wks-prose .cm-lp-code-header { font-family: var(--font-ui); display: flex; width: 100%; box-sizing: border-box; align-items: center; justify-content: space-between; gap: 2px; font-size: 0.8em; line-height: 2.25; color: var(--fg-dim, #888); }
+.wks-prose .cm-lp-fence-card > .cm-lp-code-header { padding: 0 6px 0 var(--wks-code-pad-x); background: var(--wks-code-header-bg); border-bottom: 1px solid var(--wks-code-border); }
+/* No language or filename: no bar. The copy button sits in the top-right corner and shows on hover or
+ * keyboard focus (always on touch screens). */
+.wks-prose .cm-lp-fence-card > .cm-lp-code-header-bare { position: absolute; top: 4px; right: 4px; width: auto; padding: 0; background: none; border-bottom: none; line-height: 1; z-index: 1; }
+.wks-prose .cm-lp-fence-card > .cm-lp-code-header-bare .cm-lp-code-copy { opacity: 0; background: var(--wks-code-bg); }
+.wks-prose .cm-lp-fence-card:hover > .cm-lp-code-header-bare .cm-lp-code-copy,
+.wks-prose .cm-lp-fence-card > .cm-lp-code-header-bare .cm-lp-code-copy:focus-visible,
+.wks-prose .cm-lp-fence-card > .cm-lp-code-header-bare .cm-lp-code-copy.cm-lp-code-copied { opacity: 1; }
+@media (hover: none) { .wks-prose .cm-lp-fence-card > .cm-lp-code-header-bare .cm-lp-code-copy { opacity: 0.7; } }
+.wks-prose .cm-lp-code-tab { display: inline-block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wks-prose .cm-lp-code-title { color: var(--fg); font-weight: 500; }
+.wks-prose .cm-lp-code-lang { color: var(--fg-dim, #888); }
+.wks-prose .cm-lp-code-copy { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; margin-left: auto; padding: 0.25em; border-radius: 5px; border: 1px solid transparent; background: transparent; color: var(--fg-dim, #888); opacity: 0.7; transition: opacity 120ms ease, background 120ms ease, color 120ms ease; }
+.wks-prose .cm-lp-code-copy:hover { opacity: 1; background: var(--hover, rgba(128, 128, 128, 0.16)); color: var(--fg); }
+.wks-prose .cm-lp-code-copy:focus-visible { opacity: 1; outline: 2px solid var(--accent, #4ea1ff); outline-offset: 1px; }
+.wks-prose .cm-lp-code-copy.cm-lp-code-copied { opacity: 1; color: var(--accent, #4ea1ff); }
+/* Print: the header keeps its label and the controls are hidden. */
+@media print {
+  .cm-lp-code-copy,
+  .cm-lp-code-settings-btn { display: none !important; }
+  .wks-prose .cm-lp-fence-card > .cm-lp-code-header-bare { display: none; }
+}
+
+/* Pipe tables (.cm-lp-md-table): bordered, with cell metrics from the shared tokens so they match the
+ * editor's .cm-lp-table. */
+/* Table width on every surface. Not scoped to .wks-prose, since the editor's tables use these too.
+ *
+ * The scroll box is fixed to the column width (`width: 0` plus `min-width: 100%`), so a wide table never
+ * widens the page. The table inside is auto-layout: it wraps to fit and overflows (scrolls) only when
+ * all columns are at their minimum. macros/table-fit.ts decides each cell's minimum.
+ *
+ * `word-break: normal` undoes CodeMirror's lineWrapping, which breaks inside any word. */
+.cm-lp-table-scroll { width: 0; min-width: 100%; max-width: 100%; overflow-x: auto; container-type: inline-size; }
+.cm-lp-table-scroll > table :is(th, td) { min-width: 7em; word-break: normal; overflow-wrap: anywhere; }
+.cm-lp-table-scroll > table [data-fit="words"] { overflow-wrap: break-word; }
+.cm-lp-table-scroll > table [data-fit="words"] :is(code, a) { overflow-wrap: anywhere; }
+.cm-lp-table-scroll > table [data-fit="short"] { min-width: 5em; white-space: nowrap; }
+.cm-lp-table-scroll > table [data-fit="fixed"] { min-width: 2.5em; }
+/* Phones draw the scrollbar over the box's last pixels, hiding the table's bottom border. A table wider
+ * than its box gets 8px below it for the bar (100% is the table's width, 100cqw the box's; 1px covers
+ * rounding). Done in CSS because the exported file has no script, using an empty caption since only a
+ * caption is laid out outside the border at the table's width. */
+.cm-lp-table-scroll > table::after { content: ""; display: table-caption; caption-side: bottom; padding-bottom: clamp(0px, (100% - 100cqw - 1px) * 99, 8px); }
+/* `:::table{align=}` puts the box in a flex column. The box is full width, so the table aligns inside it. */
+.cm-lp-align-center > .cm-lp-table-scroll > table { margin-inline: auto; }
+.cm-lp-align-right > .cm-lp-table-scroll > table { margin-inline-start: auto; }
+/* The scroll wrapper's `overflow-x` makes it a BFC, so the table's block margins would add to the
+   previous block's instead of collapsing. The wrapper owns the block spacing and the table has none. */
+.wks-prose .cm-lp-table-scroll > .cm-lp-md-table { margin-top: 0; margin-bottom: 0; }
+.wks-prose .cm-lp-md-table { border-collapse: collapse; margin: 1.5em 0; font-size: 0.95em; max-width: 100%; }
+.wks-prose .cm-lp-md-table :is(th, td) { border: var(--wks-table-cell-border); padding: var(--wks-table-cell-padding); text-align: left; vertical-align: top; height: 1.8em; }
+.wks-prose .cm-lp-md-table th { font-weight: 700; background: var(--wks-table-th-bg); color: var(--fg); }
+
+/* The :::table grid (`.cm-lp-table`, renderHtmlTable) must also be styled here: the CodeMirror theme is
+ * scoped to .cm-editor, so on print, export and the public reader it would lose its rules. Uses the same
+ * shared tokens as the editor. */
+.wks-prose .cm-lp-table { border-collapse: collapse; font-size: 0.95em; max-width: 100%; }
+.wks-prose .cm-lp-table :is(th, td) { border: var(--wks-table-cell-border); padding: var(--wks-table-cell-padding); text-align: left; vertical-align: top; height: 1.8em; }
+.wks-prose .cm-lp-table th { font-weight: 700; background: var(--wks-table-th-bg); color: var(--fg); }
+
+/* Likewise the tagged/children list (`cm-lp-backlinks-*`) and the embed fallback link, with values
+ * mirroring the theme. */
+.wks-prose .cm-lp-backlinks { margin: 0.3em 0; }
+.wks-prose .cm-lp-backlinks-label { font-size: 0.85em; font-weight: 600; color: var(--fg-dim, #888); margin-bottom: 0.3em; }
+.wks-prose .cm-lp-backlinks-list { list-style: disc; margin: 0; padding: 0 0 0 1.4em; }
+.wks-prose .cm-lp-backlinks-list li { margin: 0.1em 0; }
+.wks-prose .cm-lp-backlinks-item { color: var(--link, #4ea1ff); text-decoration: none; }
+.wks-prose .cm-lp-backlinks-empty { font-size: 0.85em; color: var(--fg-dim, #888); font-style: italic; padding: 0.2em 0; }
+.wks-prose .cm-lp-embed-degrade { color: var(--link, #4ea1ff); word-break: break-all; }
+/* Guidance text, muted like a placeholder so it does not look like a broken anchor. */
+.wks-prose .cm-lp-embed-unembeddable { color: var(--fg-dim, #888); font-size: 0.9em; font-style: italic; padding: 0.4em 0; }
+
+/* Inline images: preflight makes img a block. An image sharing its paragraph with text is inline. An
+ * image alone in its paragraph is a full block. */
+.wks-prose p img { display: inline-block; max-height: 1.6em; width: auto; vertical-align: text-bottom; }
+.wks-prose p img:only-child { display: block; max-height: none; max-width: 100%; width: auto; vertical-align: bottom; }
+
+/* The static-macro placeholder chip (md-render staticMacros mode, used in hover card excerpts). */
+.wks-prose .cm-lp-md-macro-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0 0.5em;
+  margin: 0.15em 0;
+  font-size: 0.9em;
+  border: 1px solid var(--border, #33363b);
+  border-radius: 999px;
+  background: var(--panel-2, rgba(128, 128, 128, 0.08));
+  color: var(--fg-dim, #888);
+}
+
+/* The frontmatter tag-chip row on non-CM surfaces (CM surfaces style the same classes in baseTheme). */
+.wks-prose-frontmatter { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4em; padding: 0.2em 0 0.5em; }
+.wks-prose-frontmatter .cm-lp-frontmatter-chip { display: inline-flex; align-items: center; font-size: 0.8em; line-height: 1.6; padding: 0 0.55em; border-radius: 999px; background: var(--panel-2); color: var(--fg); }

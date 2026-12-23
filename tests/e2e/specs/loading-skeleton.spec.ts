@@ -1,0 +1,323 @@
+import { test, expect, type Page } from "@playwright/test";
+import { PAGE_API, enterEdit, FGA, openDemo, openScratch, publishAndWait, sleep } from "../helpers";
+import { newContext, closeContexts } from "../contexts";
+
+test.afterEach(closeContexts);
+
+// Loading shows an animated skeleton and a blank page says it is empty. The skeleton appears after a
+// delay (no flash on fast loads), stops animating under prefers-reduced-motion, and occupies the
+// reading column so the prose lands where the bars were.
+
+// Slow the published-body response so the loading window is observable.
+async function delayPublished(page: Page, ms: number) {
+  await page.route("**/pages/*/published*", async (route) => {
+    await new Promise((r) => setTimeout(r, ms));
+    await route.continue();
+  });
+}
+
+test("a slow load shows the animated skeleton, then the real content replaces it", async ({ browser }) => {
+  const page = await (await newContext(browser)).newPage();
+  const id = await openScratch(page, `skeleton-${Date.now()}`);
+  await enterEdit(page);
+  await page.click("[data-pane=preview] .cm-content");
+  await page.keyboard.insertText("# Real heading\n\nreal published body\n");
+  await sleep(500);
+  await publishAndWait(page, id, "real published body");
+
+  await delayPublished(page, 2500);
+  await page.goto(`/p/${id}`);
+
+  const ph = page.getByTestId("body-placeholder");
+  await expect(ph, "the body is not blank while it loads").toBeVisible({ timeout: 8000 });
+  await expect(ph).toHaveAttribute("data-state", "loading");
+  await expect(page.getByTestId("prose-skeleton")).toBeVisible();
+  // It pulses. Scoped to the body skeleton because the sidebar skeleton resolves earlier and detaches.
+  const anim = await page.getByTestId("prose-skeleton").getByTestId("skeleton-bar").first().evaluate((el) => getComputedStyle(el).animationName);
+  expect(anim, "the skeleton pulses").not.toBe("none");
+  // It does not swallow clicks meant for the surface underneath.
+  expect(await ph.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
+
+  // The real content replaces it.
+  await expect(page.locator("[data-pane=preview] .cm-content")).toContainText("real published body", { timeout: 15000 });
+  await expect(page.getByTestId("prose-skeleton")).toHaveCount(0);
+});
+
+test("the loading overlay is opaque and fully covers the editor (no skeleton/body overlap)", async ({ browser }) => {
+  const page = await (await newContext(browser)).newPage();
+  const id = await openScratch(page, `skeleton-cover-${Date.now()}`);
+  await enterEdit(page);
+  await page.click("[data-pane=preview] .cm-content");
+  await page.keyboard.insertText("# Cover heading\n\ncover body should be hidden while loading\n");
+  await sleep(500);
+  await publishAndWait(page, id, "cover body should be hidden");
+
+  await delayPublished(page, 2500);
+  await page.goto(`/p/${id}`);
+
+  const ph = page.getByTestId("body-placeholder");
+  await expect(ph, "the overlay is up while the body loads").toBeVisible({ timeout: 8000 });
+  await expect(ph).toHaveAttribute("data-state", "loading");
+
+  // The overlay background is opaque, or the skeleton and the mounted editor would overlap.
+  const bg = await ph.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const alpha = (() => {
+    const m = bg.match(/rgba?\(([^)]+)\)/);
+    if (!m) return 1; // a named/opaque colour with no alpha channel
+    const parts = m[1].split(",").map((s) => s.trim());
+    return parts.length === 4 ? Number(parts[3]) : 1;
+  })();
+  expect(alpha, `the loading overlay is opaque (bg=${bg})`).toBe(1);
+
+  // (2) It covers the editor pane vertically (inset-0 in the shared container).
+  const boxes = await page.evaluate(() => {
+    const el = document.querySelector("[data-testid=body-placeholder]") as HTMLElement | null;
+    const pane = document.querySelector("[data-pane=preview]") as HTMLElement | null;
+    if (!el || !pane) return null;
+    const p = el.getBoundingClientRect(); const c = pane.getBoundingClientRect();
+    return { pTop: p.top, pBottom: p.bottom, cTop: c.top, cBottom: c.bottom };
+  });
+  expect(boxes, "overlay and editor pane are both present").not.toBeNull();
+  expect(boxes!.pTop, "overlay starts at/above the editor pane top").toBeLessThanOrEqual(boxes!.cTop + 1);
+  expect(boxes!.pBottom, "overlay reaches the editor pane bottom (inset-0, not just top-0)").toBeGreaterThanOrEqual(boxes!.cBottom - 1);
+
+  // It clears on resolve and reveals the content.
+  await expect(page.locator("[data-pane=preview] .cm-content")).toContainText("cover body should be hidden", { timeout: 15000 });
+  await expect(ph).toHaveCount(0);
+});
+
+test("an empty page says it is empty instead of showing a skeleton", async ({ browser }) => {
+  const page = await (await newContext(browser)).newPage();
+  const id = await openScratch(page, `skeleton-empty-${Date.now()}`);
+  await page.goto(`/p/${id}`);
+  await page.waitForSelector("[data-pane=preview] .cm-content");
+  const empty = page.getByTestId("page-empty");
+  await expect(empty, "an unwritten page states it is empty").toBeVisible({ timeout: 10000 });
+  await expect(page.getByTestId("body-placeholder")).toHaveAttribute("data-state", "empty");
+  await expect(page.getByTestId("prose-skeleton"), "empty is not the loading state").toHaveCount(0);
+});
+
+test("a fast load never flashes the skeleton (the delay gate)", async ({ browser }) => {
+  const page = await (await newContext(browser)).newPage();
+  const id = await openScratch(page, `skeleton-fast-${Date.now()}`);
+  await enterEdit(page);
+  await page.click("[data-pane=preview] .cm-content");
+  await page.keyboard.insertText("fast body text\n");
+  await sleep(500);
+  await publishAndWait(page, id, "fast body text");
+
+  // A 50ms response must never render the skeleton.
+  await page.goto(`/p/${id}`);
+  let flashed = false;
+  const deadline = Date.now() + 3000;
+  while (Date.now() < deadline) {
+    if (await page.getByTestId("prose-skeleton").count()) { flashed = true; break; }
+    await sleep(40);
+  }
+  expect(flashed, "no skeleton flash on a fast load").toBe(false);
+  await expect(page.locator("[data-pane=preview] .cm-content")).toContainText("fast body text");
+});
+
+test("prefers-reduced-motion stops the animation (static placeholder)", async ({ browser }) => {
+  const ctx = await newContext(browser, { reducedMotion: "reduce" });
+  const page = await ctx.newPage();
+  const id = await openScratch(page, `skeleton-rm-${Date.now()}`);
+  await enterEdit(page);
+  await page.click("[data-pane=preview] .cm-content");
+  await page.keyboard.insertText("reduced motion body\n");
+  await sleep(500);
+  await publishAndWait(page, id, "reduced motion body");
+
+  await delayPublished(page, 2500);
+  await page.goto(`/p/${id}`);
+  await expect(page.getByTestId("prose-skeleton")).toBeVisible({ timeout: 8000 });
+  // Scoped to the body skeleton, since a detached sidebar skeleton reads animationName as "".
+  const anim = await page.getByTestId("prose-skeleton").getByTestId("skeleton-bar").first().evaluate((el) => getComputedStyle(el).animationName);
+  expect(anim, "no pulse under reduced motion").toBe("none");
+});
+
+test("replacing the skeleton with prose does not shift the body", async ({ browser }) => {
+  const page = await (await newContext(browser)).newPage();
+  const id = await openScratch(page, `skeleton-shift-${Date.now()}`);
+  await enterEdit(page);
+  await page.click("[data-pane=preview] .cm-content");
+  await page.keyboard.insertText("# Heading here\n\nbody paragraph\n");
+  await sleep(500);
+  await publishAndWait(page, id, "body paragraph");
+
+  await delayPublished(page, 2500);
+  await page.goto(`/p/${id}`);
+  await expect(page.getByTestId("prose-skeleton")).toBeVisible({ timeout: 8000 });
+  const skeletonTop = await page.getByTestId("skeleton-bar").first().evaluate((el) => Math.round(el.getBoundingClientRect().top));
+
+  await expect(page.locator("[data-pane=preview] .cm-content")).toContainText("body paragraph", { timeout: 15000 });
+  await sleep(400);
+  const proseTop = await page.locator("[data-pane=preview] .cm-content").evaluate((el) => {
+    const first = el.firstElementChild as HTMLElement | null;
+    return Math.round((first ?? el).getBoundingClientRect().top);
+  });
+  expect(Math.abs(proseTop - skeletonTop), `content starts where the skeleton did (skeleton ${skeletonTop}, prose ${proseTop})`).toBeLessThanOrEqual(12);
+});
+
+// ---- Other loading surfaces: guest, public, panels, search ----
+async function shareLink(page: Page, resource: { type: string; id: string }): Promise<string> {
+  const r = await page.evaluate(async ({ api, resource }) => {
+    const res = await fetch(`${api}/share-links`, {
+      method: "POST",
+      headers: { Authorization: "Bearer dev-token", "Content-Type": "application/json" },
+      body: JSON.stringify({ resource, capability: "view", expiresInSeconds: null }),
+    });
+    return { status: res.status, body: (await res.json()) as { id: string } };
+  }, { api: PAGE_API, resource });
+  expect(r.status).toBe(201);
+  return r.body.id;
+}
+
+test("the guest body draws the same opaque loading overlay, then the content", async ({ browser }) => {
+  const member = await (await newContext(browser)).newPage();
+  const id = await openScratch(member, `skeleton-guest-${Date.now()}`);
+  await enterEdit(member);
+  await member.click("[data-pane=preview] .cm-content");
+  await member.keyboard.insertText("# Guest heading\n\nguest published body\n");
+  await sleep(500);
+  await publishAndWait(member, id, "guest published body");
+  const linkId = await shareLink(member, { type: "page", id });
+
+  const guest = await (await newContext(browser)).newPage();
+  await delayPublished(guest, 2500);
+  await guest.goto(`/share/${linkId}`);
+
+  const ph = guest.getByTestId("body-placeholder");
+  await expect(ph, "the guest body is not blank while it loads").toBeVisible({ timeout: 10000 });
+  await expect(ph).toHaveAttribute("data-state", "loading");
+  await expect(guest.getByTestId("prose-skeleton")).toBeVisible();
+  // Opaque on the guest surface too.
+  const bg = await ph.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const m = bg.match(/rgba?\(([^)]+)\)/);
+  const alpha = m && m[1].split(",").length === 4 ? Number(m[1].split(",")[3]) : 1;
+  expect(alpha, `the guest loading overlay is opaque (bg=${bg})`).toBe(1);
+
+  await expect(guest.locator("[data-pane=preview] .cm-content")).toContainText("guest published body", { timeout: 15000 });
+  await expect(ph, "the overlay clears on resolve").toHaveCount(0);
+});
+
+test("a guest page with no published body says it is empty", async ({ browser }) => {
+  const member = await (await newContext(browser)).newPage();
+  const id = await openScratch(member, `skeleton-guest-empty-${Date.now()}`); // never published
+  const linkId = await shareLink(member, { type: "page", id });
+
+  const guest = await (await newContext(browser)).newPage();
+  await guest.goto(`/share/${linkId}`);
+  await expect(guest.getByTestId("page-empty"), "the empty state is stated in words").toBeVisible({ timeout: 10000 });
+  await expect(guest.getByTestId("body-placeholder")).toHaveAttribute("data-state", "empty");
+  await expect(guest.getByTestId("prose-skeleton"), "empty is not the loading state").toHaveCount(0);
+});
+
+test("the guest sidebar shows a skeleton while the tree loads", async ({ browser }) => {
+  const member = await (await newContext(browser)).newPage();
+  await openDemo(member);
+  const linkId = await shareLink(member, { type: "space", id: "demo_space" });
+
+  const guest = await (await newContext(browser)).newPage();
+  await guest.route("**/spaces/*/pages", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    await new Promise((r) => setTimeout(r, 2500));
+    await route.continue();
+  });
+  await guest.goto(`/share/${linkId}`);
+
+  await expect(guest.getByTestId("guest-sidebar-skeleton"), "the tree announces it is loading").toBeVisible({ timeout: 10000 });
+  await expect(guest.getByTestId("guest-sidebar-empty"), "loading must not read as 'no pages'").toHaveCount(0);
+  // The real tree replaces it.
+  await expect(guest.getByTestId("guest-sidebar-skeleton")).toHaveCount(0, { timeout: 15000 });
+  await expect(guest.locator("[data-testid=guest-sidebar] [data-page-id]").first()).toBeVisible();
+});
+
+test("the right panels (comments / history / attachments) skeleton while their lists load", async ({ browser }) => {
+  const page = await (await newContext(browser)).newPage();
+  const id = await openScratch(page, `skeleton-panels-${Date.now()}`);
+
+  // Install all delays before the page loads: comment threads are prefetched at mount, so a later
+  // delay would find the cache warm.
+  const delay = (ms: number) => async (route: import("@playwright/test").Route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    await new Promise((r) => setTimeout(r, ms));
+    await route.continue();
+  };
+  await page.route("**/pages/*/comments*", delay(6000));
+  await page.route("**/pages/*/revisions", delay(2500));
+  await page.route("**/spaces/*/pages/*/attachments", delay(2500));
+
+  await page.goto(`/p/${id}`);
+  await page.waitForSelector("[data-pane=preview] .cm-content");
+
+  // Comments: open promptly while the ~6s prefetch is in flight. The panel joins it and shows a skeleton.
+  await page.click("[data-testid=comments-toggle]");
+  await expect(page.getByTestId("comments-skeleton"), "comments: rows skeleton while loading").toBeVisible({ timeout: 5000 });
+  await expect(page.getByTestId("comments-skeleton")).toHaveCount(0, { timeout: 15000 });
+  await page.keyboard.press("Escape");
+
+  // History and attachments query on panel mount (history is a header button, attachments in the ⋯ menu).
+  for (const p of [
+    { toggle: "history-toggle", skeleton: "history-skeleton", inMenu: false },
+    { toggle: "attachments-toggle", skeleton: "attachments-skeleton", inMenu: true },
+  ]) {
+    if (p.inMenu) await page.click("[data-testid=page-overflow-trigger]");
+    await page.click(`[data-testid=${p.toggle}]`);
+    await expect(page.getByTestId(p.skeleton), `${p.toggle}: rows skeleton while loading`).toBeVisible({ timeout: 5000 });
+    // It resolves (a fresh page has no entries).
+    await expect(page.getByTestId(p.skeleton)).toHaveCount(0, { timeout: 15000 });
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("the search result list skeletons while a slow query runs", async ({ browser }) => {
+  const page = await (await newContext(browser)).newPage();
+  await openDemo(page);
+  await page.route("**/search*", async (route) => {
+    await new Promise((r) => setTimeout(r, 2000));
+    await route.continue();
+  });
+  await page.keyboard.press("Control+k");
+  await expect(page.getByTestId("search-input")).toBeVisible();
+  await page.getByTestId("search-input").fill(`no-such-term-${Date.now()}`);
+  await expect(page.getByTestId("search-list-skeleton"), "the list announces it is searching").toBeVisible({ timeout: 8000 });
+  // It resolves to the "no results" wording.
+  await expect(page.getByTestId("search-list-skeleton")).toHaveCount(0, { timeout: 15000 });
+});
+
+// The public page (ShellLoading) shows a skeleton while loading.
+test("the public page shows a skeleton while it resolves", async ({ browser }) => {
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const repoEnv = readFileSync(fileURLToPath(new URL("../../../.env.e2e.local", import.meta.url)), "utf8");
+  const STORE = /OPENFGA_STORE_ID=(.+)/.exec(repoEnv)![1]!.trim();
+  const MODEL = /OPENFGA_MODEL_ID=(.+)/.exec(repoEnv)![1]!.trim();
+
+  const authed = await (await newContext(browser)).newPage();
+  const id = await openScratch(authed, `skeleton-pub-${Date.now()}`);
+  await enterEdit(authed);
+  await authed.click("[data-pane=preview] .cm-content");
+  await authed.keyboard.insertText("# Public heading\n\npublic skeleton body\n");
+  await sleep(500);
+  await publishAndWait(authed, id, "public skeleton body");
+  const fga = await fetch(`${FGA}/stores/${STORE}/write`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ writes: { tuple_keys: [{ user: "user:*", relation: "view_base", object: `page:${id}` }] }, authorization_model_id: MODEL }),
+  });
+  expect(fga.ok, "make-public FGA write").toBe(true);
+  const { setPublicSurface } = await import("../helpers");
+  await setPublicSurface(authed, true);
+
+  const anon = await (await newContext(browser)).newPage();
+  await anon.route("**/public/pages/**", async (route) => {
+    await new Promise((r) => setTimeout(r, 2500));
+    await route.continue();
+  });
+  await anon.goto(`/pub/${id}`);
+  await expect(anon.getByTestId("shell-loading"), "the public page is not blank while resolving").toBeVisible({ timeout: 8000 });
+  await expect(anon.getByTestId("prose-skeleton")).toBeVisible();
+  await expect(anon.locator("body")).toContainText("public skeleton body", { timeout: 15000 });
+  await expect(anon.getByTestId("shell-loading"), "the skeleton clears on resolve").toHaveCount(0);
+});

@@ -1,0 +1,2533 @@
+{
+  "comment": "Written by scripts/patch-font-overlap-flags.py; checked by scripts/check-font-overlap-flags.mjs. Do not edit by hand.",
+  "families": {
+    "wikistead-code": {
+      "familyName": "Wikistead Code",
+      "files": {
+        "wikistead-code-cyrillic-400-normal.woff2": {
+          "outputSha256": "38dae00b31831ca77f7f3e5765236405b7f39248cf433dcca9a3443898a80b88",
+          "source": "ibm-plex-mono-cyrillic-400-normal.woff2",
+          "sourceSha256": "7635422bd10ddbbcb0e0caa1154b928298f5c8319b8c00b30978d4395f4783ce"
+        },
+        "wikistead-code-cyrillic-700-normal.woff2": {
+          "outputSha256": "3a93d26838bead58d05288f0ac216d4546cbf4f54d4149f262d0fee8d5b737ee",
+          "source": "ibm-plex-mono-cyrillic-700-normal.woff2",
+          "sourceSha256": "104701bedfa06b56abba3e273f3ed74d7235d02c00ddc6ca942d65e2940fe6fe"
+        },
+        "wikistead-code-cyrillic-ext-400-normal.woff2": {
+          "outputSha256": "1365876a56045cd5eb57d45e4da2f16b4936d22b7a6ca9b2d364c98f09a4c865",
+          "source": "ibm-plex-mono-cyrillic-ext-400-normal.woff2",
+          "sourceSha256": "f8c22ec1804bd6966b70f43ac7c327025645b4c09597117fca2a5a6c750106fe"
+        },
+        "wikistead-code-cyrillic-ext-700-normal.woff2": {
+          "outputSha256": "379d1b58dbca3c5c12e872ff9672741cb0027e5111db848d053435ef87df27da",
+          "source": "ibm-plex-mono-cyrillic-ext-700-normal.woff2",
+          "sourceSha256": "31fbbf2279dd1bdfb9176a5d61dd85d77206ccba92a43ea5665210ee4ef9b6fa"
+        },
+        "wikistead-code-latin-400-normal.woff2": {
+          "outputSha256": "daac5ea4c4c7d81b11628c1c2f1244f2a4f1d660c52b8abfb242edc94c1bb946",
+          "source": "ibm-plex-mono-latin-400-normal.woff2",
+          "sourceSha256": "08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7"
+        },
+        "wikistead-code-latin-700-normal.woff2": {
+          "outputSha256": "92bd9e03251507abac0f742232977b58b2d4d4d44a7d19ddafe42c441b627f40",
+          "source": "ibm-plex-mono-latin-700-normal.woff2",
+          "sourceSha256": "4f84d86cfd060f4ded334358ff8a4c81d4db2ed5addd568359d693f44a87765a"
+        },
+        "wikistead-code-latin-ext-400-normal.woff2": {
+          "outputSha256": "6bd15326f0bc28d6871b8d35ad2de9eddb9a51288a69731656cae78aeef3a2b5",
+          "source": "ibm-plex-mono-latin-ext-400-normal.woff2",
+          "sourceSha256": "6bc0f226a5b7884a8170e3f62c63d7675609d4631bdc5931b5cdab81821f00eb"
+        },
+        "wikistead-code-latin-ext-700-normal.woff2": {
+          "outputSha256": "95f3c3386c5d832adc7980e9ac4a6bffa002b20d2b44008991a86295df07077f",
+          "source": "ibm-plex-mono-latin-ext-700-normal.woff2",
+          "sourceSha256": "5b9b81f54dd69635c7adcaacd4c4545a73fe4809c528e22734b238a83a74135f"
+        },
+        "wikistead-code-vietnamese-400-normal.woff2": {
+          "outputSha256": "1b3f20baa5d08bca056563012b0770a620baae958141f66af4428612af30e7b1",
+          "source": "ibm-plex-mono-vietnamese-400-normal.woff2",
+          "sourceSha256": "62632b6375305e70ddcafdd895218e6ae41a184fcd280a69c739460604ca00a9"
+        },
+        "wikistead-code-vietnamese-700-normal.woff2": {
+          "outputSha256": "9a479d3ede87ca7dbab527f56ce90fe7eb07c9b051dca510a9153f6cc5e81ef0",
+          "source": "ibm-plex-mono-vietnamese-700-normal.woff2",
+          "sourceSha256": "6de519604eba816d624fbe830bff8123d8e8fd4921d60182b442adc8e9d66c19"
+        }
+      },
+      "package": "@fontsource/ibm-plex-mono",
+      "packageVersion": "5.3.0"
+    },
+    "wikistead-sans-jp": {
+      "familyName": "Wikistead Sans JP",
+      "files": {
+        "wikistead-sans-jp-0-400-normal.woff2": {
+          "outputSha256": "902be9248b4e011913977473d151e5ff88c05515305e9a0105e3d13c1d6b487d",
+          "source": "ibm-plex-sans-jp-0-400-normal.woff2",
+          "sourceSha256": "8e230753a70cfcccc6316ba6a305e30be06ca2ef13582419c92a5680e5ab1e8e"
+        },
+        "wikistead-sans-jp-0-500-normal.woff2": {
+          "outputSha256": "e235dbdcf2a1755e64cd3713642afbe26f73d465fcb1237df3f8609fc2e3cd9a",
+          "source": "ibm-plex-sans-jp-0-500-normal.woff2",
+          "sourceSha256": "ff9b73390d06b569b15968367d52e6d9c91b0a4b5cbe0e26d61f1c2e1153d5c1"
+        },
+        "wikistead-sans-jp-0-600-normal.woff2": {
+          "outputSha256": "b4671b8bbaa96a1d3e2d684db96bfb1b1a324958ad6fc9bb201d64979132f9f5",
+          "source": "ibm-plex-sans-jp-0-600-normal.woff2",
+          "sourceSha256": "f42785c94946adfebe50b752fc6fa816ef445d36d4ddc288accae9069c8447ec"
+        },
+        "wikistead-sans-jp-0-700-normal.woff2": {
+          "outputSha256": "77ea4f302c0515a2d60eca1653346a962c14829ec825874941601b77b7bf5e30",
+          "source": "ibm-plex-sans-jp-0-700-normal.woff2",
+          "sourceSha256": "ba159cea0e6b3b0b651284d440b9833de2eaf5203f792ce4bfe0190226d7b43a"
+        },
+        "wikistead-sans-jp-1-400-normal.woff2": {
+          "outputSha256": "167daaae4a6c355036552412a7a907b7c040f9926c6a7070f0edcdec7d214193",
+          "source": "ibm-plex-sans-jp-1-400-normal.woff2",
+          "sourceSha256": "4baa6d9b3b1c95016d6601b7788051a723e9b24ae1ab8619805e3e3f35747179"
+        },
+        "wikistead-sans-jp-1-500-normal.woff2": {
+          "outputSha256": "f372c588301081520bbff875eded3b6f4ff5b097980503d5d3cbf58792935341",
+          "source": "ibm-plex-sans-jp-1-500-normal.woff2",
+          "sourceSha256": "36680dd9a15bd10b423290fe21c50b20cc0c516d25acb01586989b987a94074c"
+        },
+        "wikistead-sans-jp-1-600-normal.woff2": {
+          "outputSha256": "1a1a28506bb6c780c4cb810fb86d875b44a8b5a410e6fd8a1765c95208f8478f",
+          "source": "ibm-plex-sans-jp-1-600-normal.woff2",
+          "sourceSha256": "730aefe55ead17575b2a229fbca22ca87d109e04532500c9ac5b8391c236fb0f"
+        },
+        "wikistead-sans-jp-1-700-normal.woff2": {
+          "outputSha256": "c6fb9ce8f42b55268a04cd6b8edca96daf5ca6ba3e482d2de5d6c289453527a0",
+          "source": "ibm-plex-sans-jp-1-700-normal.woff2",
+          "sourceSha256": "d8e7189459d14189187575a15151a7c13409d06c81dd5743b3ac239558b04fca"
+        },
+        "wikistead-sans-jp-10-400-normal.woff2": {
+          "outputSha256": "6ba5cf92442ebb01fb3de09bc3d750e1344d588fce579cadba8264fa60254c2b",
+          "source": "ibm-plex-sans-jp-10-400-normal.woff2",
+          "sourceSha256": "373eb1b7a4f7c3a54ef85159dcd007051ff1e35f188c4eb5abff1fb6f925dafe"
+        },
+        "wikistead-sans-jp-10-500-normal.woff2": {
+          "outputSha256": "673b0fb0c43b627a37b1fda3108a5f62b9a80469383b85dbfb3dccdfd53843da",
+          "source": "ibm-plex-sans-jp-10-500-normal.woff2",
+          "sourceSha256": "a2bdfcadf60c2e9fe0bd2e26f0de2c4cab15d8551f03ba880a8efe6c7ce6ff61"
+        },
+        "wikistead-sans-jp-10-600-normal.woff2": {
+          "outputSha256": "d1c9bab262c2eab7ff55cbea940814ca49aa385ebbe7048d5d6265bccd8aa9bf",
+          "source": "ibm-plex-sans-jp-10-600-normal.woff2",
+          "sourceSha256": "964369b0bdc234dbf00ef272eed285cf02618753cc4483efd287b525fa1e6a98"
+        },
+        "wikistead-sans-jp-10-700-normal.woff2": {
+          "outputSha256": "03d3a4d385a91d4ae2e5f9be712e0899886bcd5c23c84bfe146fbe049a58d8c2",
+          "source": "ibm-plex-sans-jp-10-700-normal.woff2",
+          "sourceSha256": "f1693e21874b1eebcae8adf84f0c46f0dadd5de074fb470f66316be90e2041cf"
+        },
+        "wikistead-sans-jp-100-400-normal.woff2": {
+          "outputSha256": "6bfc925da96d129e6fb5605d0e4a33f686db45be86c8d612839dd46c09d924c7",
+          "source": "ibm-plex-sans-jp-100-400-normal.woff2",
+          "sourceSha256": "a8d65c04340faf77a01130f3a19aecd9ad17b86d5b69305c4844ee389545668c"
+        },
+        "wikistead-sans-jp-100-500-normal.woff2": {
+          "outputSha256": "1823cae507c7081b309ecae58b8be762da181916e062a57467b25a0cf46d698d",
+          "source": "ibm-plex-sans-jp-100-500-normal.woff2",
+          "sourceSha256": "3428d30cb69539ec902ec20f0a67e3f168a4d6d764c85a210d642fa9c1b4848a"
+        },
+        "wikistead-sans-jp-100-600-normal.woff2": {
+          "outputSha256": "2afd22a7c6dc9033a9e74c313906c7ca4289a6f8cdc21b52635eeebdc286ee46",
+          "source": "ibm-plex-sans-jp-100-600-normal.woff2",
+          "sourceSha256": "2a337e324eb620594df32bbe86b8254b9e92051d0de6aee9c879a876622fe0da"
+        },
+        "wikistead-sans-jp-100-700-normal.woff2": {
+          "outputSha256": "02cef9d368974602fcc80a71e42471f1b5b0cfbe9dd0efb3d9ea3b2bcaac539d",
+          "source": "ibm-plex-sans-jp-100-700-normal.woff2",
+          "sourceSha256": "7fe1fd30e9848b928bbe14360d37e3f8414f3fe585c875721b950ec352593bb3"
+        },
+        "wikistead-sans-jp-101-400-normal.woff2": {
+          "outputSha256": "e6660d6612acb2e97c1ddcea3492f65092f51a21f02bb0f5e0798c690b75ec3e",
+          "source": "ibm-plex-sans-jp-101-400-normal.woff2",
+          "sourceSha256": "05e20ad40606924ad0979eb914212d580e987403697f2822b619088a6beb5ef8"
+        },
+        "wikistead-sans-jp-101-500-normal.woff2": {
+          "outputSha256": "997c6fba222d08b94540a21907207182a38150c90042483e3476cd37054559a0",
+          "source": "ibm-plex-sans-jp-101-500-normal.woff2",
+          "sourceSha256": "135d23ba6cbbdd9273aa214dd99b2b6e59bc69bc6524061974250c87736bfc1f"
+        },
+        "wikistead-sans-jp-101-600-normal.woff2": {
+          "outputSha256": "437b1f1124c4d91c8528332c6eff38bcdab8466a16c0462d96b259b117fae0a7",
+          "source": "ibm-plex-sans-jp-101-600-normal.woff2",
+          "sourceSha256": "1afbd56a6416fbe51360b672e8078b227f32c1b87486c67894711c783c584869"
+        },
+        "wikistead-sans-jp-101-700-normal.woff2": {
+          "outputSha256": "fdd10eaafb1f3655854306f284cc5685f0273142547b4daeac92a0ece1d097c3",
+          "source": "ibm-plex-sans-jp-101-700-normal.woff2",
+          "sourceSha256": "20c3e637fa33d86c3e105147a5ee07660c03022503ee4f19adafde8749a27b66"
+        },
+        "wikistead-sans-jp-102-400-normal.woff2": {
+          "outputSha256": "a423c88ee65283b8eec1fdc83ccb87b47436ecd0b5848721be4a3697b6a1b81f",
+          "source": "ibm-plex-sans-jp-102-400-normal.woff2",
+          "sourceSha256": "803eb5b801d6fadf0176a7623fb02f1f4084216aadef7d55c07c3eb3e30fb2ec"
+        },
+        "wikistead-sans-jp-102-500-normal.woff2": {
+          "outputSha256": "54c7f8e1637513afcd08a38b1c85da83924c3afe162777a36d32d04132fe01a5",
+          "source": "ibm-plex-sans-jp-102-500-normal.woff2",
+          "sourceSha256": "2195ef1cfaf098ada8647ab33eb1b5cb607d3c8fe4db03630afca8ffab3bba32"
+        },
+        "wikistead-sans-jp-102-600-normal.woff2": {
+          "outputSha256": "f34ba2db8410961efc86ba5c8d1517c9e01a132134ebd4f661445030b9825fcc",
+          "source": "ibm-plex-sans-jp-102-600-normal.woff2",
+          "sourceSha256": "1406a0b81a4ca6d8f26eaad71814438caea8f8ab6b397fda90370be588040421"
+        },
+        "wikistead-sans-jp-102-700-normal.woff2": {
+          "outputSha256": "2813b1c25f3bc485f0b085325ada65dc8ef143bbda765032694e783604b607b7",
+          "source": "ibm-plex-sans-jp-102-700-normal.woff2",
+          "sourceSha256": "db8e5e32f6ee5a2d0488dbc93e41b753b0da16debca632b4d6ff56fdda5e0940"
+        },
+        "wikistead-sans-jp-103-400-normal.woff2": {
+          "outputSha256": "cbe5be240d765854d92647f77a5ff266522d00ca7032e647bbad2e1eaefba2bf",
+          "source": "ibm-plex-sans-jp-103-400-normal.woff2",
+          "sourceSha256": "2d8c1a79b1f68fb29ece9c726982ea3cc496e22d56181b944d6ad4ae0216e3ce"
+        },
+        "wikistead-sans-jp-103-500-normal.woff2": {
+          "outputSha256": "5b06ad8b536de973bf5ecc8428bfc3a52a64d15a35d554ccdbcab46920b2ea55",
+          "source": "ibm-plex-sans-jp-103-500-normal.woff2",
+          "sourceSha256": "570e26fca7d052f7b60f9c68f0c35ba076727c228081b7513346c9927e2e5c93"
+        },
+        "wikistead-sans-jp-103-600-normal.woff2": {
+          "outputSha256": "43a599335b83e3980c1ec66c1a0f52fffbdfa4a7c9867535a0c7727dabb9aa47",
+          "source": "ibm-plex-sans-jp-103-600-normal.woff2",
+          "sourceSha256": "5b305abb93076325aac333ca7324859bc62fa8cd56a90ef0b91e154bf2d466d1"
+        },
+        "wikistead-sans-jp-103-700-normal.woff2": {
+          "outputSha256": "319d5be6a61dc75de0d3e348d4664713e9e25e7303ec8cec26e39fe15f44132f",
+          "source": "ibm-plex-sans-jp-103-700-normal.woff2",
+          "sourceSha256": "52094ba8b92fc4829e3028be792d8ea93709433bc13cd2fdd66dc2bb3e823569"
+        },
+        "wikistead-sans-jp-104-400-normal.woff2": {
+          "outputSha256": "1338be743bb120becaa2761c3e0a048ff0fa85f693b4b03f2f880ecda096bcd8",
+          "source": "ibm-plex-sans-jp-104-400-normal.woff2",
+          "sourceSha256": "69c282555e23e02ddb978a8140086f0673bb54805cce3d465bc9503ba5680f8b"
+        },
+        "wikistead-sans-jp-104-500-normal.woff2": {
+          "outputSha256": "a48b48bb289b2fb44413e9e61f817602fcc2a35473faa9c2c6ec665a12448d8f",
+          "source": "ibm-plex-sans-jp-104-500-normal.woff2",
+          "sourceSha256": "71a8270e69ba1ad892833fbbbef9b0dbddeeed8ade0a85df8067d113adf14838"
+        },
+        "wikistead-sans-jp-104-600-normal.woff2": {
+          "outputSha256": "adf0c0402f8be2f4b6c72760bcfd2171f5801146b7ef78ef6281c78ad6b5aeb9",
+          "source": "ibm-plex-sans-jp-104-600-normal.woff2",
+          "sourceSha256": "55c101a4621ddcc23f2341e5a54ac9e7f771691cf5f57b31dd1605f696d01213"
+        },
+        "wikistead-sans-jp-104-700-normal.woff2": {
+          "outputSha256": "4c0dd854281b66bf8c7c6fc157fa50b681438258030b778489a7e51143aa6cc6",
+          "source": "ibm-plex-sans-jp-104-700-normal.woff2",
+          "sourceSha256": "3524e82f5120720a0a377519504cd8b2d1d10912c8edc8a61f9003008bb4f5fa"
+        },
+        "wikistead-sans-jp-105-400-normal.woff2": {
+          "outputSha256": "a59f12a2251b4b24292fff8f9586d9df3511d8317e13981eed1552d81e2c8e4b",
+          "source": "ibm-plex-sans-jp-105-400-normal.woff2",
+          "sourceSha256": "24e09001529937908513e8d93741edca290468350e67e2fce85aec45c1bbddcc"
+        },
+        "wikistead-sans-jp-105-500-normal.woff2": {
+          "outputSha256": "56a5d7878e5e6132502c1458668f883c240b5ea310d5485306ef1c55151c306c",
+          "source": "ibm-plex-sans-jp-105-500-normal.woff2",
+          "sourceSha256": "143b0443dc7aaea00c675f45a50120f1d14fdf47a1fcd248a094a1ffa88dad7f"
+        },
+        "wikistead-sans-jp-105-600-normal.woff2": {
+          "outputSha256": "2d2eded1ee50681dccb8d8701b6cd41e85f68f7d46202f41698db0514d1d53fe",
+          "source": "ibm-plex-sans-jp-105-600-normal.woff2",
+          "sourceSha256": "ffc86a38de4fdde961777417fad77cd01870ab7de409ed793707c4b3d032c478"
+        },
+        "wikistead-sans-jp-105-700-normal.woff2": {
+          "outputSha256": "e446b1ef92760350449859195329752992b80edd2ce0e0d73e157132ae3933c0",
+          "source": "ibm-plex-sans-jp-105-700-normal.woff2",
+          "sourceSha256": "ffdb98f61364b3f3bad0313d97ccd5f02391f65da1a71b558742b89c9df29530"
+        },
+        "wikistead-sans-jp-106-400-normal.woff2": {
+          "outputSha256": "4193e9a346884167814bb10af88a5bf99575d5ca062e0017e7a03b6700900921",
+          "source": "ibm-plex-sans-jp-106-400-normal.woff2",
+          "sourceSha256": "c524c3ab7bd946ec4325c34eb8e5206cdc0f30e8b7bfda0261f0a9067a195a5f"
+        },
+        "wikistead-sans-jp-106-500-normal.woff2": {
+          "outputSha256": "7ab4d04543a513ccb002453e5ec22cd066dbaba1d2456af4f298d5510ab54aa6",
+          "source": "ibm-plex-sans-jp-106-500-normal.woff2",
+          "sourceSha256": "3c7d10ddf1c8f01ba5fd5c5c2fb4414849c818c3fc7bea17a25fd5c3010d3501"
+        },
+        "wikistead-sans-jp-106-600-normal.woff2": {
+          "outputSha256": "6a6863dfe7c0622ff96c053cc0f08a0250eb4907c7fddc1ed77a388a449b8c91",
+          "source": "ibm-plex-sans-jp-106-600-normal.woff2",
+          "sourceSha256": "1997761fd4695b9471aa08c2d188d54bc651576d75d0e832b58ff39fc2abe505"
+        },
+        "wikistead-sans-jp-106-700-normal.woff2": {
+          "outputSha256": "75912a25f39d1d7c0d27edc37669cd529e112c88608836dde9d0614f0880e034",
+          "source": "ibm-plex-sans-jp-106-700-normal.woff2",
+          "sourceSha256": "0a0259f065cf3851a761f261cf92f3e47211405d436ed377119fba654cbbc143"
+        },
+        "wikistead-sans-jp-107-400-normal.woff2": {
+          "outputSha256": "c7cb2fac612ebb7db92079843fb2db0fa62bde48d9814e25d9de7cb53d0d24d9",
+          "source": "ibm-plex-sans-jp-107-400-normal.woff2",
+          "sourceSha256": "05f7a121b04334da1e9f6873b3849ccfd6015dd9b9e7f5d93d05b218dacf9643"
+        },
+        "wikistead-sans-jp-107-500-normal.woff2": {
+          "outputSha256": "0de94ca2d73ee67fc566f57f106a1c239dad1279dbe27823f8c4c1ad3e9b8050",
+          "source": "ibm-plex-sans-jp-107-500-normal.woff2",
+          "sourceSha256": "842b4735aa34d2597abc7e5e192895229c79eaa6144f90d7310c65ad880f74bc"
+        },
+        "wikistead-sans-jp-107-600-normal.woff2": {
+          "outputSha256": "0f28b22c34ccdd31c3b3a10d826bc3b766c09c5c8c9b2c51496f8ca7e56e5dff",
+          "source": "ibm-plex-sans-jp-107-600-normal.woff2",
+          "sourceSha256": "5ea73f9575ade04ea770fefeed093f72a6d1888a96817c95affac3a0df569e8d"
+        },
+        "wikistead-sans-jp-107-700-normal.woff2": {
+          "outputSha256": "7de4aa210bcf5aa5d455eef43cf9fd3e8e6a6759fed5866edffef8bb8f0ec71d",
+          "source": "ibm-plex-sans-jp-107-700-normal.woff2",
+          "sourceSha256": "63e7a178d432dd5023bdb37814f0d320cdd50f0a6f652118c39580a8eae7ad5b"
+        },
+        "wikistead-sans-jp-108-400-normal.woff2": {
+          "outputSha256": "b88824d61eb6fd2f8ed644b48f9e68e4066e4ee42f12b36cb5adab94f6830100",
+          "source": "ibm-plex-sans-jp-108-400-normal.woff2",
+          "sourceSha256": "68991b28e2179ddeac8ab5b734d1d71a72b1a0944c01e85bc0e6c4f3782efff0"
+        },
+        "wikistead-sans-jp-108-500-normal.woff2": {
+          "outputSha256": "f8035ebd4101c2d890956bfb6939c85d205f14631020f8f76849f1cf3aaa47ab",
+          "source": "ibm-plex-sans-jp-108-500-normal.woff2",
+          "sourceSha256": "31433dcfb358a9df6f49d6e7b6904d4b9e9b77aaa1373fb926c3d39cccf6e37a"
+        },
+        "wikistead-sans-jp-108-600-normal.woff2": {
+          "outputSha256": "7f2923fd1ccde5bd7d4034bcff91b79d7fdafa873103300149babb3edd3b305a",
+          "source": "ibm-plex-sans-jp-108-600-normal.woff2",
+          "sourceSha256": "08fc76289d4caf3aa537741ecf47aa000d48a0b35c1b2d162c12f432d1e035bc"
+        },
+        "wikistead-sans-jp-108-700-normal.woff2": {
+          "outputSha256": "0dfec10f1a7f474d4c4a0a94fa94a3ce37bdb75efcd311970599c89781709e39",
+          "source": "ibm-plex-sans-jp-108-700-normal.woff2",
+          "sourceSha256": "f805edc1adc1d435df92cce2fd08032ff45cd3c9b053a00d0afb9a25f5fdaeeb"
+        },
+        "wikistead-sans-jp-109-400-normal.woff2": {
+          "outputSha256": "1ad97355f00d3d6ef877303331af799fd71b37a583ca5dc682d4da2f118188a5",
+          "source": "ibm-plex-sans-jp-109-400-normal.woff2",
+          "sourceSha256": "b2413ded27f1567f0234b9aefcf75506ab76f398ea46d02f565357732611ce82"
+        },
+        "wikistead-sans-jp-109-500-normal.woff2": {
+          "outputSha256": "71c7d9bb133e0ddfd15b90efcf369a99e223f2ffed755d7cc7880bbd85d97d63",
+          "source": "ibm-plex-sans-jp-109-500-normal.woff2",
+          "sourceSha256": "3d337b77c48f9435d974d038c990f19d30a875ad224762f010019df3423bb22b"
+        },
+        "wikistead-sans-jp-109-600-normal.woff2": {
+          "outputSha256": "f352b0f290ff30adb56bb2592a75d49c4fd7443288eb26f5ecd332fbf7040e69",
+          "source": "ibm-plex-sans-jp-109-600-normal.woff2",
+          "sourceSha256": "9e9b72b4461a3df465b9e6ef6af2640105c1ebfc48b85f2c5b520d94d2852206"
+        },
+        "wikistead-sans-jp-109-700-normal.woff2": {
+          "outputSha256": "3974d1cec43328252eebcab130285d925ee7b4fc8ac6e6b85fe8a7287fba07ba",
+          "source": "ibm-plex-sans-jp-109-700-normal.woff2",
+          "sourceSha256": "4d43ead1b0153fb989764d1b2ea685c3f96d2fee8ea7c391da57d0bc04a79fc8"
+        },
+        "wikistead-sans-jp-11-400-normal.woff2": {
+          "outputSha256": "4c6d918ae92e27f3d4e199bbb7cbff601428e23434c2a36db5ba246d6cf13d06",
+          "source": "ibm-plex-sans-jp-11-400-normal.woff2",
+          "sourceSha256": "2e131b07ffba773cc70ed2515e0a9d8e7714133ac4ceb5a90fb9f0ac763604db"
+        },
+        "wikistead-sans-jp-11-500-normal.woff2": {
+          "outputSha256": "75b2d3a4ca3fb5d51c6fe07e45d2547dc6e701758c3ff141d39e58cd2547e9d7",
+          "source": "ibm-plex-sans-jp-11-500-normal.woff2",
+          "sourceSha256": "c16f216f247b1d44ffa3b16fd77c4b50a68b1bc6a308af67872a3e090175c43a"
+        },
+        "wikistead-sans-jp-11-600-normal.woff2": {
+          "outputSha256": "cb0a7158d7e6e78097780a94f33680675af0c45ae0573d437ebbfdb32797bb6f",
+          "source": "ibm-plex-sans-jp-11-600-normal.woff2",
+          "sourceSha256": "c3abd6071ca43eac8f416e24d31ceb53f13aa7a8b3df7a2046011a510f7b1484"
+        },
+        "wikistead-sans-jp-11-700-normal.woff2": {
+          "outputSha256": "0cd5ab399a1d602c80675bd474d0082251bd0c1a7a083fa682538b68782e0124",
+          "source": "ibm-plex-sans-jp-11-700-normal.woff2",
+          "sourceSha256": "7c84b3b054efee55721e96726f6b97a963f6a9fe7b003e6c2b86f3c8a8556bf1"
+        },
+        "wikistead-sans-jp-110-400-normal.woff2": {
+          "outputSha256": "c9649855cf6146744d99cbaf8cd445903b153d68726d51d7945ca18da1f50267",
+          "source": "ibm-plex-sans-jp-110-400-normal.woff2",
+          "sourceSha256": "d63d0ce25e8f23a882d3529cc87fbadee7d89f9ec5111b84e35c0b797b0ff346"
+        },
+        "wikistead-sans-jp-110-500-normal.woff2": {
+          "outputSha256": "795d6d7d1aac8613fe3e2e8206731c0e23bbfa3e17a4a7a485ee8f3c0da9021c",
+          "source": "ibm-plex-sans-jp-110-500-normal.woff2",
+          "sourceSha256": "a5cf9ab432ccb4ca99eb9e12ad1db7bdf2fac297f88c11c343b2bc92774bb02e"
+        },
+        "wikistead-sans-jp-110-600-normal.woff2": {
+          "outputSha256": "4d17af504ffa319bee45c2f52035eb7a47cee0ed4203f1ae841b0b473bfb12ff",
+          "source": "ibm-plex-sans-jp-110-600-normal.woff2",
+          "sourceSha256": "5c806b9f29bc87293252c6b1cfefa51eb0059871cd2c6412c180305d5764f804"
+        },
+        "wikistead-sans-jp-110-700-normal.woff2": {
+          "outputSha256": "300d2ac7523b34d8e915ae37f54e4d872579e69ba1075336167a6d58565b9bec",
+          "source": "ibm-plex-sans-jp-110-700-normal.woff2",
+          "sourceSha256": "7613bb3a8b380ae4e83741b5e7ec9a2ce2b4170ac891ce30f56e4e58fddc8069"
+        },
+        "wikistead-sans-jp-111-400-normal.woff2": {
+          "outputSha256": "1268f2b9f0d2e425928962c5af420beef6bebcb3d145ec40152bae03b1813cff",
+          "source": "ibm-plex-sans-jp-111-400-normal.woff2",
+          "sourceSha256": "d03175de0f3c633dfc244b2ffded21b61f74d341bd2ee0d22e5d325631cd1b44"
+        },
+        "wikistead-sans-jp-111-500-normal.woff2": {
+          "outputSha256": "51c08f95112e7ef0d33f70a0ba6b6b4be328d1337311f6d73500d50cf84c86a0",
+          "source": "ibm-plex-sans-jp-111-500-normal.woff2",
+          "sourceSha256": "aebe70a2356629b3db0dd48d06156c5dc9e683de9999b70be9a02a453828aa1b"
+        },
+        "wikistead-sans-jp-111-600-normal.woff2": {
+          "outputSha256": "f1eeb1c50d325f8077a4162a4baa2ef43ef787ed873306b174743257fb8bbe92",
+          "source": "ibm-plex-sans-jp-111-600-normal.woff2",
+          "sourceSha256": "bef1911b322b0eea8a847ac60f1cfafc5bb96874a077bddcf116b447554fc6d0"
+        },
+        "wikistead-sans-jp-111-700-normal.woff2": {
+          "outputSha256": "ba1e8dc1ffe26bd05a2ddeddcedcde94b66495359a32f4f96268529669300e9a",
+          "source": "ibm-plex-sans-jp-111-700-normal.woff2",
+          "sourceSha256": "2da868b64d8251917f10cfbbf7a228fdd1949966bcaa12f4b83dae245546aaf1"
+        },
+        "wikistead-sans-jp-112-400-normal.woff2": {
+          "outputSha256": "050e0e3184bac6f39c7dcddd49622378ddc0c699fc90a1f466c3f4545d9b2f60",
+          "source": "ibm-plex-sans-jp-112-400-normal.woff2",
+          "sourceSha256": "52d9ec44d5f35405fb65c4f0983e54150e9e0602d7c6407f592b54d9cac88d55"
+        },
+        "wikistead-sans-jp-112-500-normal.woff2": {
+          "outputSha256": "99ad8477ff03af55e932b6d52d7e760d017e6bc7f2cd010e4c3cc7c5f293d87d",
+          "source": "ibm-plex-sans-jp-112-500-normal.woff2",
+          "sourceSha256": "dfc4b09bb4945e08efd2e89f480836d998bedc4137dad2fa98f1b09ff1bf0455"
+        },
+        "wikistead-sans-jp-112-600-normal.woff2": {
+          "outputSha256": "fadfb8a58fb9776aa4e0b210a26f5251dc2330d1ecf6b3ff2478854ed20f6271",
+          "source": "ibm-plex-sans-jp-112-600-normal.woff2",
+          "sourceSha256": "f6e8a99abcbb04e79f82311bf2c932adc472f324e7cb17ea7c3b81a676aea20c"
+        },
+        "wikistead-sans-jp-112-700-normal.woff2": {
+          "outputSha256": "40af47f462fb66dc8da8e9e2a4b08c66d98af4f56af8f2c2481b8b1ca8a0975f",
+          "source": "ibm-plex-sans-jp-112-700-normal.woff2",
+          "sourceSha256": "bd3f41927156339d6322041de83119cc8963d5e3b3f75cf1016f5f2d001d4948"
+        },
+        "wikistead-sans-jp-113-400-normal.woff2": {
+          "outputSha256": "e3721ad277436f5a9200563aa890e479e750f9ae6a89b793693674e8acabd3ba",
+          "source": "ibm-plex-sans-jp-113-400-normal.woff2",
+          "sourceSha256": "0ff73be2276941a97e86ff3d3cca0004b6e970397531a8efb62bf0043ddc47f8"
+        },
+        "wikistead-sans-jp-113-500-normal.woff2": {
+          "outputSha256": "60ee96664307e953969d13131ddd01159357033fa1126b950ed8e83f999c0a93",
+          "source": "ibm-plex-sans-jp-113-500-normal.woff2",
+          "sourceSha256": "03c5e5d340a86f4cbe1d69f26a5948db601c56e3c2ebfc7d5a207a96615a4628"
+        },
+        "wikistead-sans-jp-113-600-normal.woff2": {
+          "outputSha256": "cb2d0c40b3c1f1fbf60f1680c7efe2c37c36e35d3cd6220f885008f4428ffb04",
+          "source": "ibm-plex-sans-jp-113-600-normal.woff2",
+          "sourceSha256": "fd6b24d17116a3c75d2110f633189f4d3378cd82ebb37b4ddeaef8a33a92b8d5"
+        },
+        "wikistead-sans-jp-113-700-normal.woff2": {
+          "outputSha256": "558473bf009a7f332405bef729badaf48d2fa7fc006696e11a030ed63299b4f6",
+          "source": "ibm-plex-sans-jp-113-700-normal.woff2",
+          "sourceSha256": "511d9b39ef73f8713ce96bae3ee0ce84711f8ada906924a4ee14a05ce1623854"
+        },
+        "wikistead-sans-jp-114-400-normal.woff2": {
+          "outputSha256": "b4a4b11562c0385fbe32f0ec0294b1b87e67e6e09c84b7de365ffce340145e7b",
+          "source": "ibm-plex-sans-jp-114-400-normal.woff2",
+          "sourceSha256": "58e5c0288299013c7dd49cb0e1ce284c41be20654a79bd84df3a1d9e4afaae01"
+        },
+        "wikistead-sans-jp-114-500-normal.woff2": {
+          "outputSha256": "8741ba90c884a66e98211743c198cc8593811926a692917c3a6722fdd7658b03",
+          "source": "ibm-plex-sans-jp-114-500-normal.woff2",
+          "sourceSha256": "2f4f44eaf0b9f583b13aae93fefa3c631324395d3dbd9c80599c94ef1602856c"
+        },
+        "wikistead-sans-jp-114-600-normal.woff2": {
+          "outputSha256": "953e4ba60ee5801cdf469f6bea6aaf89f7bbdc07461cdd96e128b2f8d8e3d9f5",
+          "source": "ibm-plex-sans-jp-114-600-normal.woff2",
+          "sourceSha256": "a81a8eedf547524ae349f4f094d9127d5e8a87c8fce9ecfdb62de6ad59ab4fd0"
+        },
+        "wikistead-sans-jp-114-700-normal.woff2": {
+          "outputSha256": "f88ca096c8740b6f682fb3dec69c1116049d2f470bfcb5316ab752e6ea567c0b",
+          "source": "ibm-plex-sans-jp-114-700-normal.woff2",
+          "sourceSha256": "1380eb3d1c6e39c3c75ae36712589d5928da93094ef3efe2674a02402016b2d1"
+        },
+        "wikistead-sans-jp-115-400-normal.woff2": {
+          "outputSha256": "324cabf99dc499e9dccdac20311ea1797a5b0117a10cf852e2f25b89b4c31fb8",
+          "source": "ibm-plex-sans-jp-115-400-normal.woff2",
+          "sourceSha256": "5bb459d0881bb525a8511e09f5df23a1c23f056544c14a3f3e0b734af6b4eba1"
+        },
+        "wikistead-sans-jp-115-500-normal.woff2": {
+          "outputSha256": "b7b3d967dd88d21dc7da6ef89f0c77f6c107e893edea62fb84e6b6a39fe365b7",
+          "source": "ibm-plex-sans-jp-115-500-normal.woff2",
+          "sourceSha256": "7720ad2730392d85b3a0be691bb5054f9072cebff3050d4fdce03e880df40df5"
+        },
+        "wikistead-sans-jp-115-600-normal.woff2": {
+          "outputSha256": "8f01332df0e37cdac3ba7e329938b17c21af903f60d3a2cdad7e014f01d2f666",
+          "source": "ibm-plex-sans-jp-115-600-normal.woff2",
+          "sourceSha256": "0082f96f13845dc5ae437e1ab6eddb2cfebd87eb6fc7e3ab85672602c27e3e3d"
+        },
+        "wikistead-sans-jp-115-700-normal.woff2": {
+          "outputSha256": "aa7580223330def24e38920c165841f9556ff0afef4968ed7dd87c529b863697",
+          "source": "ibm-plex-sans-jp-115-700-normal.woff2",
+          "sourceSha256": "2b93bbc6af0866ff9539289dfc0c7fc03d720daa00d1ad011781fcce78623793"
+        },
+        "wikistead-sans-jp-116-400-normal.woff2": {
+          "outputSha256": "db4afe18677f44803355b89ca515ba998123872e24219c745d35dfbc92282e39",
+          "source": "ibm-plex-sans-jp-116-400-normal.woff2",
+          "sourceSha256": "67628af4e1131e6155bcf24429cd9d1a4e08ef5d8f65e42eadefb66fe607e94d"
+        },
+        "wikistead-sans-jp-116-500-normal.woff2": {
+          "outputSha256": "9a054ad318c29d69b2fcd87898e0e2db377228750cdd2aa308d169d4ea3bfe27",
+          "source": "ibm-plex-sans-jp-116-500-normal.woff2",
+          "sourceSha256": "c47970332cc4992ab9600d7d35a0af6f5280f54abda6aaece9db7134b116dfed"
+        },
+        "wikistead-sans-jp-116-600-normal.woff2": {
+          "outputSha256": "c9c7402f2e36c07da55bd638bbf9e7d56227802858951074acc1d3ce9c9f3433",
+          "source": "ibm-plex-sans-jp-116-600-normal.woff2",
+          "sourceSha256": "40fb9e33a18c45fcd51de120cdf1cecfa612f5545baeb4be4e0850476c7436e3"
+        },
+        "wikistead-sans-jp-116-700-normal.woff2": {
+          "outputSha256": "e19376aa5cd3977254ef2e2fc75d9f5936e7299c4bc6f4486e6120515298e4d2",
+          "source": "ibm-plex-sans-jp-116-700-normal.woff2",
+          "sourceSha256": "3ef0aef358f3786db3ad53b522e74acfd7432d06767d7b8ecc81500fe6db494e"
+        },
+        "wikistead-sans-jp-117-400-normal.woff2": {
+          "outputSha256": "2d91ec7766488ffeddd14436daff1398a48003b9221f33bc6bfc277fe8cafb09",
+          "source": "ibm-plex-sans-jp-117-400-normal.woff2",
+          "sourceSha256": "ede60ea484dd7a80c20b2edbde8fc7a2d5372411ddd13f857adf8354fdf76653"
+        },
+        "wikistead-sans-jp-117-500-normal.woff2": {
+          "outputSha256": "86312fa20e1696b95127946bfe7adf97d8f9188f276e45f602e0a3752ddcf9d3",
+          "source": "ibm-plex-sans-jp-117-500-normal.woff2",
+          "sourceSha256": "7bc5f5a7d76d4b526c309209bd0570d6607164eb0de5e3f1e360c041ee30f072"
+        },
+        "wikistead-sans-jp-117-600-normal.woff2": {
+          "outputSha256": "3ae6b351b46897423028f07139deca1db2e242614a4bc8af7cd5671eb57925f6",
+          "source": "ibm-plex-sans-jp-117-600-normal.woff2",
+          "sourceSha256": "09aeea507246575f0c197b2f218f29f217fd03bbdd945f28ed117763dce0e6d6"
+        },
+        "wikistead-sans-jp-117-700-normal.woff2": {
+          "outputSha256": "3df89424b226fcd7e3093bdbee90eab0f269b6d52e684b63a91c52d94777c77d",
+          "source": "ibm-plex-sans-jp-117-700-normal.woff2",
+          "sourceSha256": "bc37566969bf9cb6adb61970eef095152b4d576882b56900aff11702b778d91f"
+        },
+        "wikistead-sans-jp-118-400-normal.woff2": {
+          "outputSha256": "faea36119ee8f089bd22dd641e2fab94c170c1ed0403eeb21892b5504e2d28b9",
+          "source": "ibm-plex-sans-jp-118-400-normal.woff2",
+          "sourceSha256": "64312c4edefccb2d1e4d4c3e5785cdb31560cc12cf62816aac32da8a3b84466f"
+        },
+        "wikistead-sans-jp-118-500-normal.woff2": {
+          "outputSha256": "5a405893d8a56ffc62623a9458e9505171f316e4bb14894cd88fa3af090d7711",
+          "source": "ibm-plex-sans-jp-118-500-normal.woff2",
+          "sourceSha256": "d9dc6cd02ff4d37af1de977d67faeee6fd06b813a9a1e5a16e81d9a77e45c424"
+        },
+        "wikistead-sans-jp-118-600-normal.woff2": {
+          "outputSha256": "b5f66a84c938920c01d55fb51ee6124a9c332496ab2add8e01df63d5f7bc27df",
+          "source": "ibm-plex-sans-jp-118-600-normal.woff2",
+          "sourceSha256": "6cef55defdac8f4bdaea9e03c0ffaefc179ee5562fe5ee1731f5eacf6df09a2a"
+        },
+        "wikistead-sans-jp-118-700-normal.woff2": {
+          "outputSha256": "15e1da9244d47b021e2bdc6d8baca92c51f6344ceae4943d667a5768dafe2093",
+          "source": "ibm-plex-sans-jp-118-700-normal.woff2",
+          "sourceSha256": "e8cf3717209cb794458fae3896dd2b325a489b79a648c05f648f1cdb6fbe2596"
+        },
+        "wikistead-sans-jp-119-400-normal.woff2": {
+          "outputSha256": "5fbc7c8f001a5927c2ab841566d2aba76579ff3fcbb5238f5e9b911dcb0c3e86",
+          "source": "ibm-plex-sans-jp-119-400-normal.woff2",
+          "sourceSha256": "de73d80dcafcb585f1a2c3ebf0f7bbc8bdaa5daacccf5871604b455c1bf49c0b"
+        },
+        "wikistead-sans-jp-119-500-normal.woff2": {
+          "outputSha256": "9ec0caeb67b56514e9d40d95dfa78ffd48b25905752d15953b566b1daf3b22dd",
+          "source": "ibm-plex-sans-jp-119-500-normal.woff2",
+          "sourceSha256": "190bb17dbe421fe5a27731d36ea882d686e79b21ceb5ce4df0fdc1fbbf3b5a5b"
+        },
+        "wikistead-sans-jp-119-600-normal.woff2": {
+          "outputSha256": "c18ec1f9c9592e5b6983bfd514675b8aa77430295750beb5b84db5677faba607",
+          "source": "ibm-plex-sans-jp-119-600-normal.woff2",
+          "sourceSha256": "14813dfc83003616bbdfb779c1b129c6dae9624a8bbfd30317a68882d19adaaa"
+        },
+        "wikistead-sans-jp-119-700-normal.woff2": {
+          "outputSha256": "658cfd21e5533dc7f22a07fbb2a95c93708a16f61b1fa9fed73a62bdd9d976cb",
+          "source": "ibm-plex-sans-jp-119-700-normal.woff2",
+          "sourceSha256": "3ec9f20546899bf39eb323fcbcbb8e1908d18509c1d4dfdc6d0f179f5af818a0"
+        },
+        "wikistead-sans-jp-12-400-normal.woff2": {
+          "outputSha256": "7f20e3799144bd25c1bddc32b4228664b7a1245852a07d90eac63a04b13c0f35",
+          "source": "ibm-plex-sans-jp-12-400-normal.woff2",
+          "sourceSha256": "0adf2e67d087335ad2579b890e7d2ab5ad5c9aa4286207dfb0634f51504ddb0e"
+        },
+        "wikistead-sans-jp-12-500-normal.woff2": {
+          "outputSha256": "0d9944556ebd32be7da3d8109cd9faafc7543849849d83b2d6527b12f8b06eef",
+          "source": "ibm-plex-sans-jp-12-500-normal.woff2",
+          "sourceSha256": "9aa967b780dd6343ec034782eda9b883d51616fe75903b7246e2fe65a6147d05"
+        },
+        "wikistead-sans-jp-12-600-normal.woff2": {
+          "outputSha256": "6854542d8bc02ad9df1949270574ab127312fc91f8276cd53c2825434cac3d63",
+          "source": "ibm-plex-sans-jp-12-600-normal.woff2",
+          "sourceSha256": "cb58bc389ec7e7172f88edc048c6c5ee421b4c8c51d0b32eb7662ece1a865794"
+        },
+        "wikistead-sans-jp-12-700-normal.woff2": {
+          "outputSha256": "fad032cd1c1972cc3b5cfb214ce1d62d4cbfe10d50d2100467d7a116ba3bf893",
+          "source": "ibm-plex-sans-jp-12-700-normal.woff2",
+          "sourceSha256": "c15202eab562defdbaa024439a28eaf8696be23e7809910a29e163c6a710301d"
+        },
+        "wikistead-sans-jp-13-400-normal.woff2": {
+          "outputSha256": "78d71e4c167d374a2003bf17174027987b72a97008ed5a2c790989a070ad1ecb",
+          "source": "ibm-plex-sans-jp-13-400-normal.woff2",
+          "sourceSha256": "5beb7dd1a22ae792a9beb0e52ccf045acfa3fcfcda25e434dedc1a7eae1116ed"
+        },
+        "wikistead-sans-jp-13-500-normal.woff2": {
+          "outputSha256": "d512e6de70ea83fb30ebc8dabd2e271841f765a2463b00a5e7f53bd911ca22cb",
+          "source": "ibm-plex-sans-jp-13-500-normal.woff2",
+          "sourceSha256": "cbb391973b3ab41df3e87e06b6eaf8a5711c94bb355e5789f57069b83fb103a8"
+        },
+        "wikistead-sans-jp-13-600-normal.woff2": {
+          "outputSha256": "296949df1e5946b1ff9d10890f47d2b45bd7a82a127892e05aee45c4926dbecf",
+          "source": "ibm-plex-sans-jp-13-600-normal.woff2",
+          "sourceSha256": "e5df8df5aa8802baf8a2e8e20f594a639ea2e1e56fd1bb4baa6d707d06debe13"
+        },
+        "wikistead-sans-jp-13-700-normal.woff2": {
+          "outputSha256": "33ac9791b97c1868e0501be108354c9c7a00bee59f39839a628fdf9d056b8896",
+          "source": "ibm-plex-sans-jp-13-700-normal.woff2",
+          "sourceSha256": "bfe13f8719ae0b43722255d6b31b7f0e6e39f582ae9c8792a71cfca47411c15d"
+        },
+        "wikistead-sans-jp-14-400-normal.woff2": {
+          "outputSha256": "b20e6f4c5cfd68704fcd4d8a9134a8c88f8354367286c493033e7327bbb1aeac",
+          "source": "ibm-plex-sans-jp-14-400-normal.woff2",
+          "sourceSha256": "670a1299f2a442816c521df6eba7ecc164822990e38a947d2934dd0b3a5026bf"
+        },
+        "wikistead-sans-jp-14-500-normal.woff2": {
+          "outputSha256": "31ce4b51ab6f6a48422164e0d6e60eacc43b64378af30339a79bce6fd102f3d1",
+          "source": "ibm-plex-sans-jp-14-500-normal.woff2",
+          "sourceSha256": "055cc713c4e987160683ac06918cc37244ce5b175d963f351108575ebfc4c18f"
+        },
+        "wikistead-sans-jp-14-600-normal.woff2": {
+          "outputSha256": "a16b9ae83d7d48a92b98bdafaff2c0538fc2069b9fcdc39f622b7e50cf3009cd",
+          "source": "ibm-plex-sans-jp-14-600-normal.woff2",
+          "sourceSha256": "c850f03b69d80092f434e4954f46779c4bbc82b7265a425a6963199de05b1076"
+        },
+        "wikistead-sans-jp-14-700-normal.woff2": {
+          "outputSha256": "3a09b3eaf743c772573149f2870151b16d4b8ae3425725ba55e738ba53bed5b3",
+          "source": "ibm-plex-sans-jp-14-700-normal.woff2",
+          "sourceSha256": "ec2ff1a05172cdbac9d66a0bfee1fc75740319dc90e1e3432b6eb3cdf32693d2"
+        },
+        "wikistead-sans-jp-15-400-normal.woff2": {
+          "outputSha256": "a85bd57c040104be8cbc369f3b7599f49712c64debba9400f459ff4e498eddd8",
+          "source": "ibm-plex-sans-jp-15-400-normal.woff2",
+          "sourceSha256": "5bd0d018d072af17638adb64a14c257617da0c3a68db7113e7f408f5bc0c48ea"
+        },
+        "wikistead-sans-jp-15-500-normal.woff2": {
+          "outputSha256": "a35ebdd71f758fabc52bb958c90b7611723532d44454871dc9f967c7f7a4e87c",
+          "source": "ibm-plex-sans-jp-15-500-normal.woff2",
+          "sourceSha256": "d4fdfd719b2447b2b11f96aa5373b4ad9ed40b190669a3000ff123b0a2056042"
+        },
+        "wikistead-sans-jp-15-600-normal.woff2": {
+          "outputSha256": "e5fce808d0c8a428885d082cd02c26f10ee00696e65e68e5aa750ede06bc1bb3",
+          "source": "ibm-plex-sans-jp-15-600-normal.woff2",
+          "sourceSha256": "80e8730099347d00e9ccc6c4e973a082c47e019a5547a316b09078265aaa0100"
+        },
+        "wikistead-sans-jp-15-700-normal.woff2": {
+          "outputSha256": "8d55faee83968f93612d700eb49d86b606ab2ac704321f1b0a239a3407331d8c",
+          "source": "ibm-plex-sans-jp-15-700-normal.woff2",
+          "sourceSha256": "3e105774514eb783e450e0511c2aa14506d3cbcfb1fac6a31afdb11d829b247b"
+        },
+        "wikistead-sans-jp-16-400-normal.woff2": {
+          "outputSha256": "9550b8c38513175a10b92e8b8c3b62d0c1ec6a15d31a214752e6eb2f0aa0e8e8",
+          "source": "ibm-plex-sans-jp-16-400-normal.woff2",
+          "sourceSha256": "fbb6551e347097e8cfae9b610c0d64ee1f2549f7b3025b763f25e97e5137c069"
+        },
+        "wikistead-sans-jp-16-500-normal.woff2": {
+          "outputSha256": "b04e3aa084898e473d458a7907ee14602cdc23875df008768f76193c91bf1d0d",
+          "source": "ibm-plex-sans-jp-16-500-normal.woff2",
+          "sourceSha256": "b3117aa5cef39aeac463ccd1689eeac95105e6e38d9423ff7fbd493c523adef8"
+        },
+        "wikistead-sans-jp-16-600-normal.woff2": {
+          "outputSha256": "c85b1fc9aef697ff5e714146c72c84fd6dde937768c8b58c90c263899d4c6b2c",
+          "source": "ibm-plex-sans-jp-16-600-normal.woff2",
+          "sourceSha256": "0a5503bc1825871827211f51bc6043684eb4d88ae2bd4ef8264399d2b13f43b1"
+        },
+        "wikistead-sans-jp-16-700-normal.woff2": {
+          "outputSha256": "6611b3e2f92b0f683767f0721146208036c8464caeda228c3268fb60758a28e0",
+          "source": "ibm-plex-sans-jp-16-700-normal.woff2",
+          "sourceSha256": "92344ed8817d1b20bc6da8992969761d0a62581994148b67dff57be929741ea4"
+        },
+        "wikistead-sans-jp-17-400-normal.woff2": {
+          "outputSha256": "1902d30fb573ee59047a547f3bb9dd7fe99cb120cfebd7e2c64eb611292ab0f2",
+          "source": "ibm-plex-sans-jp-17-400-normal.woff2",
+          "sourceSha256": "fc8fbd775892f6dd2ff465f9f7284e3a2597b650f55a2db9e6a2f83fa50b1cb2"
+        },
+        "wikistead-sans-jp-17-500-normal.woff2": {
+          "outputSha256": "9650557ca7321a90adc89f2564d65913a908f3f98f2ad4c54999c281d06b5c2e",
+          "source": "ibm-plex-sans-jp-17-500-normal.woff2",
+          "sourceSha256": "d4d82af615f9404552ed541dd081241e852ed54cef530b5795f037063659a3af"
+        },
+        "wikistead-sans-jp-17-600-normal.woff2": {
+          "outputSha256": "1cc8b369ceadd3bad650ae1d15801648f7223d21a5470191d4a9baa671f9381a",
+          "source": "ibm-plex-sans-jp-17-600-normal.woff2",
+          "sourceSha256": "0ea9fcf0030803ec86dd583a424066a7c63099526ac7d4064a675e05efc8e5b6"
+        },
+        "wikistead-sans-jp-17-700-normal.woff2": {
+          "outputSha256": "5289be60ed9a41fd948ee75dfa8813058540c58293449f7a37599107f173ffce",
+          "source": "ibm-plex-sans-jp-17-700-normal.woff2",
+          "sourceSha256": "27223b81d133cf4224508f997375fdbb84ce9a639950fe8e6f9c4dc507e2095e"
+        },
+        "wikistead-sans-jp-18-400-normal.woff2": {
+          "outputSha256": "0bb3d1a05c1d6315618b015406cca5f35e8d009964cbc87bb21a4ef1271d2d29",
+          "source": "ibm-plex-sans-jp-18-400-normal.woff2",
+          "sourceSha256": "cd009e4a5a97f536ea95310aee321c03cfab7bb3659b6c0a0b933eb747ebb9ed"
+        },
+        "wikistead-sans-jp-18-500-normal.woff2": {
+          "outputSha256": "14fd8a245637ce85d49a2f206a950e248290c05624cfb79ff1f545797c33b285",
+          "source": "ibm-plex-sans-jp-18-500-normal.woff2",
+          "sourceSha256": "978d1032da85027a28471021db3e988ebec7225008f8adf87a12b85436b79a6e"
+        },
+        "wikistead-sans-jp-18-600-normal.woff2": {
+          "outputSha256": "006428a843c045580816212ed636540cdd2ce413ef31b16df46ab3b939369c3a",
+          "source": "ibm-plex-sans-jp-18-600-normal.woff2",
+          "sourceSha256": "5de08c8470db66f5e1ae43e8f12187ac8445fe8f4d3d57372efcb7a8f3159a04"
+        },
+        "wikistead-sans-jp-18-700-normal.woff2": {
+          "outputSha256": "ed411ccd3a7da98d10932a2c0f85440c720cc68a6a5a8bba8fd87c5ae708f550",
+          "source": "ibm-plex-sans-jp-18-700-normal.woff2",
+          "sourceSha256": "47affd5871b195d908120eace5012170ab35201d0dd776aac2711bd160a07f3b"
+        },
+        "wikistead-sans-jp-19-400-normal.woff2": {
+          "outputSha256": "640fc1ec1830d82edbe45505cea456aa22d9305cba865caa5b388abd5393b43d",
+          "source": "ibm-plex-sans-jp-19-400-normal.woff2",
+          "sourceSha256": "57fdc14d34da2cd5778da3beddad835813b22c74db9a78da4d3d7a95301ce9e8"
+        },
+        "wikistead-sans-jp-19-500-normal.woff2": {
+          "outputSha256": "ef53bef02f38b5941d821891193ca3fb8a8eab2e7fc5232e695dbfb46f43f827",
+          "source": "ibm-plex-sans-jp-19-500-normal.woff2",
+          "sourceSha256": "15c82729b569baec1aa993fe537f9bb1ca19cf1c8f848b81ef8e1ae5b38f8f99"
+        },
+        "wikistead-sans-jp-19-600-normal.woff2": {
+          "outputSha256": "6e8d9e01c7d35e1ac7c26343eb6b3c677335bb8a2dc552858d9981646ce5a1f5",
+          "source": "ibm-plex-sans-jp-19-600-normal.woff2",
+          "sourceSha256": "b18710d23cb053565806279aa096039232d37a7031391fb27ddde4ccc33e0781"
+        },
+        "wikistead-sans-jp-19-700-normal.woff2": {
+          "outputSha256": "4ef69a4530c8bb73f48f637009af59103df074c7e26cf6976e6e49a646db05c6",
+          "source": "ibm-plex-sans-jp-19-700-normal.woff2",
+          "sourceSha256": "26fee563bd41d11c1b6d7bd5acd483e97aef91dc58b886eb42bf0018a7e6c720"
+        },
+        "wikistead-sans-jp-2-400-normal.woff2": {
+          "outputSha256": "5eb6437e810494859857a3512d834d5dfa10b96d90a71828a7c2ac6a979ea07a",
+          "source": "ibm-plex-sans-jp-2-400-normal.woff2",
+          "sourceSha256": "0cae2fbeaf7b2971c4272a086cfd5a1a391b3c6d6dafb78b293fd9907789b394"
+        },
+        "wikistead-sans-jp-2-500-normal.woff2": {
+          "outputSha256": "16fb97c0c59297538350164e7329511445db03a7dbb3dd3b26a18467ec4a615f",
+          "source": "ibm-plex-sans-jp-2-500-normal.woff2",
+          "sourceSha256": "56e3eb2ae0f98277e56da9e8c1086a4de8c9fea87a37bc1de81b627c70442f2b"
+        },
+        "wikistead-sans-jp-2-600-normal.woff2": {
+          "outputSha256": "3b34d8c28dfaafefb954c634c6cdeb7a586461dd4b37018700854c31ffbc2ca2",
+          "source": "ibm-plex-sans-jp-2-600-normal.woff2",
+          "sourceSha256": "300670f2fb83cd3a0e282c08169dbe64add2da435505eec1be9f80a552c0a867"
+        },
+        "wikistead-sans-jp-2-700-normal.woff2": {
+          "outputSha256": "618e0c90f4a0a8df5428d3698d4933bc91baf4770b27cd599278db284a96b80d",
+          "source": "ibm-plex-sans-jp-2-700-normal.woff2",
+          "sourceSha256": "0a4001db174231b904351264ae2d18acf28855e538b3df54484225f4152e77d7"
+        },
+        "wikistead-sans-jp-20-400-normal.woff2": {
+          "outputSha256": "cf5b3b8088851c9c7fd1ccf15c5cf92868a782d6af61ea27d2c01067e81f60ed",
+          "source": "ibm-plex-sans-jp-20-400-normal.woff2",
+          "sourceSha256": "7b32f2dd4f23d09ce000ecf382713fa18c70c57c3d330bcbce5c635903249c95"
+        },
+        "wikistead-sans-jp-20-500-normal.woff2": {
+          "outputSha256": "9d8b19fc00d1f4c055a8067139957bc4bd525f9172bd847ffd12c4e76f18c3b7",
+          "source": "ibm-plex-sans-jp-20-500-normal.woff2",
+          "sourceSha256": "05b1e9a1609e6acfb96ffbd9785ae7f43538768f3c03412be01f88eba24f2d19"
+        },
+        "wikistead-sans-jp-20-600-normal.woff2": {
+          "outputSha256": "e264c00fabd955991751bbc8cdca3a5afccad5601152a817ae7e8e4a26a543c7",
+          "source": "ibm-plex-sans-jp-20-600-normal.woff2",
+          "sourceSha256": "e340c0d336babc256c362641e2439d847799bd8c80867319593fb50533f7c62f"
+        },
+        "wikistead-sans-jp-20-700-normal.woff2": {
+          "outputSha256": "6d1f63479589515b5ed48be366bca538d37ce305a69053ae98d88b5ecdb6fcae",
+          "source": "ibm-plex-sans-jp-20-700-normal.woff2",
+          "sourceSha256": "8d88406975879dd465746a292843162805b6c280625492299fe31c5ef8f98eaa"
+        },
+        "wikistead-sans-jp-21-400-normal.woff2": {
+          "outputSha256": "b981ae138d3a9d4778001bb13110bbed81f9233aab14fe1b2d22ce5036362b8a",
+          "source": "ibm-plex-sans-jp-21-400-normal.woff2",
+          "sourceSha256": "585b16ee6d0221b777aec896abc51f59927aa49f92853e664a4eef1f7280196f"
+        },
+        "wikistead-sans-jp-21-500-normal.woff2": {
+          "outputSha256": "6c28025e33c78b06319172a4e95279b9db42f3aed926cc10628fa92e50f1aed8",
+          "source": "ibm-plex-sans-jp-21-500-normal.woff2",
+          "sourceSha256": "c9340458dc1a1c600f2a5d4a9a3f70aff0878214225aac4039ee54aacebf4233"
+        },
+        "wikistead-sans-jp-21-600-normal.woff2": {
+          "outputSha256": "98b59bbe17a38424969b3f4b1a2de9fc6d37a449fc7670e91e8348c8b8e4fd54",
+          "source": "ibm-plex-sans-jp-21-600-normal.woff2",
+          "sourceSha256": "10dd8a693ab7c7d5cd35d14aea6d2110a86eea07bb54cda4a154e92bb185ccf5"
+        },
+        "wikistead-sans-jp-21-700-normal.woff2": {
+          "outputSha256": "6ba8c6791fc0265fd003db721ecdf53c9c184152f6b0d9717cda9f81b4867d53",
+          "source": "ibm-plex-sans-jp-21-700-normal.woff2",
+          "sourceSha256": "e2c173561f524dd7b6764eb611d1fa0166bce67aacb13d0dd6994644591ba1e2"
+        },
+        "wikistead-sans-jp-22-400-normal.woff2": {
+          "outputSha256": "3c9a3c5ef75e856412bd06fef57fe9f984c98f837ab2f9c48d3fcace228c5e03",
+          "source": "ibm-plex-sans-jp-22-400-normal.woff2",
+          "sourceSha256": "226bd9b1fd16c700cce1b0bfa9012519fba07569a985ffb46aa130e404c6f705"
+        },
+        "wikistead-sans-jp-22-500-normal.woff2": {
+          "outputSha256": "52779bc237f29f012a4052c24d24369cc96f45ab7ce24a09e122cf312346d06a",
+          "source": "ibm-plex-sans-jp-22-500-normal.woff2",
+          "sourceSha256": "87a52bdba432391e2f1e1266bcf2a47b5c54a65f1d09e55185031c7723e8768c"
+        },
+        "wikistead-sans-jp-22-600-normal.woff2": {
+          "outputSha256": "90a06356cfba0e9291d4686cb845a33003f84ddc85ccfd435ab08127d413d1a2",
+          "source": "ibm-plex-sans-jp-22-600-normal.woff2",
+          "sourceSha256": "ec8782dd887c25ff9a2891c825dba2f9b274d46c757f4923a57e1628147db9f3"
+        },
+        "wikistead-sans-jp-22-700-normal.woff2": {
+          "outputSha256": "da7552794e5d94dbd514ece9d562f08711971dcd0e22265fcb7b06c5ec533bce",
+          "source": "ibm-plex-sans-jp-22-700-normal.woff2",
+          "sourceSha256": "ad7d4eab08b5366a7e026c33bb0a7b8f5a8fcf5aa345d726b06a9df60dc43db4"
+        },
+        "wikistead-sans-jp-23-400-normal.woff2": {
+          "outputSha256": "2ef435d0a6837ed16d440ac05dd973e140a2b0ff3b8d51c32d0f20d75e5cd93e",
+          "source": "ibm-plex-sans-jp-23-400-normal.woff2",
+          "sourceSha256": "7384e1ec65ebec4b4dc1e551940f94c04bc2f13cae628e6eeb745f4da70fde85"
+        },
+        "wikistead-sans-jp-23-500-normal.woff2": {
+          "outputSha256": "c2b34dab96ffc9c21000ee59429609762383ef3af963ab1d36f4438d7b1d2237",
+          "source": "ibm-plex-sans-jp-23-500-normal.woff2",
+          "sourceSha256": "9cefb391f12ae50caa843f49310522ab98f49be59cd7a6703df185eec0fa63d6"
+        },
+        "wikistead-sans-jp-23-600-normal.woff2": {
+          "outputSha256": "019aed14050ac0251dab3b9a5ef35adf70e520a4f9707a1c72b64cd9a7319d5d",
+          "source": "ibm-plex-sans-jp-23-600-normal.woff2",
+          "sourceSha256": "6cc313406af562d511746048d13715f2d5a001bbcf8f6a56a83c3ad07006f9d7"
+        },
+        "wikistead-sans-jp-23-700-normal.woff2": {
+          "outputSha256": "3dad96c1665a7c5fa13cbdb521242979a9eb7e5d52d011d9ac53d22fcbab76fd",
+          "source": "ibm-plex-sans-jp-23-700-normal.woff2",
+          "sourceSha256": "3d58055d719fe61d97aea5cd8fd869c89efe8668cb2bf10d9f1540daa1b81e54"
+        },
+        "wikistead-sans-jp-24-400-normal.woff2": {
+          "outputSha256": "3bcef35d5e2fc705e2509c88db1dab8e0199e57a93d5968797d85ae58fbf7be8",
+          "source": "ibm-plex-sans-jp-24-400-normal.woff2",
+          "sourceSha256": "9a229cd1ad025db58fe1dd662ad3a35008db85b27f4c91d5db6882dcefe493ec"
+        },
+        "wikistead-sans-jp-24-500-normal.woff2": {
+          "outputSha256": "6493dc2abcd83ec3872d4862b23ed463210e7e17fea8e83497937d5cd181a101",
+          "source": "ibm-plex-sans-jp-24-500-normal.woff2",
+          "sourceSha256": "23a2cd34899d8765a91275e49f623883d204c887a18e99494331741027fe1a58"
+        },
+        "wikistead-sans-jp-24-600-normal.woff2": {
+          "outputSha256": "54a10808b5eaef44f472d339f2cce0b27a8f0278332393f670426bdf722cb759",
+          "source": "ibm-plex-sans-jp-24-600-normal.woff2",
+          "sourceSha256": "dbf3baba320db61778681365135331dd84d7f7cfcc163214ee7b455203e74596"
+        },
+        "wikistead-sans-jp-24-700-normal.woff2": {
+          "outputSha256": "ecc3c40bd751567229e6d76ac192b2014b8f832bd46cb11a8ae73a05c3e705c9",
+          "source": "ibm-plex-sans-jp-24-700-normal.woff2",
+          "sourceSha256": "789a7b38bdf36fc7bdd34de852896c4a0de484ce47bddc6d22024a6d222f47aa"
+        },
+        "wikistead-sans-jp-25-400-normal.woff2": {
+          "outputSha256": "e3744eeae396f672cca722f0978a77b756f7f9194d88cb000cd570e820d6b3c1",
+          "source": "ibm-plex-sans-jp-25-400-normal.woff2",
+          "sourceSha256": "41fa66f6fbf54694b21386997cd3049e1bc816d699084cb2c1de67178d43f734"
+        },
+        "wikistead-sans-jp-25-500-normal.woff2": {
+          "outputSha256": "51bd93ced207d63a050efedf313244bba9f5218e4dccae0181d2a06f8c5327bb",
+          "source": "ibm-plex-sans-jp-25-500-normal.woff2",
+          "sourceSha256": "a638fb7d4ea101d7829b9ce4b7f20747dd12ffd1812762fc08d22ea4f4484d36"
+        },
+        "wikistead-sans-jp-25-600-normal.woff2": {
+          "outputSha256": "1cab1a8e6f6a19bf20ae34d51fa0baead818e6eb112bcdaef763c92b0bea7c9a",
+          "source": "ibm-plex-sans-jp-25-600-normal.woff2",
+          "sourceSha256": "c4cdfb6f13f3caf3700527353b74f389b02880b6dfb6b9828da8e9a49049deeb"
+        },
+        "wikistead-sans-jp-25-700-normal.woff2": {
+          "outputSha256": "ccff8774a38bf00352bd922c647f74524583f3646df07079d051dc1526356085",
+          "source": "ibm-plex-sans-jp-25-700-normal.woff2",
+          "sourceSha256": "febcee26b325211258efd6b1f7ca68c76d5a3d16370e5972f7746021371bc66f"
+        },
+        "wikistead-sans-jp-26-400-normal.woff2": {
+          "outputSha256": "4ea5b225bccc3c91a39045a218a4d9fcdbacd2bc6f476e1da60ab889b00cb609",
+          "source": "ibm-plex-sans-jp-26-400-normal.woff2",
+          "sourceSha256": "77b280ea6da96c6e92202e3f3ab250b6d710dd6307b6903a0c34fa96e0d8563b"
+        },
+        "wikistead-sans-jp-26-500-normal.woff2": {
+          "outputSha256": "552525c6bf7bff1197499bb8d3d02afd36b68f573c98206f1d91097a3c17f941",
+          "source": "ibm-plex-sans-jp-26-500-normal.woff2",
+          "sourceSha256": "5ff58d229303616eb70b1136c4dae68bb8dc3f080c50fdc2f9fe6a9c5bb5c8e3"
+        },
+        "wikistead-sans-jp-26-600-normal.woff2": {
+          "outputSha256": "71a73f412c2832f578ee7bb408229d837845f2b8763866f91487e1cd845b07c7",
+          "source": "ibm-plex-sans-jp-26-600-normal.woff2",
+          "sourceSha256": "9b9b049a76176ab9e40add61ee824e24eb323ba7b71191bd9bbdb48d42725684"
+        },
+        "wikistead-sans-jp-26-700-normal.woff2": {
+          "outputSha256": "b853b530f65228db4d1e7c473769725c0ca3120e7e6d9e510d17b60e01bc5fba",
+          "source": "ibm-plex-sans-jp-26-700-normal.woff2",
+          "sourceSha256": "31f08dd6550419d6dddaeb6239f0941f4b6f230fbad3db90f1be45f36cb1a21b"
+        },
+        "wikistead-sans-jp-27-400-normal.woff2": {
+          "outputSha256": "44bddca5ca2527724114f348bbf01f4701f7f429a28d364aefcc0c28ded44d2f",
+          "source": "ibm-plex-sans-jp-27-400-normal.woff2",
+          "sourceSha256": "2ed80d10227ebf2a80fc764569a854bc5114c94a90cd283f46e241fc24a4cb22"
+        },
+        "wikistead-sans-jp-27-500-normal.woff2": {
+          "outputSha256": "ed5ee53a751e9bf307c2a1dceca01742a37e3c42ddddfeeb2c914659ecad0d59",
+          "source": "ibm-plex-sans-jp-27-500-normal.woff2",
+          "sourceSha256": "94939c7fcc45b2f50a8abfffb0daa23a11219263443d1ca76009f9fa91264539"
+        },
+        "wikistead-sans-jp-27-600-normal.woff2": {
+          "outputSha256": "aeb6f4eb7ace5c2274f6fa822f4393d8e11e33df057e3c56145663601e5bf157",
+          "source": "ibm-plex-sans-jp-27-600-normal.woff2",
+          "sourceSha256": "2ca1b6601d3f35f719687de7ba87b69047613810faad37c4e8ba1a2c0417b2b1"
+        },
+        "wikistead-sans-jp-27-700-normal.woff2": {
+          "outputSha256": "265db1424509b6e51d04dea374dd3242bc28256ea9485067b59efdb7ae5679db",
+          "source": "ibm-plex-sans-jp-27-700-normal.woff2",
+          "sourceSha256": "f55374ae967a265d73ea0425fcf43754ad10d599ae1bd1c5edee9b322c4fa928"
+        },
+        "wikistead-sans-jp-28-400-normal.woff2": {
+          "outputSha256": "417134d064cbfa89685b1669aad88501bf0ca818d9f51c414fcdb8f37cb8e674",
+          "source": "ibm-plex-sans-jp-28-400-normal.woff2",
+          "sourceSha256": "994feacb2759191759494f4830fad28512976f640aa491b1ae57f904bd9330b9"
+        },
+        "wikistead-sans-jp-28-500-normal.woff2": {
+          "outputSha256": "10a81bf2e51c52497037dcc692fe44b15d3493345b2ba0ba60fe677f48e67eb0",
+          "source": "ibm-plex-sans-jp-28-500-normal.woff2",
+          "sourceSha256": "973a0e2abba2ede8fdafa4f853bc518aa39731c4b7c73dd37a1a1567f8e831f9"
+        },
+        "wikistead-sans-jp-28-600-normal.woff2": {
+          "outputSha256": "25bf8b3a9e06239dcfbb08bc71f9b0153a9e4b8dec5b52b4808c2688daa7fb02",
+          "source": "ibm-plex-sans-jp-28-600-normal.woff2",
+          "sourceSha256": "5466496d4b8e457ae804920f1e4e98d18a1983b0e8615e9a6857cd321ae6d256"
+        },
+        "wikistead-sans-jp-28-700-normal.woff2": {
+          "outputSha256": "8e8a7963fd57415726f5b49d7b45cc24c1b2e045c6a541782c68ebdfdadb5723",
+          "source": "ibm-plex-sans-jp-28-700-normal.woff2",
+          "sourceSha256": "8ae76e6a27e59782047327f8835e401bfd6c4aa69b879b00afa0feed9d21c898"
+        },
+        "wikistead-sans-jp-29-400-normal.woff2": {
+          "outputSha256": "c1b1cef8e21ce41bb87647a9b7d3eb4fd05976ea8528d914f4e8f6f55b1a6b86",
+          "source": "ibm-plex-sans-jp-29-400-normal.woff2",
+          "sourceSha256": "d2f263b960edc53397dace4251dad20ca5255c7e002a25c807efa87a171d48c8"
+        },
+        "wikistead-sans-jp-29-500-normal.woff2": {
+          "outputSha256": "52a58c65180b478967fa1e903f373dac1fc90ff85b56a15520c000c8bf25d4f5",
+          "source": "ibm-plex-sans-jp-29-500-normal.woff2",
+          "sourceSha256": "fcbb22c40926776a95debe9f152129fc1441395fe2063dd2d1e059f9334a5387"
+        },
+        "wikistead-sans-jp-29-600-normal.woff2": {
+          "outputSha256": "9b8fd5cdb3d574c21a279a9dd1399987a9f8a8283d422ac4705c70621eea264b",
+          "source": "ibm-plex-sans-jp-29-600-normal.woff2",
+          "sourceSha256": "f287f76fd51845e58950e3408d0c8abace1759899db7729a1c517d7b4f9fa84f"
+        },
+        "wikistead-sans-jp-29-700-normal.woff2": {
+          "outputSha256": "794dad55bc372b56cf154153adeadb9d2a7177f908df40beb2f54557e2063ea9",
+          "source": "ibm-plex-sans-jp-29-700-normal.woff2",
+          "sourceSha256": "9e7f49300b8d7ad86c552478caca99bb199816050f6661665c11e90a1d93029d"
+        },
+        "wikistead-sans-jp-3-400-normal.woff2": {
+          "outputSha256": "7044ad5b75aae80e67dd3cbd6529ec9f9fdfa7a4cf4c520c3de848b69875be83",
+          "source": "ibm-plex-sans-jp-3-400-normal.woff2",
+          "sourceSha256": "d9f23e8ab87f388994982a8e5697ea8b965f4ac32ccf85eb2b544467f194b533"
+        },
+        "wikistead-sans-jp-3-500-normal.woff2": {
+          "outputSha256": "3f1414739e6c97d95dd408ea51d93ee68c781e6c87b9b4dd9987f54d94aac76b",
+          "source": "ibm-plex-sans-jp-3-500-normal.woff2",
+          "sourceSha256": "8b1b501c1ebda4b33c00aa44e86471a01d4a562d3ad41d8ba3f45c6cd0d7be3e"
+        },
+        "wikistead-sans-jp-3-600-normal.woff2": {
+          "outputSha256": "48495bff234d48fac5425636b7705fb7291e5a6d18a2c7eab72f44e6bccdb3c4",
+          "source": "ibm-plex-sans-jp-3-600-normal.woff2",
+          "sourceSha256": "3007bdcf4a98557f497e62d59d1a35c8f2199bb31c03412395bdf991551c473e"
+        },
+        "wikistead-sans-jp-3-700-normal.woff2": {
+          "outputSha256": "f8bd95e358f1e03dba96b746c5048955dc3592101411bf5f47d7bf8532ad612a",
+          "source": "ibm-plex-sans-jp-3-700-normal.woff2",
+          "sourceSha256": "d8a56e7af77074682c80e41bdeb16d32f505b5de2950a2cfe72b4dd587efa125"
+        },
+        "wikistead-sans-jp-30-400-normal.woff2": {
+          "outputSha256": "37817cd306e78f79b07eef323c866998a780e6de5cc8791ecc1f748e2475f906",
+          "source": "ibm-plex-sans-jp-30-400-normal.woff2",
+          "sourceSha256": "f7d9e81d4d190979f18d216fe19174b389aecd9122e61d742c528b7cb471daa7"
+        },
+        "wikistead-sans-jp-30-500-normal.woff2": {
+          "outputSha256": "cbd861884789d5facdee85142ae820b063636628dc044b8a69b6dddc3d2a790e",
+          "source": "ibm-plex-sans-jp-30-500-normal.woff2",
+          "sourceSha256": "a5c6d4d50a2e688d7ad2dc749c6f16b7d43ea0f8638a1fd759ac9f36d9b23055"
+        },
+        "wikistead-sans-jp-30-600-normal.woff2": {
+          "outputSha256": "a5ba46eb116cd543e1d63366ab91d82b94684007ac19ca9f7ba0c2a79c58eb84",
+          "source": "ibm-plex-sans-jp-30-600-normal.woff2",
+          "sourceSha256": "9e8a25fc57821dde02cde3686fe8d3e1b742ec7b8a922b22068fdf37528c189f"
+        },
+        "wikistead-sans-jp-30-700-normal.woff2": {
+          "outputSha256": "dd79e40ed7de765df0c7ebf0da7769ab57a4134586d557898294e77a51b78213",
+          "source": "ibm-plex-sans-jp-30-700-normal.woff2",
+          "sourceSha256": "177e148fbb38fcb4c7e3709eca20634b67140f343ad8f260b71f40dd3fabd4f6"
+        },
+        "wikistead-sans-jp-31-400-normal.woff2": {
+          "outputSha256": "8cbc3c1e620e607b8ca7a418e8e9e5e6a2e6b71b7773f4bdda95eab845d88edf",
+          "source": "ibm-plex-sans-jp-31-400-normal.woff2",
+          "sourceSha256": "d90668af54bd28b6b6be42645c74b63d7498247976040db77147162379055331"
+        },
+        "wikistead-sans-jp-31-500-normal.woff2": {
+          "outputSha256": "4f363b618c90968c1204e3aa6d6b6c46fe21351730873e39c7919339eef58cb5",
+          "source": "ibm-plex-sans-jp-31-500-normal.woff2",
+          "sourceSha256": "24f616c4249b54ad6db534b8427b473bec856d05ab56fca1ad50843d590d6080"
+        },
+        "wikistead-sans-jp-31-600-normal.woff2": {
+          "outputSha256": "3622231ace9805aaf469b8d8dd4eae20a3e1758a916e77a25abe988023d8715d",
+          "source": "ibm-plex-sans-jp-31-600-normal.woff2",
+          "sourceSha256": "f6e97a9ddf1cf81e34124b6d18c4f3d3deb174b1f38fd8d5ce85a2ecb1f82f3e"
+        },
+        "wikistead-sans-jp-31-700-normal.woff2": {
+          "outputSha256": "d35ab9402a97278f862c233e4ad0152b5953e862c1fb627eea38c739547257a6",
+          "source": "ibm-plex-sans-jp-31-700-normal.woff2",
+          "sourceSha256": "326627236329d50ef274a569f6f62f2d2e6ab2c641758b6166ee9f5ad4dcb82e"
+        },
+        "wikistead-sans-jp-32-400-normal.woff2": {
+          "outputSha256": "6ee99898f4830a85772dadcb1433c0fa48ea3056161d0478d2676f903e3b4862",
+          "source": "ibm-plex-sans-jp-32-400-normal.woff2",
+          "sourceSha256": "8a1e384299143dec3ca9a75083024a4a842c8530351c8d61c02e6bd609b6d4eb"
+        },
+        "wikistead-sans-jp-32-500-normal.woff2": {
+          "outputSha256": "bb6a243598394d8637807898b64d5d95e65ae57427c5863844813e11edd50932",
+          "source": "ibm-plex-sans-jp-32-500-normal.woff2",
+          "sourceSha256": "8046d1ba6b874caadda1095e7274be06dad197473f11e85e0c22e14881b99411"
+        },
+        "wikistead-sans-jp-32-600-normal.woff2": {
+          "outputSha256": "60c7e7ea2222c5d3a036a27efd2d354a3eb952390c1a1f7a60c8cdbd6fc9f1b6",
+          "source": "ibm-plex-sans-jp-32-600-normal.woff2",
+          "sourceSha256": "2267bd1e856aa6d64af227e938c3338bee9798d51afd1cfa941905742cb2d7be"
+        },
+        "wikistead-sans-jp-32-700-normal.woff2": {
+          "outputSha256": "7a4b96cbcfcdd11ad4beead8e6183b9e9cb0cc6b2947df3707c269abd94e85e6",
+          "source": "ibm-plex-sans-jp-32-700-normal.woff2",
+          "sourceSha256": "d9f31ea4046091b888207beeb19b28f81708b14eae0b03478beaf30661b89bd1"
+        },
+        "wikistead-sans-jp-33-400-normal.woff2": {
+          "outputSha256": "8360b299f18701de98fa93aafba2c5b4303ee25bfbb973985fc11e98db1a992f",
+          "source": "ibm-plex-sans-jp-33-400-normal.woff2",
+          "sourceSha256": "b1d415995dd3f248f650fb27b98486a611472304230d6c3aff6291d31df0ce57"
+        },
+        "wikistead-sans-jp-33-500-normal.woff2": {
+          "outputSha256": "88b1283295d4866112d7d8b2645069097b3ea0f9fec2c6800c46bb01b36ce042",
+          "source": "ibm-plex-sans-jp-33-500-normal.woff2",
+          "sourceSha256": "5f829c518ace9e596bf96bf6a5b7aefcfc9c4e7817cc72e7b4e5fe3f1db749ce"
+        },
+        "wikistead-sans-jp-33-600-normal.woff2": {
+          "outputSha256": "ca1f25bcc4ed35cdf9cbdc85a1ded8cb88e54f873daaa045fe1fc87ea45f3b15",
+          "source": "ibm-plex-sans-jp-33-600-normal.woff2",
+          "sourceSha256": "f7f5d070a421866ab627d215375cae9b0904d5cc17266779f5b56dab576fa6a4"
+        },
+        "wikistead-sans-jp-33-700-normal.woff2": {
+          "outputSha256": "9ca6212af6421f57073dfcb2379441956bd694d16454f63321ba0224d75b93bb",
+          "source": "ibm-plex-sans-jp-33-700-normal.woff2",
+          "sourceSha256": "ba52e215bf871f221abed87ad76e7fe3614b99aa18e0bd429e4c60487d557a37"
+        },
+        "wikistead-sans-jp-34-400-normal.woff2": {
+          "outputSha256": "7f7b9f198826aae2394405f68ea75be89cd1f6c69fe8bed7615a7b737f3202bd",
+          "source": "ibm-plex-sans-jp-34-400-normal.woff2",
+          "sourceSha256": "c85351711f3b98917a40fc6064d4dc3fc144055d642af2cdf7d891c85ca22e4e"
+        },
+        "wikistead-sans-jp-34-500-normal.woff2": {
+          "outputSha256": "34d32f6b89d3254bb8ea00060d0518a12045eba3a78358dee4ff581cce63e0d7",
+          "source": "ibm-plex-sans-jp-34-500-normal.woff2",
+          "sourceSha256": "77c025c6748b95f7f9474eba4b001a35d112fffaa0440203e19e678551199cd6"
+        },
+        "wikistead-sans-jp-34-600-normal.woff2": {
+          "outputSha256": "ce9376a27861ec7f564c39980a2e22410fcac8e06082b315df000dc9c72dcd71",
+          "source": "ibm-plex-sans-jp-34-600-normal.woff2",
+          "sourceSha256": "c40a061dd80abd4b709662a732eb0d3a73f958c0b98bc69e5efe626857122fb3"
+        },
+        "wikistead-sans-jp-34-700-normal.woff2": {
+          "outputSha256": "485561ad7f1f9adfa594b79e2b089eb0a8b3e85f296230d8f08dcd65292e5a8f",
+          "source": "ibm-plex-sans-jp-34-700-normal.woff2",
+          "sourceSha256": "d90d9ab0362e57f79f26a2f99baaf5a095f0045ddc387642edcae20be5250892"
+        },
+        "wikistead-sans-jp-35-400-normal.woff2": {
+          "outputSha256": "3cd4afb99b27bb50ae1ed635fbb000aa22e6bcbd2206f7eda3cb8383674470a2",
+          "source": "ibm-plex-sans-jp-35-400-normal.woff2",
+          "sourceSha256": "1d847910d4f9fa69e74faee86840179d4b0fcc630d8becc791417e346a2a3387"
+        },
+        "wikistead-sans-jp-35-500-normal.woff2": {
+          "outputSha256": "839f5807887347f5632d1cac39676464376234527ced64bd392afd8de11d5edc",
+          "source": "ibm-plex-sans-jp-35-500-normal.woff2",
+          "sourceSha256": "dabb206763ee900f9e36e75eed38619989a949718edfcfc959eaf31b7c656263"
+        },
+        "wikistead-sans-jp-35-600-normal.woff2": {
+          "outputSha256": "1be47f0bc462363c2ea88f7fdad15c240361615a8520876f7ecd9810def928b1",
+          "source": "ibm-plex-sans-jp-35-600-normal.woff2",
+          "sourceSha256": "69b36729333c062af3b54385a4be2bc8398bc75754116dcfc4a20c0b980bc3d8"
+        },
+        "wikistead-sans-jp-35-700-normal.woff2": {
+          "outputSha256": "1adc536f7c5cf03617920415830ad48d69fe7a602ef6f975cd7d94be38cfd112",
+          "source": "ibm-plex-sans-jp-35-700-normal.woff2",
+          "sourceSha256": "83f7f1f473eefa9d0f60953dc71110e3913d87854d372c80e357b3100b23b9bc"
+        },
+        "wikistead-sans-jp-36-400-normal.woff2": {
+          "outputSha256": "d08c504b8cfe2e328e2384cf0cb1fc41fef4e1456354f8bd52400aef6ca12e26",
+          "source": "ibm-plex-sans-jp-36-400-normal.woff2",
+          "sourceSha256": "bc32cb4ad9126ddddb45cef108f579e44eaf355c5e7e3e25bbb36d5ad9c2d213"
+        },
+        "wikistead-sans-jp-36-500-normal.woff2": {
+          "outputSha256": "7d6cd7350526f9ab86d76a4d1828e9eb6eac60e321d0c482d859952b6203cd6f",
+          "source": "ibm-plex-sans-jp-36-500-normal.woff2",
+          "sourceSha256": "1cb86f952e68365e1d119d4d01dd2147c5c53d3f033027a3cd9c25862fcd0072"
+        },
+        "wikistead-sans-jp-36-600-normal.woff2": {
+          "outputSha256": "4c4cfaf71e1b534cea548b23ed083a10c085b3049c59a09f7eba58761c2e73a1",
+          "source": "ibm-plex-sans-jp-36-600-normal.woff2",
+          "sourceSha256": "fe3776452373ac107c3e17600c9f5a27bc140f420699c9180f47343bf6232267"
+        },
+        "wikistead-sans-jp-36-700-normal.woff2": {
+          "outputSha256": "414e14c69fd055de57f5fd3335979b47e2c5c2f3a42a56f5bb809fcd4b3a1ae5",
+          "source": "ibm-plex-sans-jp-36-700-normal.woff2",
+          "sourceSha256": "a4f1f2ad399d58b355b88beef1b1b9f384e72709f7077e626fbaa263d4523633"
+        },
+        "wikistead-sans-jp-37-400-normal.woff2": {
+          "outputSha256": "d5e1ba27714ed5a498127b1eb685782a288f0c8692c6a17d36339b2aaeb98efc",
+          "source": "ibm-plex-sans-jp-37-400-normal.woff2",
+          "sourceSha256": "45699a7acbd785ad7acfda50b91e6690636e279f2b418f69c3e0b86cac55e8d4"
+        },
+        "wikistead-sans-jp-37-500-normal.woff2": {
+          "outputSha256": "24f14ddd27dd403094601572620ae6c3a2029891299000c6c15b2304417a765f",
+          "source": "ibm-plex-sans-jp-37-500-normal.woff2",
+          "sourceSha256": "0718c9f7ddbae211d30cc405e9bf3f0ea780699b0da3de1fa743e4b9521145e1"
+        },
+        "wikistead-sans-jp-37-600-normal.woff2": {
+          "outputSha256": "59b6affcb9b205be78b0f320182dea7f4b6e7dd96326b59444181784bacb2ddf",
+          "source": "ibm-plex-sans-jp-37-600-normal.woff2",
+          "sourceSha256": "26bacb45f8ea0545d669e0372ac22b835d1318597578674eefae0ce08ee715a8"
+        },
+        "wikistead-sans-jp-37-700-normal.woff2": {
+          "outputSha256": "5755f94181be7309f82072b21fda75a9aaa805f94e1674e296a7841e3d4c197c",
+          "source": "ibm-plex-sans-jp-37-700-normal.woff2",
+          "sourceSha256": "19b2551fefc36e26d1234ccd2f9d100c649d3f225bf9abe831a057bb0c829528"
+        },
+        "wikistead-sans-jp-38-400-normal.woff2": {
+          "outputSha256": "1ce69fda106e1c58ab2eb20d2a9c15f43210eabb48457d51e9402c50df00e592",
+          "source": "ibm-plex-sans-jp-38-400-normal.woff2",
+          "sourceSha256": "38f69aa0296fa69b3c4f62d4e85d19ef52b02628881f91a08ff11d7f93fd59de"
+        },
+        "wikistead-sans-jp-38-500-normal.woff2": {
+          "outputSha256": "9591456d26136815a501e961e4a6a0c2e5f488cd87e4ea1108ef621c8d172aad",
+          "source": "ibm-plex-sans-jp-38-500-normal.woff2",
+          "sourceSha256": "8ac57a735c82d9964c81a8fd681ad8ca8a8a2aa6650e40f8651a2cc73883276b"
+        },
+        "wikistead-sans-jp-38-600-normal.woff2": {
+          "outputSha256": "c28dc4cf730dd5b9c48d2cb439ea69d94e8415ab0445dd9d7f9f2a76173c79a7",
+          "source": "ibm-plex-sans-jp-38-600-normal.woff2",
+          "sourceSha256": "b1df8e036980efb8c83ce5b95cbac43a019c6e276c3df818cba74501d26aa9c2"
+        },
+        "wikistead-sans-jp-38-700-normal.woff2": {
+          "outputSha256": "50db02aeceefb893b1f24cd03ff6eec2340b93e5af478452ec67cc5f1ae81fc2",
+          "source": "ibm-plex-sans-jp-38-700-normal.woff2",
+          "sourceSha256": "c811c3da0dcdece454135f9878e28b014bfa5ae723306a0901eac5f1f7470eed"
+        },
+        "wikistead-sans-jp-39-400-normal.woff2": {
+          "outputSha256": "c04ee35323124dda7c45d76fca041ea06298a9149d1690d7ce37b832bf0e5097",
+          "source": "ibm-plex-sans-jp-39-400-normal.woff2",
+          "sourceSha256": "f0f9b99d971544aeb77b804967ea95379a153ee14e8aa0a465d2874e469cff57"
+        },
+        "wikistead-sans-jp-39-500-normal.woff2": {
+          "outputSha256": "c5a4f5a7ffde308db9985f0eff7e46ceafb995344080fdc4544cf757cede6f27",
+          "source": "ibm-plex-sans-jp-39-500-normal.woff2",
+          "sourceSha256": "9ae1ce5c208efffaaf8894a8e41daa9c7f5eb6461e47f3863173f7779e891bde"
+        },
+        "wikistead-sans-jp-39-600-normal.woff2": {
+          "outputSha256": "4d68712473ef1989cf3ca8107ff0284062a2b76c958e958a844bdc7866766d6c",
+          "source": "ibm-plex-sans-jp-39-600-normal.woff2",
+          "sourceSha256": "8f30d7286449d9967655f5d308740e7bd4a6548a7da67872ffaae904457c2381"
+        },
+        "wikistead-sans-jp-39-700-normal.woff2": {
+          "outputSha256": "fe265f98619746520c9666329d4fa6c970d716c26ace7591b8614a51b2ced351",
+          "source": "ibm-plex-sans-jp-39-700-normal.woff2",
+          "sourceSha256": "b6805fde5e28b33653c8b6fbb232b07d623d1f94e3edd0b5e1c3df3e2f9464b4"
+        },
+        "wikistead-sans-jp-4-400-normal.woff2": {
+          "outputSha256": "a6a473294b6dcd522cb9de16cf456d5038bf5988b49bba5a3ae1aad1b14bf577",
+          "source": "ibm-plex-sans-jp-4-400-normal.woff2",
+          "sourceSha256": "a552cbe68180c7d7242af7d6550c318be3049cbd9b7ad34a17ef990ee3ac3e20"
+        },
+        "wikistead-sans-jp-4-500-normal.woff2": {
+          "outputSha256": "81040639d8c5bfbf31a74bce0b2f3aaee791eea04ed91669dd0f70bafcf334f8",
+          "source": "ibm-plex-sans-jp-4-500-normal.woff2",
+          "sourceSha256": "10aca3e39c74079b3b67f5fbe43805c74bbd878828a54c0b46a2518cd4aa62fc"
+        },
+        "wikistead-sans-jp-4-600-normal.woff2": {
+          "outputSha256": "a02e60e08b0182ecf03f1dd2c9fbdda7416ec83b31341baefc008b9f0d00b0e5",
+          "source": "ibm-plex-sans-jp-4-600-normal.woff2",
+          "sourceSha256": "eba92143bd2ca3aaf7937b0280c40bee9797d563164e14a5f41d89aa0a22e633"
+        },
+        "wikistead-sans-jp-4-700-normal.woff2": {
+          "outputSha256": "2d049b7e581e9b7a6976b8b5ea07a31f64eea418e2d0ac90dfb0c3d8f986d63c",
+          "source": "ibm-plex-sans-jp-4-700-normal.woff2",
+          "sourceSha256": "0ecf33b0a602f7e5b90f3d0a503b4ee54d9e4fd8d7c916cb32e194cd9e44ea9f"
+        },
+        "wikistead-sans-jp-40-400-normal.woff2": {
+          "outputSha256": "a835c9ac3fb80887cebe5da50d5043d7687f140543cb84253209b7192fe2e6c3",
+          "source": "ibm-plex-sans-jp-40-400-normal.woff2",
+          "sourceSha256": "e40ac2808108962844288fe3e097ab32d8c859d0eef5c37dc21b6267046d53c1"
+        },
+        "wikistead-sans-jp-40-500-normal.woff2": {
+          "outputSha256": "d85a9c5b399cc17fd9275136a707c33196cf3786f3ae367ed1866c8fff8231c3",
+          "source": "ibm-plex-sans-jp-40-500-normal.woff2",
+          "sourceSha256": "ce353958bc5fc2eeb6d00902963e9476002cab90ffbc0bcca8a21e974430ebdc"
+        },
+        "wikistead-sans-jp-40-600-normal.woff2": {
+          "outputSha256": "f9e1cccdfd5abd5b216f377d19fede8c5ac66181e8aaefd7ef826e0be0e69091",
+          "source": "ibm-plex-sans-jp-40-600-normal.woff2",
+          "sourceSha256": "886b91db52350293916a1de6c15a09a5fdaac41842828cb81ebe799420855748"
+        },
+        "wikistead-sans-jp-40-700-normal.woff2": {
+          "outputSha256": "1c246ef5c11a6354a20f87e019a4fe818eb31750ed24a3b4738bad36d8a9df03",
+          "source": "ibm-plex-sans-jp-40-700-normal.woff2",
+          "sourceSha256": "a3b096044cb752d215043d7f5ad270e4f6748ed6bb1359cd936921a4bd52615c"
+        },
+        "wikistead-sans-jp-41-400-normal.woff2": {
+          "outputSha256": "4c5b2160c471b859a6c4dd35963d1638de3ae3dc34827e49b7e20601c9049b3a",
+          "source": "ibm-plex-sans-jp-41-400-normal.woff2",
+          "sourceSha256": "056b2e178b0f80fb6afa288096d881fa10431080c86807ca35a43d48de5af43c"
+        },
+        "wikistead-sans-jp-41-500-normal.woff2": {
+          "outputSha256": "98ad40d4d5838aa6754a16d11b30a0852abed86fda5d5985bf84b6b819e0bbe4",
+          "source": "ibm-plex-sans-jp-41-500-normal.woff2",
+          "sourceSha256": "61ddc47774eaea26a3ca3026206dc66267369cd1e4be41d92be5fac81164e89c"
+        },
+        "wikistead-sans-jp-41-600-normal.woff2": {
+          "outputSha256": "9b7167eb32b2b4b52068c497996ee741e55f4e2cc50b69d3e77a1c17af03c0a9",
+          "source": "ibm-plex-sans-jp-41-600-normal.woff2",
+          "sourceSha256": "b82e9294b96eced37ae0d522d9aeb44dcef85bc9acad513773e1aee09c181428"
+        },
+        "wikistead-sans-jp-41-700-normal.woff2": {
+          "outputSha256": "331cedf3fb731c5d6898bb1a5c22bde0bee28e525606d3b8383f6b25be50d603",
+          "source": "ibm-plex-sans-jp-41-700-normal.woff2",
+          "sourceSha256": "b058359caa7d04227c418836f014578ff189eb5fdce78a90cc8ffeec843c4e3c"
+        },
+        "wikistead-sans-jp-42-400-normal.woff2": {
+          "outputSha256": "73a1e98763d97afbf4926545f63bdd1de52955d4186803be881e1a799a927292",
+          "source": "ibm-plex-sans-jp-42-400-normal.woff2",
+          "sourceSha256": "04b595a1431d7aedb90823878abacb2214625eec0b3d99dec9754702259a3133"
+        },
+        "wikistead-sans-jp-42-500-normal.woff2": {
+          "outputSha256": "77c019a0af340ade7de8a382c086a1d7c53b90960ab35b949cb925cf40610e4b",
+          "source": "ibm-plex-sans-jp-42-500-normal.woff2",
+          "sourceSha256": "fcf0ad806cfac3c1428b23d191a9b74c327b001dc661566c53911a5d32f44683"
+        },
+        "wikistead-sans-jp-42-600-normal.woff2": {
+          "outputSha256": "57e18eb0eef5da38034956790545596fe78cf85b927e128e69416551cd075b72",
+          "source": "ibm-plex-sans-jp-42-600-normal.woff2",
+          "sourceSha256": "49b09b744d69376d41910e05422734cc31c5d194b0ae36125067a4a2895e44fa"
+        },
+        "wikistead-sans-jp-42-700-normal.woff2": {
+          "outputSha256": "e0e329c0c88a768a02e52327f84fada95d54c4162683e5d3c72edb5a3cda87d7",
+          "source": "ibm-plex-sans-jp-42-700-normal.woff2",
+          "sourceSha256": "011476db492c9847e258b27777d8a9c8ba60f43d6d1e3a396b5f9a9b35d178b2"
+        },
+        "wikistead-sans-jp-43-400-normal.woff2": {
+          "outputSha256": "7404eebc4f9bbe2360595a286a273bc64366df1efe4934656a3709c7724c4c4d",
+          "source": "ibm-plex-sans-jp-43-400-normal.woff2",
+          "sourceSha256": "694a328e773cae759a5c5861efb3beded9dc8a8e6b73a5a4706289341292af11"
+        },
+        "wikistead-sans-jp-43-500-normal.woff2": {
+          "outputSha256": "128728d99ccb2d0b15c5311e7fac6e8ad5bc5da6ac1da80f6f88b4bc482929c1",
+          "source": "ibm-plex-sans-jp-43-500-normal.woff2",
+          "sourceSha256": "56b825ba28c8240a4e134e2b10d30e9984a690ee7c070d6d828bc69bdfe5e295"
+        },
+        "wikistead-sans-jp-43-600-normal.woff2": {
+          "outputSha256": "bc264378bbdecb9f9fe13294e612f8686e9a16580e51ea0bc59eddb214c03785",
+          "source": "ibm-plex-sans-jp-43-600-normal.woff2",
+          "sourceSha256": "a5cad373e0d2643d221c3ae8d95d1a98ab23b5b1610c6478bcb0c5f0060e034f"
+        },
+        "wikistead-sans-jp-43-700-normal.woff2": {
+          "outputSha256": "6a3fd8a1e6f174c06df2aebeb0a8affaaab019fe88268f557a5d2686c6b81cf0",
+          "source": "ibm-plex-sans-jp-43-700-normal.woff2",
+          "sourceSha256": "4faabce3b18642a3e36ffb8a72eb4f0b53541865655244a4774be20b9de986ed"
+        },
+        "wikistead-sans-jp-44-400-normal.woff2": {
+          "outputSha256": "06e9e309c55081de3357b4af6085c23026f5a2720a32a41e38c0601bef6e7c0e",
+          "source": "ibm-plex-sans-jp-44-400-normal.woff2",
+          "sourceSha256": "975f0df743eabc330e8715b2bc2130d9c8e22495d8af9d62301120d844bd6547"
+        },
+        "wikistead-sans-jp-44-500-normal.woff2": {
+          "outputSha256": "a2741d987c60329f0945826cd28d895a1a8a71105e5608f29a4b6490d8b76653",
+          "source": "ibm-plex-sans-jp-44-500-normal.woff2",
+          "sourceSha256": "b975e24ada726b32d97c822af60140fea467004dbd580ef63ec39ff1c267152f"
+        },
+        "wikistead-sans-jp-44-600-normal.woff2": {
+          "outputSha256": "73e6130e833c66c87f2c7939fbf19f9ef751a5c7af0ff93d068aab8ff1d88e95",
+          "source": "ibm-plex-sans-jp-44-600-normal.woff2",
+          "sourceSha256": "a28037b24617394343c6f055bdf0cf017dc564b87c75b0b69f819776e5b0da02"
+        },
+        "wikistead-sans-jp-44-700-normal.woff2": {
+          "outputSha256": "56384047ca5f4578867ffb84b55558490e212d6eed00fc9488b797ef0e096fe9",
+          "source": "ibm-plex-sans-jp-44-700-normal.woff2",
+          "sourceSha256": "1baae8c7422d68307c78e183abf37d8b4a3d308a5b5a24b45a2ba6263f0adb81"
+        },
+        "wikistead-sans-jp-45-400-normal.woff2": {
+          "outputSha256": "252e52b268009123a841266a1085b57cf3061ccf9c9f34a914350a38c76522b6",
+          "source": "ibm-plex-sans-jp-45-400-normal.woff2",
+          "sourceSha256": "c12278e60d2e7ab0d1873199afac6e1a1fd81cf710f8eb095b191b60672289ef"
+        },
+        "wikistead-sans-jp-45-500-normal.woff2": {
+          "outputSha256": "19f7935373dfe8638bcff4b2d3c16f3b38cb48d3731251ae96000b095f81f141",
+          "source": "ibm-plex-sans-jp-45-500-normal.woff2",
+          "sourceSha256": "462382b6f18a18eac8649b399d281b648e8e3d93d92ac6971f5297e90ce02021"
+        },
+        "wikistead-sans-jp-45-600-normal.woff2": {
+          "outputSha256": "2342c52b77fa35efcd7f240b9999c9b23a5507382749fb9a4d6a4df5eb8eeb7c",
+          "source": "ibm-plex-sans-jp-45-600-normal.woff2",
+          "sourceSha256": "ce7669e83c793d15654b8fc57f0f8ba27817835d90dac90ee2a9f9f4df86cf58"
+        },
+        "wikistead-sans-jp-45-700-normal.woff2": {
+          "outputSha256": "a8c88b9818ec0be9decf70f8e9e3256024db95f3a993d8bf936f7d99f2da783b",
+          "source": "ibm-plex-sans-jp-45-700-normal.woff2",
+          "sourceSha256": "9d0522052c23c8dc89abe1165e8af83be5e1f4c14454337d7bab353847e502ca"
+        },
+        "wikistead-sans-jp-46-400-normal.woff2": {
+          "outputSha256": "f01e3aef475fa404e95b956bd76488c7e3b35a32eaf0a10f81484d32a7ebd7d5",
+          "source": "ibm-plex-sans-jp-46-400-normal.woff2",
+          "sourceSha256": "1d84eecdf1531dfd5f0e6f91a4292f780009a45d0989ceb4054ded1ad6ad9732"
+        },
+        "wikistead-sans-jp-46-500-normal.woff2": {
+          "outputSha256": "191d3a85f58fd6b2accf0c48786bc32b8274a703cfed54c10ff4ee52b7745b5b",
+          "source": "ibm-plex-sans-jp-46-500-normal.woff2",
+          "sourceSha256": "1fe1c6e8896b18f5a841888e93c6c321167dd3df38eb902940ec9d23d51a0d37"
+        },
+        "wikistead-sans-jp-46-600-normal.woff2": {
+          "outputSha256": "f6a05d2e382f592384abd9fa60c27c86c5af91f71d90b359c7fc158b7b6f9b32",
+          "source": "ibm-plex-sans-jp-46-600-normal.woff2",
+          "sourceSha256": "d1d53f6605006572e3f7992389e0d3228e9a4f9852dd732e014991db3fd20e6d"
+        },
+        "wikistead-sans-jp-46-700-normal.woff2": {
+          "outputSha256": "a6935ad32c0d8f7afb68bc52c325a1853485d5f9a5771a60380836f9dbcb9d48",
+          "source": "ibm-plex-sans-jp-46-700-normal.woff2",
+          "sourceSha256": "a5ca727b2f12b540de7a9444b459e0c38c246cea2163516505e51dcd798d0316"
+        },
+        "wikistead-sans-jp-47-400-normal.woff2": {
+          "outputSha256": "109dd5b850a5b337d866e94da0ad865a7eab1250e25d294eeae43536b9fc435b",
+          "source": "ibm-plex-sans-jp-47-400-normal.woff2",
+          "sourceSha256": "8d52bbe2b86a2753aa47ebb8ed5101caa8678b5d4e636f2b8bd69d44712c4f12"
+        },
+        "wikistead-sans-jp-47-500-normal.woff2": {
+          "outputSha256": "ebc6cacad939cf65d7a09cd7e242645b615ea5e14d279328ad462d6c35c9a74f",
+          "source": "ibm-plex-sans-jp-47-500-normal.woff2",
+          "sourceSha256": "49a7a22ff396baf650835bf0f14227d0751c636618c0c02897ba1a2c469ff452"
+        },
+        "wikistead-sans-jp-47-600-normal.woff2": {
+          "outputSha256": "20ffc05aa3b50fc774b8005902f52a2220e8e0de7405cd1213bfd231d1c9950c",
+          "source": "ibm-plex-sans-jp-47-600-normal.woff2",
+          "sourceSha256": "50e3be2b304443bf68b4f875fa72d13b72908761d2ee811014c8c431e6fe0a53"
+        },
+        "wikistead-sans-jp-47-700-normal.woff2": {
+          "outputSha256": "053d1d72cdec33f1baa489466004bd31bd66491b74902a72ab2d4953a046cd23",
+          "source": "ibm-plex-sans-jp-47-700-normal.woff2",
+          "sourceSha256": "ef386f8573bfe5f58714316524a02477c38d765fa68183848105016f7ad2e24c"
+        },
+        "wikistead-sans-jp-48-400-normal.woff2": {
+          "outputSha256": "84254573a096fa52fde553439be3e71bdb197fd5834db92e41e95b6fae3be167",
+          "source": "ibm-plex-sans-jp-48-400-normal.woff2",
+          "sourceSha256": "57146a75399d32e8284f3ef7a5dcb52ec2be86eee3fc99f0f84bb2a9431a7dcb"
+        },
+        "wikistead-sans-jp-48-500-normal.woff2": {
+          "outputSha256": "e56db257068747be5df692d34789011eaaa24cbd11514b813b660f7a06555a87",
+          "source": "ibm-plex-sans-jp-48-500-normal.woff2",
+          "sourceSha256": "3596d8957cc993d3cd00e3b5bec3cbc0317ed68863cb823d0f2b89d45a94d93a"
+        },
+        "wikistead-sans-jp-48-600-normal.woff2": {
+          "outputSha256": "9959ecfd20bc988601b3debfd547de510f357832a029b62eacaa058d5d47afbe",
+          "source": "ibm-plex-sans-jp-48-600-normal.woff2",
+          "sourceSha256": "1b7d2c6aa673bef563bfc332d6b69d1258f8daa715d2a0acebcfb0a58bc62df3"
+        },
+        "wikistead-sans-jp-48-700-normal.woff2": {
+          "outputSha256": "f67f3d6aacb864562546b0985d3608fe2ab08396725653d8d774ea75e774db8e",
+          "source": "ibm-plex-sans-jp-48-700-normal.woff2",
+          "sourceSha256": "aa01818159bc3c1ad3a5d7d48fc5c2b8aa16bcc461f07c70ac3bf91a75bda41e"
+        },
+        "wikistead-sans-jp-49-400-normal.woff2": {
+          "outputSha256": "1cced832bba82f22ae432e6875ba1f6b1830164a49d6aac27f99b1e6cf874234",
+          "source": "ibm-plex-sans-jp-49-400-normal.woff2",
+          "sourceSha256": "bac3e6816f761bedd80fe838205e0d41b02392d9ec1ae19e337375ac3a5bfaaf"
+        },
+        "wikistead-sans-jp-49-500-normal.woff2": {
+          "outputSha256": "f26309c5cd6b248a5bc51455d73479d40c29a91286f1285288e5ec4775a15ced",
+          "source": "ibm-plex-sans-jp-49-500-normal.woff2",
+          "sourceSha256": "9b4f5d2f6c29e56bea5bc4db817957aee765fe99d5e8ece56096d70010f08a13"
+        },
+        "wikistead-sans-jp-49-600-normal.woff2": {
+          "outputSha256": "3e49c9fc5cd8667d9dfca09107fb45d6ce932e2b925b7e438e0df8b67bf33de2",
+          "source": "ibm-plex-sans-jp-49-600-normal.woff2",
+          "sourceSha256": "f995350c77efa5cfac673d4b6a78873b35df80a911c0451577b6ad06466db987"
+        },
+        "wikistead-sans-jp-49-700-normal.woff2": {
+          "outputSha256": "68b634e2647c87c92279d1f1161c9b47ddd1466f12eb1dea3e0cea3520871c99",
+          "source": "ibm-plex-sans-jp-49-700-normal.woff2",
+          "sourceSha256": "13f2c50c60838a93780cb82a8f3222f5d35507000041a1cfcf700c981f8d5bce"
+        },
+        "wikistead-sans-jp-5-400-normal.woff2": {
+          "outputSha256": "058731fd62ff6ad657d513bb089849c4eeff86acc8b0c9e23bca7ce129182fb1",
+          "source": "ibm-plex-sans-jp-5-400-normal.woff2",
+          "sourceSha256": "c5bffcb5e3cfc7d301e8498d74f54dc9bd6ff9747bb7c3b51e88bcb4996057d6"
+        },
+        "wikistead-sans-jp-5-500-normal.woff2": {
+          "outputSha256": "64118abc6fa9b2c3c2699e1bc6531d99182cfe7a1bf4292bb1d8fec4a6547422",
+          "source": "ibm-plex-sans-jp-5-500-normal.woff2",
+          "sourceSha256": "1780bc7031af59fb2439a72734512b0613d0e054c01c4c6913e6a51cdfc2a31e"
+        },
+        "wikistead-sans-jp-5-600-normal.woff2": {
+          "outputSha256": "f1f702eb1e0115df18835f9dcd1ff50c4c51d4860b25cc21e9a1e7fcec961543",
+          "source": "ibm-plex-sans-jp-5-600-normal.woff2",
+          "sourceSha256": "4a49be82948c9149a82309cdbc57248b3c293431bca09ff1bed45d7749b06973"
+        },
+        "wikistead-sans-jp-5-700-normal.woff2": {
+          "outputSha256": "9c8ead8c697f9edc94d1d019b1582f63a0eeacce0278e4cde0bd701262ac50bb",
+          "source": "ibm-plex-sans-jp-5-700-normal.woff2",
+          "sourceSha256": "7000cde4bba1957b2d858ee817e6c702778dfb754b740cf37f9a6278e7c03167"
+        },
+        "wikistead-sans-jp-50-400-normal.woff2": {
+          "outputSha256": "507513707009f5f5b9ec93bf891dbab8778127bf63eba76e95ed453c3d0ec7e5",
+          "source": "ibm-plex-sans-jp-50-400-normal.woff2",
+          "sourceSha256": "9e007de94cb91cdcd784ce7f6eefc442387406f70329855f6527216a0f546169"
+        },
+        "wikistead-sans-jp-50-500-normal.woff2": {
+          "outputSha256": "de36a2761b0b7812901969ff8fb5cdf3fd4202f6d56d99b818f333ac34fb78d9",
+          "source": "ibm-plex-sans-jp-50-500-normal.woff2",
+          "sourceSha256": "d3059804fa048733d2e02da35679c82d76c2114bbbe7e922311712cdeba6fa6a"
+        },
+        "wikistead-sans-jp-50-600-normal.woff2": {
+          "outputSha256": "1f5efb2096a8450a2b9f58dae5eee048a995fdba5d780a882470eb93b8245139",
+          "source": "ibm-plex-sans-jp-50-600-normal.woff2",
+          "sourceSha256": "b4374994b4046b726776f8b1a14997869b90c6d0d2d80ea502559f69a25a464c"
+        },
+        "wikistead-sans-jp-50-700-normal.woff2": {
+          "outputSha256": "1557a23b1e7e04e4c49f362c54d5eabb4a2676d5a36f4d781da528f5d6fc3767",
+          "source": "ibm-plex-sans-jp-50-700-normal.woff2",
+          "sourceSha256": "a33dc9c0a39c0a2090af9d3454dd4663a308198bc2a67db1793711745dcd6865"
+        },
+        "wikistead-sans-jp-51-400-normal.woff2": {
+          "outputSha256": "2d6bcff1b7ff62041a6d78da45a8a83d41530c936aabb3d80e1e30fcffccf4c7",
+          "source": "ibm-plex-sans-jp-51-400-normal.woff2",
+          "sourceSha256": "b31932fb0933aa0064d6346482d320b721847c45902b8c4fcfd3da2c7b892489"
+        },
+        "wikistead-sans-jp-51-500-normal.woff2": {
+          "outputSha256": "8965679f3534352bb7f37d0f40d7f6805d2d37a7f98a310d0dd7c04d23d2300c",
+          "source": "ibm-plex-sans-jp-51-500-normal.woff2",
+          "sourceSha256": "559f14b80d419f4bd77e83110f7c7af9d22c694b22c07eca988ddd24dcf25d54"
+        },
+        "wikistead-sans-jp-51-600-normal.woff2": {
+          "outputSha256": "31144342fe8346ff0821934109833edca5c350be6922551d81cb9e5bfc2247fd",
+          "source": "ibm-plex-sans-jp-51-600-normal.woff2",
+          "sourceSha256": "e6c661800e447af03ac18197bb98b3d388ce9065306d285dcf843c5af829d162"
+        },
+        "wikistead-sans-jp-51-700-normal.woff2": {
+          "outputSha256": "e5c9cd4e428a6b999d4d2f6053fe7dd71f870974ae974b8fb5146360cf5301ce",
+          "source": "ibm-plex-sans-jp-51-700-normal.woff2",
+          "sourceSha256": "f962d23d95bec678d5d2719d3f156a4a6cb65eb9beabd2b2eacdf21b0b68b2a5"
+        },
+        "wikistead-sans-jp-52-400-normal.woff2": {
+          "outputSha256": "5a7115d5b41de5cd743d8fae577ed32a0bd9c72d4878844eca628a006fd5e7b5",
+          "source": "ibm-plex-sans-jp-52-400-normal.woff2",
+          "sourceSha256": "89bf99b00a4a96702059614dbdae615674cbcde6a8d94b3c8255f5c7b54e869d"
+        },
+        "wikistead-sans-jp-52-500-normal.woff2": {
+          "outputSha256": "e7b3bc6b9ec99592a4021fa6b39b2ed0e4cf11205860d553ce6d6202781fdb47",
+          "source": "ibm-plex-sans-jp-52-500-normal.woff2",
+          "sourceSha256": "2ae0b21fc892446790207035ac775cd6d9d1528a50ead26d776fff04f55c9ce4"
+        },
+        "wikistead-sans-jp-52-600-normal.woff2": {
+          "outputSha256": "b61ce97e1e1ea6ff71a3900a76991e94522a7a6ba3a8c458119ae702184ed3e3",
+          "source": "ibm-plex-sans-jp-52-600-normal.woff2",
+          "sourceSha256": "9b90bd0b6c1cdc1253b1c76abf4493219c4e1ab1eafa0f1aa4a870c6febe6ee4"
+        },
+        "wikistead-sans-jp-52-700-normal.woff2": {
+          "outputSha256": "d8da172416a74ebbeb91695249da86ed98b19dcb5100909a9f50b6cdc0489463",
+          "source": "ibm-plex-sans-jp-52-700-normal.woff2",
+          "sourceSha256": "f0f768eb682df2b20ad7ee5726c56cfdd358221342c4328577f742cd9e3fd920"
+        },
+        "wikistead-sans-jp-53-400-normal.woff2": {
+          "outputSha256": "de0a2db99cadc22b3951993347bbabcb20d3160db7e5f580a49776b5ba3d3405",
+          "source": "ibm-plex-sans-jp-53-400-normal.woff2",
+          "sourceSha256": "7f649c102ce1c8f411d63440fa1cee437bfc5123ce294e8049ec8f56204815fa"
+        },
+        "wikistead-sans-jp-53-500-normal.woff2": {
+          "outputSha256": "b67c5864eeacc23df5e0b5be53f892738f0c562238c03f09c6687fa1c31f6165",
+          "source": "ibm-plex-sans-jp-53-500-normal.woff2",
+          "sourceSha256": "7934b2491110d48b3c861691902c5e46a9ee7c63ccc58dba99a834aee5666862"
+        },
+        "wikistead-sans-jp-53-600-normal.woff2": {
+          "outputSha256": "73ed235d9ecf7530fd5faa0f27a41b4b732cda72be72d429e13a76cff3139842",
+          "source": "ibm-plex-sans-jp-53-600-normal.woff2",
+          "sourceSha256": "dc7b5d319bd636e7ed1de76bb6903f6b11cf0f8b819e5055096d58444c742afc"
+        },
+        "wikistead-sans-jp-53-700-normal.woff2": {
+          "outputSha256": "e40adf0eb47d8475888c7b35bb5ed4695f8428a95918b77dfbbe548b2a5af590",
+          "source": "ibm-plex-sans-jp-53-700-normal.woff2",
+          "sourceSha256": "e93ed833bd4a344dcf265f1a13df17064fda0489480d475508919a67992b08c4"
+        },
+        "wikistead-sans-jp-54-400-normal.woff2": {
+          "outputSha256": "6eeba0a7b57995b9c5b0a5b981da323aa6342bf200dad8cdc5f69a1ac134d378",
+          "source": "ibm-plex-sans-jp-54-400-normal.woff2",
+          "sourceSha256": "8f952118a618674f81f0725ebefbcbd838dc87a69569a24279ff5027fcfbad2d"
+        },
+        "wikistead-sans-jp-54-500-normal.woff2": {
+          "outputSha256": "2c156be8debab97fbc7a6724628554adc2aa6719d871e9516fd3261a4cc987be",
+          "source": "ibm-plex-sans-jp-54-500-normal.woff2",
+          "sourceSha256": "95af053201e20c393eac3597655fcb3bd7bdb846835560bee1c9cb65558f525a"
+        },
+        "wikistead-sans-jp-54-600-normal.woff2": {
+          "outputSha256": "ab0d636c95a6d01b7479a12d681ccec82013667fafe5deccac0a63fdd313e002",
+          "source": "ibm-plex-sans-jp-54-600-normal.woff2",
+          "sourceSha256": "e1f9e6163ea526ddda6e995c88392c44f7df5d35deada2c55a2e47914b1a343b"
+        },
+        "wikistead-sans-jp-54-700-normal.woff2": {
+          "outputSha256": "01d6ea87e94e22fe9278fae881742f70d059f2673ffec00ecdc94963ab7ebac2",
+          "source": "ibm-plex-sans-jp-54-700-normal.woff2",
+          "sourceSha256": "174fffe9d2493d28f261c7ce8b732424e14ae6ab6fb354a9931c1c78d7266f9f"
+        },
+        "wikistead-sans-jp-55-400-normal.woff2": {
+          "outputSha256": "b337a9518736046b1fc6f03ec3531ee6fdc75ed7ceb21a4339bd942feba06726",
+          "source": "ibm-plex-sans-jp-55-400-normal.woff2",
+          "sourceSha256": "7a9918f5de2244070822ff7a581526f021b0ae88eb327cf604404be3de4e8fd4"
+        },
+        "wikistead-sans-jp-55-500-normal.woff2": {
+          "outputSha256": "829bb2ea9f9c4640741980747b46a76e22ba1df07647112ab04e3e346e3efdf0",
+          "source": "ibm-plex-sans-jp-55-500-normal.woff2",
+          "sourceSha256": "ccadf346d31ce00d32747a7e36e11e7b7fd163e580283c78346c32b642283a7f"
+        },
+        "wikistead-sans-jp-55-600-normal.woff2": {
+          "outputSha256": "eaa52724796547ee93650281122ad09268f632586cc1a404ace702d6cccf7e22",
+          "source": "ibm-plex-sans-jp-55-600-normal.woff2",
+          "sourceSha256": "c9934cc54a8411c59e76c471bdcc853249b634a0120522a34a5d2d34bd5cbc16"
+        },
+        "wikistead-sans-jp-55-700-normal.woff2": {
+          "outputSha256": "bcb39560fe8b515ad54b9ebde1cf26036928974f4c90cda214651c2712417731",
+          "source": "ibm-plex-sans-jp-55-700-normal.woff2",
+          "sourceSha256": "6d818da76a4500dff95ba760d5ca3ed7b3baa89e2ac1ff8bfb9a7c3a911f34b0"
+        },
+        "wikistead-sans-jp-56-400-normal.woff2": {
+          "outputSha256": "59679557364661ffc7dbae32974d032a2fae43f1bdb15a3f6e851a23c75665cd",
+          "source": "ibm-plex-sans-jp-56-400-normal.woff2",
+          "sourceSha256": "8e6e499da40823fb66da3a3e262ebb15d6e623c8737a899ebbfc2acb010bc50d"
+        },
+        "wikistead-sans-jp-56-500-normal.woff2": {
+          "outputSha256": "bf5a9552321233c8922eb4e33308f53c9d8ac00e75253468406476a55eac715c",
+          "source": "ibm-plex-sans-jp-56-500-normal.woff2",
+          "sourceSha256": "4ca19a2e3aa8bbdef1d08212bb93f2b8657d1e5021f0b9f9f16a63a74db13bd1"
+        },
+        "wikistead-sans-jp-56-600-normal.woff2": {
+          "outputSha256": "35a7fbe0cfa52c2e7188649a999e223f0288dfbfdb2af6b7b335e0682da255f8",
+          "source": "ibm-plex-sans-jp-56-600-normal.woff2",
+          "sourceSha256": "062aacfb2e9e9dafe0c11995ab6a26465aab092324d85a6d339b9c999cf769e3"
+        },
+        "wikistead-sans-jp-56-700-normal.woff2": {
+          "outputSha256": "2b56140f134d24ed78249e7744177e261d154c2f5f0aad75c012ffadcf1d309e",
+          "source": "ibm-plex-sans-jp-56-700-normal.woff2",
+          "sourceSha256": "455d4532295bd2558e766a772af214bf2b24573bd5e0eb7fd3f9844221b87514"
+        },
+        "wikistead-sans-jp-57-400-normal.woff2": {
+          "outputSha256": "70655038972eb1eb6a02de010aa9af398778cc387640548bdacce419fa6f3600",
+          "source": "ibm-plex-sans-jp-57-400-normal.woff2",
+          "sourceSha256": "1a725176e4c7dcaa2e569a56fd91de0b1eb88a63539c4fc1075742a7b37fe2bc"
+        },
+        "wikistead-sans-jp-57-500-normal.woff2": {
+          "outputSha256": "0d7e5b2d2233c5c4bbccc561e74180dbf76dd0c0ad8a66b8d0b1dfc7bf7f8e7d",
+          "source": "ibm-plex-sans-jp-57-500-normal.woff2",
+          "sourceSha256": "67800eafa89f576e8b799760c1ad3b36dd78c6405b471928e01521b4194a8846"
+        },
+        "wikistead-sans-jp-57-600-normal.woff2": {
+          "outputSha256": "79bf98008057e7780f7a3a33091aaa4dbc2d7b184b679cf84beed44ec039cb25",
+          "source": "ibm-plex-sans-jp-57-600-normal.woff2",
+          "sourceSha256": "6ab06c104a5500858dbc1c7cc745f20ae2d2d19ed7f2b0818a65ce48fe7c3f3f"
+        },
+        "wikistead-sans-jp-57-700-normal.woff2": {
+          "outputSha256": "1893b510bfd104b19792056b6799b19fe99e457a255c90d04d6c9d4983b6c2a6",
+          "source": "ibm-plex-sans-jp-57-700-normal.woff2",
+          "sourceSha256": "df384d28229acfc3d3e59e5432c9bbcb53656439b2ce5541b83caa8b207cd89b"
+        },
+        "wikistead-sans-jp-58-400-normal.woff2": {
+          "outputSha256": "abf38330f518da8348b4d3e5f78de782dbdb45fbcf79a7f5802b5805bcb9a394",
+          "source": "ibm-plex-sans-jp-58-400-normal.woff2",
+          "sourceSha256": "03ca6d8968076d1ab4b5bd1c25072c19df3527814f7fcc0e142b6e6af1be0dcb"
+        },
+        "wikistead-sans-jp-58-500-normal.woff2": {
+          "outputSha256": "f095fc18fa9cdffc544fb7ccdaa5a5169b759ebeaa3d59f88e57982500cdea7a",
+          "source": "ibm-plex-sans-jp-58-500-normal.woff2",
+          "sourceSha256": "9a498f6affabe38688caeb7d2e5638e6aaf0d6de6fd4cd4259bdc9cf78477bb9"
+        },
+        "wikistead-sans-jp-58-600-normal.woff2": {
+          "outputSha256": "6e578c576580488ab321b7f935fa0796af7cbe7dd6b21d5c5645aa7c48230848",
+          "source": "ibm-plex-sans-jp-58-600-normal.woff2",
+          "sourceSha256": "b93aef945bc0504713d4fbc4249443b8a524f4c564b98be44a3885c790583a30"
+        },
+        "wikistead-sans-jp-58-700-normal.woff2": {
+          "outputSha256": "506237ded3af71949776c2001105737ea6c6e68a02114db648e7ef5857c62e84",
+          "source": "ibm-plex-sans-jp-58-700-normal.woff2",
+          "sourceSha256": "81ae3eb687e21861db31bb24518b16227fdf5f27706d55ba0920a379727ec801"
+        },
+        "wikistead-sans-jp-59-400-normal.woff2": {
+          "outputSha256": "198359abdb08aa6bd2350ad6dca3fbf73deaf486e09630c76c30109b0a61212b",
+          "source": "ibm-plex-sans-jp-59-400-normal.woff2",
+          "sourceSha256": "61c8e5dc9fb01c0fa16cf6e3728f90ebacc583ffd336139a768a9157a715510e"
+        },
+        "wikistead-sans-jp-59-500-normal.woff2": {
+          "outputSha256": "de404f58abe9df768c4c9ce553b53b0a77e164a6238b8f8d39a701eb034a690c",
+          "source": "ibm-plex-sans-jp-59-500-normal.woff2",
+          "sourceSha256": "70e6b7ed55897c6db4cda88af38ce3870f46192e518bf92b1b39c0378e65b5b9"
+        },
+        "wikistead-sans-jp-59-600-normal.woff2": {
+          "outputSha256": "a8d83d744f42010e87cc62c0507a99b85e295bb5d91284ce82c4f4470e6a96a6",
+          "source": "ibm-plex-sans-jp-59-600-normal.woff2",
+          "sourceSha256": "1912b9a03b3814aa3e1fd2caf273eb0b068e61f9f15c95526a36a31660216825"
+        },
+        "wikistead-sans-jp-59-700-normal.woff2": {
+          "outputSha256": "df072472a026eb569ca4989b54c2d4c727ab8c1eff6fe6e2a0dfe924e0d9c6a0",
+          "source": "ibm-plex-sans-jp-59-700-normal.woff2",
+          "sourceSha256": "aaf70921c849a3aed97e1aa9c4652f9620ce5b8e318c4212b902a1ccaa5f9771"
+        },
+        "wikistead-sans-jp-6-400-normal.woff2": {
+          "outputSha256": "df1d21b63b09ccbc7d9c15676ee25a8f2f32aca97aecb919cb5ffe98cb87a312",
+          "source": "ibm-plex-sans-jp-6-400-normal.woff2",
+          "sourceSha256": "b7460254e2c07dba97397a2c1aa2605462c0af10074fb9f244c1f56a6af7e8aa"
+        },
+        "wikistead-sans-jp-6-500-normal.woff2": {
+          "outputSha256": "1f677b8cc8c2c90702319342e4702c89e773e8e3a6613fe810b50f7321039cd9",
+          "source": "ibm-plex-sans-jp-6-500-normal.woff2",
+          "sourceSha256": "e20e96fa9454a32e240908ab1e7677fd59371aa6f0678c178b40feab41ebb2b7"
+        },
+        "wikistead-sans-jp-6-600-normal.woff2": {
+          "outputSha256": "975e6b01e9d5668594ab4d48013066cab09c4f38b8b44fafe895a8127d59ece0",
+          "source": "ibm-plex-sans-jp-6-600-normal.woff2",
+          "sourceSha256": "0fe9b80f1c635fbabf87e00ffd358256b071fb510b2045ec3c34456177cbcee2"
+        },
+        "wikistead-sans-jp-6-700-normal.woff2": {
+          "outputSha256": "f30c22826c69c9b5f9e6b7b814ad5ea7d4ddf34fc89ce65274e309d09352f97a",
+          "source": "ibm-plex-sans-jp-6-700-normal.woff2",
+          "sourceSha256": "b20c22617a0da2c524c7c9ad29f7625033bf5d39e6c0751cc94988e2b14f2049"
+        },
+        "wikistead-sans-jp-60-400-normal.woff2": {
+          "outputSha256": "cff40567507867aff1b6ecf3b96f459994b7f16c17e80bfa9c91a8de3aa0b6c0",
+          "source": "ibm-plex-sans-jp-60-400-normal.woff2",
+          "sourceSha256": "054ec52f0e67c104974c07e59a2dac9a10985b207e73cdd79939fa0c96c9166d"
+        },
+        "wikistead-sans-jp-60-500-normal.woff2": {
+          "outputSha256": "c5620945a497899e45b00866a6f9575e8049e2ef32820ad610ff811f7ab06d3d",
+          "source": "ibm-plex-sans-jp-60-500-normal.woff2",
+          "sourceSha256": "6f42477e9f64898dc6cf4e551e9e5025638919f141012374659e8055f1e47a6a"
+        },
+        "wikistead-sans-jp-60-600-normal.woff2": {
+          "outputSha256": "d138ce7ddcad0ef7886eb9a148bfe9698938bd20f212c86c94b9c5e8074c9999",
+          "source": "ibm-plex-sans-jp-60-600-normal.woff2",
+          "sourceSha256": "439291250e39a5dd9e00c16895de77f66bc886ebfd5860aac7d7a73a4427c5d0"
+        },
+        "wikistead-sans-jp-60-700-normal.woff2": {
+          "outputSha256": "3cfafb60d8f0beb3b5a425949d2f5865854c6a2e7c480882d5e946bb1e9baba2",
+          "source": "ibm-plex-sans-jp-60-700-normal.woff2",
+          "sourceSha256": "41cd03cacb35e00bf7c4e4ad927ac98468fbcdf66f3cdfb5bc5be43e804442de"
+        },
+        "wikistead-sans-jp-61-400-normal.woff2": {
+          "outputSha256": "dc357f5c4e436dcc6159c0a9b6009afed917ba37a17da1860af82083a43fec6a",
+          "source": "ibm-plex-sans-jp-61-400-normal.woff2",
+          "sourceSha256": "4a807c38dc4853384c4c0ab97f685517d68f6015f3a1cafd7a2ef5e380070b26"
+        },
+        "wikistead-sans-jp-61-500-normal.woff2": {
+          "outputSha256": "9a3848c4ea1a42bf2aa06d565551d29782370f85c4f478a119aa5db7f55dced8",
+          "source": "ibm-plex-sans-jp-61-500-normal.woff2",
+          "sourceSha256": "ec128246192640f92c575b47029d2ac1e4893789a899b140be0cf9cb38469f37"
+        },
+        "wikistead-sans-jp-61-600-normal.woff2": {
+          "outputSha256": "52594de1b597b7cf689da9df4ac3d903a0cb228dcea391bbe680905490a196e2",
+          "source": "ibm-plex-sans-jp-61-600-normal.woff2",
+          "sourceSha256": "64f209f92cf13168920fd0a12387daf76162392dc38c3daab030fd767b0f5e86"
+        },
+        "wikistead-sans-jp-61-700-normal.woff2": {
+          "outputSha256": "9892fa2ce562ea54c74af93c9c0efebaef3835dafd0a3e21d565928476cc379c",
+          "source": "ibm-plex-sans-jp-61-700-normal.woff2",
+          "sourceSha256": "033a049caf2aa32072153853685dda65c72c8563dbab850f5d0e8948904451fd"
+        },
+        "wikistead-sans-jp-62-400-normal.woff2": {
+          "outputSha256": "ace3daafb67a3203c600a9ccb64b0666cc705dd6d04cb8b42ff66520ef442176",
+          "source": "ibm-plex-sans-jp-62-400-normal.woff2",
+          "sourceSha256": "33179ba57485fe82905c2958b13dcc7b1cf187e7c6bd4bb012d8bfca9b482c0d"
+        },
+        "wikistead-sans-jp-62-500-normal.woff2": {
+          "outputSha256": "745f9ddd4f2ccc98075b272caa64d61961d266ff745d84eebcb4a600fba1d7a1",
+          "source": "ibm-plex-sans-jp-62-500-normal.woff2",
+          "sourceSha256": "fb858979738715f9a71065c2903e5cb5719652fb4f81b5e89aa3d11f0150b917"
+        },
+        "wikistead-sans-jp-62-600-normal.woff2": {
+          "outputSha256": "b490329a8cda0bad76c486892fc49af4511b2668bcc4a882653124709fb63964",
+          "source": "ibm-plex-sans-jp-62-600-normal.woff2",
+          "sourceSha256": "209b7dd7a6d723100accdf0b79f2da01f53ab69e859e5fb93b4b6976d2abb702"
+        },
+        "wikistead-sans-jp-62-700-normal.woff2": {
+          "outputSha256": "b338a693190e678223af939c356737b454aac84c141dde35de412e2372515f2a",
+          "source": "ibm-plex-sans-jp-62-700-normal.woff2",
+          "sourceSha256": "f670a41f98b527ac1f738524f55b47c8c1afa5731e79e4d79eb1cc08c0abaab3"
+        },
+        "wikistead-sans-jp-63-400-normal.woff2": {
+          "outputSha256": "d446188dfadbd4c52b7b4ecc9f4e718c5eda89bce556554d3402076023d9f421",
+          "source": "ibm-plex-sans-jp-63-400-normal.woff2",
+          "sourceSha256": "cc95aa7ec5366d4b58a79ac1c34663519827aa382cf4b02db3492b5e5ec2c870"
+        },
+        "wikistead-sans-jp-63-500-normal.woff2": {
+          "outputSha256": "1ef4fcbad380e92ae10b8e3d8fd415a86c19c3e12c8eed1366c89dc489fe9863",
+          "source": "ibm-plex-sans-jp-63-500-normal.woff2",
+          "sourceSha256": "a76851254e3dc7e3c2c2c743beedea2f1ea87ba809edf08a001a97c2c84c19e5"
+        },
+        "wikistead-sans-jp-63-600-normal.woff2": {
+          "outputSha256": "a711bfa729b30ed5457cc330738e98844f5f833d0a14cb1c6ceb65d287c3cfaf",
+          "source": "ibm-plex-sans-jp-63-600-normal.woff2",
+          "sourceSha256": "24712415b580e9ac0b5e234eee02dcba6b3c0f60d447f4889caafb974e5cc665"
+        },
+        "wikistead-sans-jp-63-700-normal.woff2": {
+          "outputSha256": "912d65b3f0ee86c854dc683cd4bf20f1123531e0459877ab9ecd413d88a7d4f3",
+          "source": "ibm-plex-sans-jp-63-700-normal.woff2",
+          "sourceSha256": "93dea8d581fde2e13b4e67e78b9a1d4ea3d0dacae4b44227a233282019046515"
+        },
+        "wikistead-sans-jp-64-400-normal.woff2": {
+          "outputSha256": "34f75595a64044aac40ccdb8037426b45ae3b82192afab2b2b71d4a1353d86ed",
+          "source": "ibm-plex-sans-jp-64-400-normal.woff2",
+          "sourceSha256": "99b15872f1ba14575387dcfb1d4c6ad8ea1d73c9abde9be17f469feba58a584f"
+        },
+        "wikistead-sans-jp-64-500-normal.woff2": {
+          "outputSha256": "69cff5848e36b5df10d31574e24c43c09cca925b8924bffe36e511ae77b80c93",
+          "source": "ibm-plex-sans-jp-64-500-normal.woff2",
+          "sourceSha256": "13aef7a20c6cac42711d5eece1a6f5687977f8565f2589c9fb11efeda473bede"
+        },
+        "wikistead-sans-jp-64-600-normal.woff2": {
+          "outputSha256": "39e8f92257d682bca763f1680cc4de037d314153cd23a9bf71e8cf26d391f265",
+          "source": "ibm-plex-sans-jp-64-600-normal.woff2",
+          "sourceSha256": "ce5d925f144fc20bb37c8fb7b05366f1df020adeef128667c4857fbec3990778"
+        },
+        "wikistead-sans-jp-64-700-normal.woff2": {
+          "outputSha256": "bc28cf96cc335204b192e42e5172aeab9a8f39c2bc48ced5459cf47e5c8c3c54",
+          "source": "ibm-plex-sans-jp-64-700-normal.woff2",
+          "sourceSha256": "3e91dd4690e45577bf7aadeb0e38c0a94b69578388bfef7ad9998ba620cc6736"
+        },
+        "wikistead-sans-jp-65-400-normal.woff2": {
+          "outputSha256": "34652fa86a60e1399e59446308e61b959a8a54223d92fb1a5c5c366e1d885c57",
+          "source": "ibm-plex-sans-jp-65-400-normal.woff2",
+          "sourceSha256": "075cbbe418c3778494d608bc5dc54591dc2ca93e540571982717748af6d9da8a"
+        },
+        "wikistead-sans-jp-65-500-normal.woff2": {
+          "outputSha256": "90c58f327154edd02f0a39a4ebc9f2beb6943e33a76f9d1591be530e4346a7b9",
+          "source": "ibm-plex-sans-jp-65-500-normal.woff2",
+          "sourceSha256": "aed55deec0e523e1fb8d86df12c41065bd0838d681167aaf46ea156c0c7f6732"
+        },
+        "wikistead-sans-jp-65-600-normal.woff2": {
+          "outputSha256": "caac0de3118b49a13b8a12cf0e14df7d7d82b16c795d644582713c727d470d52",
+          "source": "ibm-plex-sans-jp-65-600-normal.woff2",
+          "sourceSha256": "4d0416a69e21f4f7d3fe3c84dccbf3cd9d9586ed0823a95461b3566650f4c651"
+        },
+        "wikistead-sans-jp-65-700-normal.woff2": {
+          "outputSha256": "4b0e9abf5283998baf792cd75717b1e0438c50d473c804935224b58ec4adc01c",
+          "source": "ibm-plex-sans-jp-65-700-normal.woff2",
+          "sourceSha256": "8c9a009dac5c33686669fcd7db6e7deb3e295937c9f7cda7c88b340be5fe5d47"
+        },
+        "wikistead-sans-jp-66-400-normal.woff2": {
+          "outputSha256": "0da273830b5b1166fa859bab6127da87ca65857d2a57a483a7d2fb83951efc99",
+          "source": "ibm-plex-sans-jp-66-400-normal.woff2",
+          "sourceSha256": "93b297a8c27aab63e38182a4ae044908f6051d0306785aa1baef119e9b16fa4c"
+        },
+        "wikistead-sans-jp-66-500-normal.woff2": {
+          "outputSha256": "2fe4b97958b68cfbc7e46a441a5ed80f6065ae52663df85cbc24fa88f9f53b65",
+          "source": "ibm-plex-sans-jp-66-500-normal.woff2",
+          "sourceSha256": "0b5c64526a53392802c5d250fa32cc8ebb7c0a9b558d011b1d890677e9c30d12"
+        },
+        "wikistead-sans-jp-66-600-normal.woff2": {
+          "outputSha256": "773234b914178376e79489abe1c68bf4c7bc6510ad407162dd667e0c119140c7",
+          "source": "ibm-plex-sans-jp-66-600-normal.woff2",
+          "sourceSha256": "603d15827ab7d13a69334c97618c0b55b921a05147b46419cb7dd8bd91d87840"
+        },
+        "wikistead-sans-jp-66-700-normal.woff2": {
+          "outputSha256": "e7f51b23fa1f4e8fe19efecfaf7c2002f2af5fb7430545a68515712dbeb97694",
+          "source": "ibm-plex-sans-jp-66-700-normal.woff2",
+          "sourceSha256": "4806253bb80e96d8d016752229ddb68b589602476e317abdbc48e3091a21d38c"
+        },
+        "wikistead-sans-jp-67-400-normal.woff2": {
+          "outputSha256": "cb989c451ce3dd9d1de9509c38d7cf6b38e13bee7bb5887e65bb0145c32d3177",
+          "source": "ibm-plex-sans-jp-67-400-normal.woff2",
+          "sourceSha256": "384d0c35ee57a9c8fc94066712c26eba5235373fa0522ccaf6d0c2d706313a3e"
+        },
+        "wikistead-sans-jp-67-500-normal.woff2": {
+          "outputSha256": "d4ce2d7d342a8ab5dee808ce793748db4dfc4db3f59ef3f434450960db0d814a",
+          "source": "ibm-plex-sans-jp-67-500-normal.woff2",
+          "sourceSha256": "98e404eca49262ef332946bac4abcdac2e8f0112424918c5bddbd95f64f6f6b5"
+        },
+        "wikistead-sans-jp-67-600-normal.woff2": {
+          "outputSha256": "56aeea16af95629ba940e5d70f5f864d887a8ecf4f79912b2d09d4ad0ea42eeb",
+          "source": "ibm-plex-sans-jp-67-600-normal.woff2",
+          "sourceSha256": "5037100b0d6b69414186acd703f8d55396fb30130aaf4f12961b075cb085fab9"
+        },
+        "wikistead-sans-jp-67-700-normal.woff2": {
+          "outputSha256": "2876631861fedcedaac9524be753742172247fb994bda6efd9603e5a1f38b5b2",
+          "source": "ibm-plex-sans-jp-67-700-normal.woff2",
+          "sourceSha256": "978c2881a3be5a07e0b575e41503e83d6bdc51872c57c6ea874fbc1806cbeedb"
+        },
+        "wikistead-sans-jp-68-400-normal.woff2": {
+          "outputSha256": "4d091ab35ad5778d30218d475cd3ef99c51deaa5e7a9297326d4724a88e756fc",
+          "source": "ibm-plex-sans-jp-68-400-normal.woff2",
+          "sourceSha256": "26fb09b803eaa267233ede20dbba720213e6aef15d4873f98625b6fd42b09325"
+        },
+        "wikistead-sans-jp-68-500-normal.woff2": {
+          "outputSha256": "2f1429a08f23cba1310664becc730d4c8135f9ce907494a19f8cb9ca531b2ab2",
+          "source": "ibm-plex-sans-jp-68-500-normal.woff2",
+          "sourceSha256": "a974726b533c4af5638380db250afafb4f0ae24188bc0fee4812cd76b0b271d1"
+        },
+        "wikistead-sans-jp-68-600-normal.woff2": {
+          "outputSha256": "78f85cb8c91b668deb4a58faa83d72594ffc1fb61482f67467b4a319e178f5ff",
+          "source": "ibm-plex-sans-jp-68-600-normal.woff2",
+          "sourceSha256": "35a38102b144bd82cc63ac5c68f70fa200b590e8a3a3a3c6c842b9f8ef3177bc"
+        },
+        "wikistead-sans-jp-68-700-normal.woff2": {
+          "outputSha256": "b0a60ccd7d5d0f569afd4c4715707002d72366b1dd41263ace06232706531e51",
+          "source": "ibm-plex-sans-jp-68-700-normal.woff2",
+          "sourceSha256": "bc5e1255db953d9b95ecaadd456c10f169355c92edcd1a9fdbb9c2b5cdeb0073"
+        },
+        "wikistead-sans-jp-69-400-normal.woff2": {
+          "outputSha256": "1b4f42e8da6b6386bfbc5ad1ea310f1f3658d66a3cd64eb8d30862c05b9d6fe2",
+          "source": "ibm-plex-sans-jp-69-400-normal.woff2",
+          "sourceSha256": "0d2032a3e2cf23452183c21c08d4a1395e853e73721255c374a26154c7cf5106"
+        },
+        "wikistead-sans-jp-69-500-normal.woff2": {
+          "outputSha256": "dd2f2cb1520e7cb069e6a15f50e08230bdadad3cadf3d3376eaad17c304a0540",
+          "source": "ibm-plex-sans-jp-69-500-normal.woff2",
+          "sourceSha256": "371a76262f198de6498bc628bbfcb4b830aef1a7b9aed28dbaaa8cd2090c9421"
+        },
+        "wikistead-sans-jp-69-600-normal.woff2": {
+          "outputSha256": "3507dad9586076ec173b6729c8f2f342a02b925ae6ecb17dc31205e3d5e91e48",
+          "source": "ibm-plex-sans-jp-69-600-normal.woff2",
+          "sourceSha256": "316b14f4c148b0267609d5dbad28f7a566052116f3e30c80886eb0540a0c1e94"
+        },
+        "wikistead-sans-jp-69-700-normal.woff2": {
+          "outputSha256": "6e37b7577b4cd7497ab612caed4b710a7cc1d769c8ade07c3c80b29afb8c2152",
+          "source": "ibm-plex-sans-jp-69-700-normal.woff2",
+          "sourceSha256": "efdc2b429a6207481a2eb39db19f5b67b35b177d15a0c05d26ceee88b5edc73f"
+        },
+        "wikistead-sans-jp-7-400-normal.woff2": {
+          "outputSha256": "dff05807428240dd9ba8171eb8ca50a3354001396e3be438df69bc32e7b1406d",
+          "source": "ibm-plex-sans-jp-7-400-normal.woff2",
+          "sourceSha256": "2c60cca15d0e4f503d05e6282f3e4f4d687229d7e68475cd6c26dd1157c3f390"
+        },
+        "wikistead-sans-jp-7-500-normal.woff2": {
+          "outputSha256": "ca27d55622435302ddfc754d2e52d0a4e7a309380d57d2476495f0d6367f0bb5",
+          "source": "ibm-plex-sans-jp-7-500-normal.woff2",
+          "sourceSha256": "cc27fd0debd96c93082701aab87a32dcc7a40293c814474c97d38bba74204058"
+        },
+        "wikistead-sans-jp-7-600-normal.woff2": {
+          "outputSha256": "6ceca3d3852fbc6eaed108d74c1cc139c27712028e0b35e10220bf90416ace5e",
+          "source": "ibm-plex-sans-jp-7-600-normal.woff2",
+          "sourceSha256": "e6dacc02eed27c6d0cf0653d17620c7c2a0044064e344c5522880e5e5267561c"
+        },
+        "wikistead-sans-jp-7-700-normal.woff2": {
+          "outputSha256": "3c47633e45fd75df012d4349f18b9afb8894b0144f838615614f6dbf617490ce",
+          "source": "ibm-plex-sans-jp-7-700-normal.woff2",
+          "sourceSha256": "0a0f93faa00f984c8dca68ea51fb9229585acf59704c757769e402e94717ab1b"
+        },
+        "wikistead-sans-jp-70-400-normal.woff2": {
+          "outputSha256": "419c958d295aee3f37a6e367710ace1d2170ad7302eeb9635128417fbdd749fe",
+          "source": "ibm-plex-sans-jp-70-400-normal.woff2",
+          "sourceSha256": "534e11233682d8078f9609a668c3ccbc28cc46389032a863ac2876505d985ea6"
+        },
+        "wikistead-sans-jp-70-500-normal.woff2": {
+          "outputSha256": "5e37c6053b29c8319f12ade8745abb3ca5a35619bbfa09c186f3030dd611ab38",
+          "source": "ibm-plex-sans-jp-70-500-normal.woff2",
+          "sourceSha256": "3fcb097c85608fa1e41daa65376c3d3f4db1594c120223d6035203dbbf429b56"
+        },
+        "wikistead-sans-jp-70-600-normal.woff2": {
+          "outputSha256": "c955333b5549d6a8d0cd2012bd991e37f8478fac8694dcabdd7820256d7e77be",
+          "source": "ibm-plex-sans-jp-70-600-normal.woff2",
+          "sourceSha256": "3cd4716409e7b4d6cae3980b358f3668be6b1f572003bca59f6549c09729ad24"
+        },
+        "wikistead-sans-jp-70-700-normal.woff2": {
+          "outputSha256": "a97c50b781264c4a46ee6bb193f9deecf8d898e40d289b4af048f1262f57b5ba",
+          "source": "ibm-plex-sans-jp-70-700-normal.woff2",
+          "sourceSha256": "0ec25810e3e5a0cf400bdaa534903617cc8e976004916764df2ecdd8818cbb9d"
+        },
+        "wikistead-sans-jp-71-400-normal.woff2": {
+          "outputSha256": "d353157d6d2c89ca1992811e22c180a244852f3d2c7c5464c3eb1457c9e550e8",
+          "source": "ibm-plex-sans-jp-71-400-normal.woff2",
+          "sourceSha256": "ea716e97ea4e15d9556bb8da9e1cd12974434fb3f5201fe870c98bf2bf40d6e3"
+        },
+        "wikistead-sans-jp-71-500-normal.woff2": {
+          "outputSha256": "29d34509af2ed231223c402fab3657e14f8b2af6d6ea0d986fa7f8ed755e92f7",
+          "source": "ibm-plex-sans-jp-71-500-normal.woff2",
+          "sourceSha256": "c5c01fd4bcfa1bd21621965f9acc12e5a625678ed0f64b7bf2c29dd9fc19b8d1"
+        },
+        "wikistead-sans-jp-71-600-normal.woff2": {
+          "outputSha256": "e6a2c028318cc1e59047edf1e3897e542c5ba13a1c0c8c15a1a16aff1d0d9972",
+          "source": "ibm-plex-sans-jp-71-600-normal.woff2",
+          "sourceSha256": "b7cfbc444f5a633da22e60a28368a05953d0f3d5344d996fbf1fba2c6da0f0a4"
+        },
+        "wikistead-sans-jp-71-700-normal.woff2": {
+          "outputSha256": "8b75367a5dcd98c559cd76f622c891772a43fe36c45aaffb4669fab4dd8aa5af",
+          "source": "ibm-plex-sans-jp-71-700-normal.woff2",
+          "sourceSha256": "1031df329158ca7edc1c25d3da7e6ee49f41b7321dc61509ab3e6189dbfd46c5"
+        },
+        "wikistead-sans-jp-72-400-normal.woff2": {
+          "outputSha256": "7b37f10dc6f1cbbf64953c0318782a10eb65236e7c46ee45da3c79bf71af5b43",
+          "source": "ibm-plex-sans-jp-72-400-normal.woff2",
+          "sourceSha256": "c1cb672e60c8aae9767e06e5530325a49d38236bbe0f66af03e2ea99a35b8de6"
+        },
+        "wikistead-sans-jp-72-500-normal.woff2": {
+          "outputSha256": "ede5276888583626c168a45574dfb810a90bfedc028c4eab39244008d344cccb",
+          "source": "ibm-plex-sans-jp-72-500-normal.woff2",
+          "sourceSha256": "ce5a7c0af9d73628cdc2bc665004d47966a3773ca17946a4e44f87a069d09513"
+        },
+        "wikistead-sans-jp-72-600-normal.woff2": {
+          "outputSha256": "cd0a7851d3d71e4f97f22456735f2baa9d3ed97fcd0dc780f7a4717c844fc228",
+          "source": "ibm-plex-sans-jp-72-600-normal.woff2",
+          "sourceSha256": "111750e254439a64ef67c22b2c8da69dc916acd3285579aefbf32d927571ebc8"
+        },
+        "wikistead-sans-jp-72-700-normal.woff2": {
+          "outputSha256": "68c5e2bb006f7c91de35a7e5dab550585992d9cbe919588ee60104664af173aa",
+          "source": "ibm-plex-sans-jp-72-700-normal.woff2",
+          "sourceSha256": "3010ecd8ed1b6373721b28af6033f3bdd00ebeda79d70d55585f63f318f2cee9"
+        },
+        "wikistead-sans-jp-73-400-normal.woff2": {
+          "outputSha256": "a7555bb8d281f68082127adca82dfb867420151f803ec803ad5a7ec8bb2964d1",
+          "source": "ibm-plex-sans-jp-73-400-normal.woff2",
+          "sourceSha256": "e001258e9772709b249add2576db1d4ded4ce0c4067358dce06e0c69d8f590f8"
+        },
+        "wikistead-sans-jp-73-500-normal.woff2": {
+          "outputSha256": "00a8697be628f8b7df85ac708328f93aec657f158f4c61ab2e773c30f0016d7a",
+          "source": "ibm-plex-sans-jp-73-500-normal.woff2",
+          "sourceSha256": "0c9090393f7af76cea9d4068acedc535b00a9d9f791773e1dfbf5dfe6a859bee"
+        },
+        "wikistead-sans-jp-73-600-normal.woff2": {
+          "outputSha256": "f29f4eba4b5a2657ee92734e20f046de788615804f3c3dfd447bee5e6eb7c904",
+          "source": "ibm-plex-sans-jp-73-600-normal.woff2",
+          "sourceSha256": "732fa4a84bb7af92729036094bbd1d6a43acd61cd35e32783521a3520c940985"
+        },
+        "wikistead-sans-jp-73-700-normal.woff2": {
+          "outputSha256": "b6020ebf2f36cbe5493703f9d8f3fd4160763fe7b7c8abbb21a1e6fada9b94fa",
+          "source": "ibm-plex-sans-jp-73-700-normal.woff2",
+          "sourceSha256": "1383cfddb33907da935e2036f2a71f42cf943f2cb4818df152ddde9efebb67d5"
+        },
+        "wikistead-sans-jp-74-400-normal.woff2": {
+          "outputSha256": "3c109097353050d59a95569f500aff4c09ff36cf732384eec413e69f3235e535",
+          "source": "ibm-plex-sans-jp-74-400-normal.woff2",
+          "sourceSha256": "9fd0a6b9bf8ccd2cf774f07fa278a131bf1940a117779c3a95bff393ca516217"
+        },
+        "wikistead-sans-jp-74-500-normal.woff2": {
+          "outputSha256": "d6dca2ae1eab17e35f8a5d6bedeea553736228b5509a934ab5787b2c31796071",
+          "source": "ibm-plex-sans-jp-74-500-normal.woff2",
+          "sourceSha256": "d0de54a8309d9cba99f57aca4008fb08be6e3dccf74b7e679cfc4f7820106bcd"
+        },
+        "wikistead-sans-jp-74-600-normal.woff2": {
+          "outputSha256": "b92064a9f2ce7dea97300224d6b7cd92de7693cfbaf68f815c8a667547da31dc",
+          "source": "ibm-plex-sans-jp-74-600-normal.woff2",
+          "sourceSha256": "288986e60e260c034334f3d5e296c028b90df39a7f479b85090dcac9b5555494"
+        },
+        "wikistead-sans-jp-74-700-normal.woff2": {
+          "outputSha256": "509a17a3c4467fecb48d90d0692427a36e1bb9e7b610f99473c77b094e99e1c4",
+          "source": "ibm-plex-sans-jp-74-700-normal.woff2",
+          "sourceSha256": "4ed2d7dcc1da6762726f1c8e687c61c10647fe4819a7959c56a750afd00ccf5f"
+        },
+        "wikistead-sans-jp-75-400-normal.woff2": {
+          "outputSha256": "3a36f17648b0026da24638f1fba5544192aeb4ea0309bc78cadf92f0a2c6a9e3",
+          "source": "ibm-plex-sans-jp-75-400-normal.woff2",
+          "sourceSha256": "1946113dc6035098a45f88069799496ba5be909b8ef495ccf55cf3de122b02cc"
+        },
+        "wikistead-sans-jp-75-500-normal.woff2": {
+          "outputSha256": "2c4cf767e89d6468aacac3633b395c91aab3b2a1124ddbe36fb9b91651e87d96",
+          "source": "ibm-plex-sans-jp-75-500-normal.woff2",
+          "sourceSha256": "1e7fee22b64463e3cb8744e1bae9a45a89551eb0f4d50adf8a6584019e83467c"
+        },
+        "wikistead-sans-jp-75-600-normal.woff2": {
+          "outputSha256": "60a88b7fdb6685a94be12943c5e80148f75383e264486f47d2bda5c9caa3bb49",
+          "source": "ibm-plex-sans-jp-75-600-normal.woff2",
+          "sourceSha256": "56186b124f7302ec93d927d091d824a58e041ebf24c17df865094043f454c2b0"
+        },
+        "wikistead-sans-jp-75-700-normal.woff2": {
+          "outputSha256": "2fc41a481bab6376990e84f9b32b83ffd99e2efa8963c75c2fa2bffc8dced2ea",
+          "source": "ibm-plex-sans-jp-75-700-normal.woff2",
+          "sourceSha256": "08cc0fb66b2d8b960a3f91295b7b800a9619a753738cd0a3e40131478a29ee70"
+        },
+        "wikistead-sans-jp-76-400-normal.woff2": {
+          "outputSha256": "0bf2ec95965e23a5ab6f4c667612cd7f9dd620c44846c44d53f4f350c27e98d7",
+          "source": "ibm-plex-sans-jp-76-400-normal.woff2",
+          "sourceSha256": "6008ca423ab293f68ac13babc9fdc0bf085eab145ab451ad3a4cd24ccf013a21"
+        },
+        "wikistead-sans-jp-76-500-normal.woff2": {
+          "outputSha256": "83d829c20d2f506b8a5da1da35dc5a8d9c9d8ae4b032195961a3b35979eeec25",
+          "source": "ibm-plex-sans-jp-76-500-normal.woff2",
+          "sourceSha256": "409156f18f2eb57c65a9b153aa904d5a114180b869bdce7b17571a7aed0660fa"
+        },
+        "wikistead-sans-jp-76-600-normal.woff2": {
+          "outputSha256": "9da53820b8761448f6825405a27932103918b5ed319756fbe49c9a61c1c60f98",
+          "source": "ibm-plex-sans-jp-76-600-normal.woff2",
+          "sourceSha256": "633b0ae7e97dc6dc9c9cf54a9197d7aa881fc2367eaecdbd9d95a8ce6efdea33"
+        },
+        "wikistead-sans-jp-76-700-normal.woff2": {
+          "outputSha256": "9b54971ff6befdad4a178faa74c06ef65afcc3828b157bc45515a852b65474cc",
+          "source": "ibm-plex-sans-jp-76-700-normal.woff2",
+          "sourceSha256": "c7cb34f0c7eea5de3b5bb1c7faf9874e522321d4e0d670141db3108ace29dad1"
+        },
+        "wikistead-sans-jp-77-400-normal.woff2": {
+          "outputSha256": "e80e6bae5447da32a78e6b2a2230f03a8346237d71226d12fc46a241fc7a2db6",
+          "source": "ibm-plex-sans-jp-77-400-normal.woff2",
+          "sourceSha256": "cc0e2fbacc2bfa601195807b7993ade6fbb473cf07c200667110944a1045c245"
+        },
+        "wikistead-sans-jp-77-500-normal.woff2": {
+          "outputSha256": "f092708b8d9ea01d87fccf43e8bf51de656a97018eead29a825fa09e5136439a",
+          "source": "ibm-plex-sans-jp-77-500-normal.woff2",
+          "sourceSha256": "5352c8979f50120217151cddf72f07f04e4e5e8baf23c20f4b89dbf01178a7f4"
+        },
+        "wikistead-sans-jp-77-600-normal.woff2": {
+          "outputSha256": "6b18348eb24a20b8e88970746e88fcf033153d754fd2334b8e760ce272310bf4",
+          "source": "ibm-plex-sans-jp-77-600-normal.woff2",
+          "sourceSha256": "a20a2076e1d952aa1dddbf17852adf2fb8440767ce39edc25b63fec4ebe8e44c"
+        },
+        "wikistead-sans-jp-77-700-normal.woff2": {
+          "outputSha256": "bf5484cc9e4d790edd6526a232753edfc2b92ce240e7ded07b1229afb701a656",
+          "source": "ibm-plex-sans-jp-77-700-normal.woff2",
+          "sourceSha256": "e1f28b79f03d2d4f3d042e366bea50e3fc818ab4ed4a98b9508b2c17151bcfe6"
+        },
+        "wikistead-sans-jp-78-400-normal.woff2": {
+          "outputSha256": "8cfed1a43d4c0add97ca5a890d3ad163b00b0f96a422c62088160eb04211f227",
+          "source": "ibm-plex-sans-jp-78-400-normal.woff2",
+          "sourceSha256": "3b3370a5605f294778908d005ab8316c63611c7c12f4a8be90300a0fdda90903"
+        },
+        "wikistead-sans-jp-78-500-normal.woff2": {
+          "outputSha256": "f108e67a92d1d895d9f306f70b7698f491de3684194525bac6c37ac07216a2e2",
+          "source": "ibm-plex-sans-jp-78-500-normal.woff2",
+          "sourceSha256": "78a3dd9669f09ef5343c25f6b6356eeec1d195238186e14ab258d87f46b21521"
+        },
+        "wikistead-sans-jp-78-600-normal.woff2": {
+          "outputSha256": "481813b5564358332adf6ac3690b702246ca55ead6bfd77bacb7016e8c0eb57a",
+          "source": "ibm-plex-sans-jp-78-600-normal.woff2",
+          "sourceSha256": "2e542551c16dc1cfdf7aaa152b956fe9a1e0299636768d3cc2505c30863c5b7b"
+        },
+        "wikistead-sans-jp-78-700-normal.woff2": {
+          "outputSha256": "43b81873a68dfed55aa92251d4414ccaa3558044b097fb7af18d1d5dbe1435b1",
+          "source": "ibm-plex-sans-jp-78-700-normal.woff2",
+          "sourceSha256": "1fcb94970b5206fd5695888919a83fc47eeec8ed59862ae8656e51528d01e170"
+        },
+        "wikistead-sans-jp-79-400-normal.woff2": {
+          "outputSha256": "680ed07787916a92435d477d588505e3c5746ede33b2d06eb1de2bf568ff8a23",
+          "source": "ibm-plex-sans-jp-79-400-normal.woff2",
+          "sourceSha256": "eb17afb4e5e0435a796ba13f8fee895a46945a8061071a158cefd41af2a97eba"
+        },
+        "wikistead-sans-jp-79-500-normal.woff2": {
+          "outputSha256": "4e56fbca328d5c082c1d1396d69f0dd68647c0e43ace9bd58965fa75127d1f5e",
+          "source": "ibm-plex-sans-jp-79-500-normal.woff2",
+          "sourceSha256": "960ac91bb2585b7798ea219cafda918f914f87c96f59d480533c64a777a0b37f"
+        },
+        "wikistead-sans-jp-79-600-normal.woff2": {
+          "outputSha256": "775b1816f5522bfa3ec6b99d56b9da518dcd12b7c9144890823f7eaeb05399dc",
+          "source": "ibm-plex-sans-jp-79-600-normal.woff2",
+          "sourceSha256": "5ba9a67f9fb196a40bc154f39725e22723053e28b4bbfe481c14f0004a0400a7"
+        },
+        "wikistead-sans-jp-79-700-normal.woff2": {
+          "outputSha256": "6949ba4b3c4ceec6a968ec6cfbb9f293b87037305e0b208580844abab3ef1539",
+          "source": "ibm-plex-sans-jp-79-700-normal.woff2",
+          "sourceSha256": "08442fe3b7e47f84637788fc58e4df06020d4524aa85de97fda17a389b1dcdfd"
+        },
+        "wikistead-sans-jp-8-400-normal.woff2": {
+          "outputSha256": "9a74bddb2222d1c71f9fe12c88bedf19712b63ae8a2f7dd9d2e5f41a4b358727",
+          "source": "ibm-plex-sans-jp-8-400-normal.woff2",
+          "sourceSha256": "c96b2552ec4e7691fe3b763a9f9e44b7daa96fec2ed95889371d57d0eb5644b3"
+        },
+        "wikistead-sans-jp-8-500-normal.woff2": {
+          "outputSha256": "7841f166d12920dc27637139a303fa8d1cc64d9e1696c5825e2423cea0a6620b",
+          "source": "ibm-plex-sans-jp-8-500-normal.woff2",
+          "sourceSha256": "641e028c9a7138ef81d3f92ed4a96d24e382439c66eee6d116fb042689befdfd"
+        },
+        "wikistead-sans-jp-8-600-normal.woff2": {
+          "outputSha256": "7f306444ea9c3e3cb0e2b5743394ec2eb10f7d6601a32d5554c56d4c47bf67c5",
+          "source": "ibm-plex-sans-jp-8-600-normal.woff2",
+          "sourceSha256": "d0ee9ce70b10d0dd454aa37715f70e2daed7f35a4e8391ac102ef41e98c5da0b"
+        },
+        "wikistead-sans-jp-8-700-normal.woff2": {
+          "outputSha256": "8a655a35794e8d4782f3ac28ae15abb17bcbd4c7e0dfce060365552f30195248",
+          "source": "ibm-plex-sans-jp-8-700-normal.woff2",
+          "sourceSha256": "a9d7232ce7aa1aa4e95f4daebba46828e6f6cdee582c634f96c83cf3345f65db"
+        },
+        "wikistead-sans-jp-80-400-normal.woff2": {
+          "outputSha256": "66223499c397efb5a249d631ab5aed7fae00887e21c8b4690f9292f5d2aa4ade",
+          "source": "ibm-plex-sans-jp-80-400-normal.woff2",
+          "sourceSha256": "97b96d11435aa82fc8a06ecf427895ddb625d2aff1b0e6c88325a8f188b5c5ca"
+        },
+        "wikistead-sans-jp-80-500-normal.woff2": {
+          "outputSha256": "c7838eb002a4ea61c3fb54c38a0f48b5e8cfbcd57a358f0159da08f4dd726ebc",
+          "source": "ibm-plex-sans-jp-80-500-normal.woff2",
+          "sourceSha256": "843dfa912f9679790eff40723d95fbbf4fff8fd31575f750ec9dcbd959ef605a"
+        },
+        "wikistead-sans-jp-80-600-normal.woff2": {
+          "outputSha256": "dad01fe9589370b51e285bd8fa8eaf824f377653a8fc9435c1af2cd95c93b0b3",
+          "source": "ibm-plex-sans-jp-80-600-normal.woff2",
+          "sourceSha256": "68daf3db37442cfc78aeed26e9ae9646036c6b0dc28026e4de9522114da725ee"
+        },
+        "wikistead-sans-jp-80-700-normal.woff2": {
+          "outputSha256": "9f32f40772c89e9095aa3928dea3dcba56913b608c7373260ad619b44af8de19",
+          "source": "ibm-plex-sans-jp-80-700-normal.woff2",
+          "sourceSha256": "d46aa709dd0d7dfd91ebd284b037ba2be3143613b26f55dbb0ad29100df6a6e5"
+        },
+        "wikistead-sans-jp-81-400-normal.woff2": {
+          "outputSha256": "09896b1501ac053d02da1a56f40e70a02f538c7da15b2856555ca25eb16d2805",
+          "source": "ibm-plex-sans-jp-81-400-normal.woff2",
+          "sourceSha256": "39895dca2c3fbc56f13c6172cebf59943e812895f427f1e8dbd1b0cb7ff2f597"
+        },
+        "wikistead-sans-jp-81-500-normal.woff2": {
+          "outputSha256": "f0a54ca1dea30001ddbc6cb46fcdf0ef18d09b400def3a2626b2ee5f230d9737",
+          "source": "ibm-plex-sans-jp-81-500-normal.woff2",
+          "sourceSha256": "b2df56d9f2010fc392780b2811ca622d00f7d1ea51e3c4584496e6518b579df3"
+        },
+        "wikistead-sans-jp-81-600-normal.woff2": {
+          "outputSha256": "ecb604caa1827d73071414c94045bbc5c651f797d09682470427c5f088497de6",
+          "source": "ibm-plex-sans-jp-81-600-normal.woff2",
+          "sourceSha256": "bd0255b2c5b7d9aea08c86040dfe1ab7b55c97df583b51a2db2a332bf112c0a1"
+        },
+        "wikistead-sans-jp-81-700-normal.woff2": {
+          "outputSha256": "5c184fd3d4335f717fba4151a2ff88ba262ff78ec36ddd10cf7083623e2b91c6",
+          "source": "ibm-plex-sans-jp-81-700-normal.woff2",
+          "sourceSha256": "08242eca6fa077de4f992249abba41932840e38f452558aebe5e10285dca3ecd"
+        },
+        "wikistead-sans-jp-82-400-normal.woff2": {
+          "outputSha256": "7d959ba4b3041859469f6d055a643301e9a58047a99041328291a745beafb227",
+          "source": "ibm-plex-sans-jp-82-400-normal.woff2",
+          "sourceSha256": "fa49bcc08740d49d1eb07f00c33df4d35810037677e044181c34474facb50b7b"
+        },
+        "wikistead-sans-jp-82-500-normal.woff2": {
+          "outputSha256": "c65abef178af12e0ef51a6d38a85939b050e0ab83f9ab8f22f0284d42073413e",
+          "source": "ibm-plex-sans-jp-82-500-normal.woff2",
+          "sourceSha256": "b879e6c68c25f33bdc8f8e6ec68155ec109089293cc5f04931c33035e86aa3e0"
+        },
+        "wikistead-sans-jp-82-600-normal.woff2": {
+          "outputSha256": "5dc98958a98108465336cbfbc66db4c248817dbbfb8cba9ff85baf1318b77853",
+          "source": "ibm-plex-sans-jp-82-600-normal.woff2",
+          "sourceSha256": "6623c7ceeb35fd09f3ff88168a83731226ec66e6576275e4bbae10304c97d6cd"
+        },
+        "wikistead-sans-jp-82-700-normal.woff2": {
+          "outputSha256": "4aa6e7398e239e73190c45c2314bd38d51559aacb7979ac70dff5bd8d01c9b67",
+          "source": "ibm-plex-sans-jp-82-700-normal.woff2",
+          "sourceSha256": "be0a9d5edbf59ac7a5bee7897c839e412ef0c6e2b1dc791d4b98bfbf06e9154d"
+        },
+        "wikistead-sans-jp-83-400-normal.woff2": {
+          "outputSha256": "4687140d5b2286ba7848e7d40a3de0f468f0a3fe76bfc0c40e964ce666648f68",
+          "source": "ibm-plex-sans-jp-83-400-normal.woff2",
+          "sourceSha256": "dba4e8d1d3b983e9f750856cf54a535938ee5b15582395bafe8b637b2d51a474"
+        },
+        "wikistead-sans-jp-83-500-normal.woff2": {
+          "outputSha256": "f921939bc5bc31aad270c74f6d4d0403556b40c2734c72ea8f290462014fe8fc",
+          "source": "ibm-plex-sans-jp-83-500-normal.woff2",
+          "sourceSha256": "d1dc2c4006cf02675ffc2f9cf8662298529dff4f77cd83d4ecabf4c7815e19fe"
+        },
+        "wikistead-sans-jp-83-600-normal.woff2": {
+          "outputSha256": "b54855bfb1402d39d5c09514e37c204da0e1add8713a2bf0965d14f5debe0f26",
+          "source": "ibm-plex-sans-jp-83-600-normal.woff2",
+          "sourceSha256": "cfdf77f1bfba22efd2f45a4915cb6ef563122a06c059f8e3e15dbf81d7c6512d"
+        },
+        "wikistead-sans-jp-83-700-normal.woff2": {
+          "outputSha256": "f9abda5b2160a37322122da216ea2eb2108ba4cc47bb920f22953dba31ab292b",
+          "source": "ibm-plex-sans-jp-83-700-normal.woff2",
+          "sourceSha256": "f3ff0787ed567cca1f0cb0bf81324d4293f03a446a7288905b05774ccec4276b"
+        },
+        "wikistead-sans-jp-84-400-normal.woff2": {
+          "outputSha256": "c01f586a9f85e53bafdce0708d54bdbbefd0c5f8ecf3c66bfc984d017edbbeb2",
+          "source": "ibm-plex-sans-jp-84-400-normal.woff2",
+          "sourceSha256": "8f66a8f43e36857292adcf8459e695d2c30deec80248e8de75dc679cc5d33c48"
+        },
+        "wikistead-sans-jp-84-500-normal.woff2": {
+          "outputSha256": "fe105d591bf354c22fdd32dc23430b33a69f63d48d1c902f5a975276d86b7622",
+          "source": "ibm-plex-sans-jp-84-500-normal.woff2",
+          "sourceSha256": "53dd8043ff758b2e48994f446f65410e405c9dc258ad0a7e94f72bc356607430"
+        },
+        "wikistead-sans-jp-84-600-normal.woff2": {
+          "outputSha256": "f8ebba6d94239ca4159f1d0df183f5483f323416fec603e68cf05bf60e117d4a",
+          "source": "ibm-plex-sans-jp-84-600-normal.woff2",
+          "sourceSha256": "cf5406e5e29bc33c698fe84d8870b2ceb9e6a889b1792ca16e57ded168867841"
+        },
+        "wikistead-sans-jp-84-700-normal.woff2": {
+          "outputSha256": "c2f975816ef2980c7025557c00505a54874be1df52d45d0260ea2d568ce6f449",
+          "source": "ibm-plex-sans-jp-84-700-normal.woff2",
+          "sourceSha256": "83771154a42025b5faab28dd32a8ea0370f70ced6d850e1e79c1cd5a4de1bde9"
+        },
+        "wikistead-sans-jp-85-400-normal.woff2": {
+          "outputSha256": "07d924fc2eb2615455d129ea7d3c705c48e172916a81d0e26e525221e275f9a6",
+          "source": "ibm-plex-sans-jp-85-400-normal.woff2",
+          "sourceSha256": "4c73561d3da73d992f8cfac74109f6a74bbe5eadb9f8f61e2cfd0eb39263bc5c"
+        },
+        "wikistead-sans-jp-85-500-normal.woff2": {
+          "outputSha256": "b618baa8b81d44c8822cfdaa3426a479c2b88745597e217f68edc819defa9b66",
+          "source": "ibm-plex-sans-jp-85-500-normal.woff2",
+          "sourceSha256": "3386d326a873d91920534343c214fead4d05bcfff0e13c7059fa3d8dcf4e03e8"
+        },
+        "wikistead-sans-jp-85-600-normal.woff2": {
+          "outputSha256": "0c5d6c72113e922082afe45867d3c0c34076ffd5470c72b1dfb200fc8181a277",
+          "source": "ibm-plex-sans-jp-85-600-normal.woff2",
+          "sourceSha256": "9218310c94a96a5bebba918acc44035ec81b4d2fe57d028cd2fcab029754b3b8"
+        },
+        "wikistead-sans-jp-85-700-normal.woff2": {
+          "outputSha256": "35342730106536c3c971023627b894b75bce76f630b3844b939585c3a11f822a",
+          "source": "ibm-plex-sans-jp-85-700-normal.woff2",
+          "sourceSha256": "defa09fefb929665e63b9b4ce827ef1e882f121b377c97b730855cb9960db8de"
+        },
+        "wikistead-sans-jp-86-400-normal.woff2": {
+          "outputSha256": "54aa3dd19f6faffa1def0985b6397933bf27de0125982e37e4d20a571a0d8e3e",
+          "source": "ibm-plex-sans-jp-86-400-normal.woff2",
+          "sourceSha256": "8cfbb84e43f9a617c4f193ae77c7500f519ef5fe97c5efb7156f73b9244ac9ca"
+        },
+        "wikistead-sans-jp-86-500-normal.woff2": {
+          "outputSha256": "aeb4b4e69a60fa455cfb85ccf2d53b7c06f83f9d48c3bcdf3d3318a53ebe20c9",
+          "source": "ibm-plex-sans-jp-86-500-normal.woff2",
+          "sourceSha256": "150a0bedf7e37dc6a11d61fe7fbe25c848f98a1a4920c274e49a024d6d4e639b"
+        },
+        "wikistead-sans-jp-86-600-normal.woff2": {
+          "outputSha256": "a8f8c63aa490a05654880a4b9d950478791a8efde7ca73081d8d8e09242e249a",
+          "source": "ibm-plex-sans-jp-86-600-normal.woff2",
+          "sourceSha256": "d5200943c32de57caeeeb21f60cbd07ed66ce45e1b26f8a7361a2f756e754f36"
+        },
+        "wikistead-sans-jp-86-700-normal.woff2": {
+          "outputSha256": "2d92967a615857f1ea1bc60f8b7b0e5a2095ce83b18a21a507d4e647b0a68d32",
+          "source": "ibm-plex-sans-jp-86-700-normal.woff2",
+          "sourceSha256": "1d19fdefa266e3817e01db08acc6cab3a8795c4655cf66ec8e531624031b84b2"
+        },
+        "wikistead-sans-jp-87-400-normal.woff2": {
+          "outputSha256": "39aa0084643ff4a601c75cd2767c6d2545beec384e1de8e650e7c4d1e45ce5d9",
+          "source": "ibm-plex-sans-jp-87-400-normal.woff2",
+          "sourceSha256": "91a1662866a28e2fe92b05fd3e324d300a929f19daf4e0f36e844caad1226382"
+        },
+        "wikistead-sans-jp-87-500-normal.woff2": {
+          "outputSha256": "8eb7f8bfb4e149f8d505aaf1b5d9a59010110c5f9823bedae76e0130c9898a2e",
+          "source": "ibm-plex-sans-jp-87-500-normal.woff2",
+          "sourceSha256": "88b97d076589d18017b7b153add3294d413dcd54c372aed0f929267368bdc726"
+        },
+        "wikistead-sans-jp-87-600-normal.woff2": {
+          "outputSha256": "26e52de4a9545e9001c357d9b4e7473a915a8f46736dea4c73e02ccf5466085a",
+          "source": "ibm-plex-sans-jp-87-600-normal.woff2",
+          "sourceSha256": "c3e064c33c37b7cb037027f729f979c5c1b71c8e908a0aee7176f90dc8361fd2"
+        },
+        "wikistead-sans-jp-87-700-normal.woff2": {
+          "outputSha256": "382b041291576e9dbaaeb1d20809990a49fbb9d23d39c384132cf6554fa2ced8",
+          "source": "ibm-plex-sans-jp-87-700-normal.woff2",
+          "sourceSha256": "67cc053e1446d536baa8ba5732699d207a1bd25be6f2cd979ebebb6c631e4a9f"
+        },
+        "wikistead-sans-jp-88-400-normal.woff2": {
+          "outputSha256": "7ff62109dfe5f7c0d2c018f10e9aeb6dfc40ecc35b9f0849142f7530d2d5b352",
+          "source": "ibm-plex-sans-jp-88-400-normal.woff2",
+          "sourceSha256": "27fc148ddcb6cc9ed6d1f101880e07aadd0849c1965675a2f0f3072244562418"
+        },
+        "wikistead-sans-jp-88-500-normal.woff2": {
+          "outputSha256": "cac1e50a745e7969ee62b5ddee26710422b7ac8f4e37e84cd26cf169aa2a0004",
+          "source": "ibm-plex-sans-jp-88-500-normal.woff2",
+          "sourceSha256": "62873830e9b32b707ab73ce1e7589e82dd2074b0b2ecc28dce3e33cd56d61372"
+        },
+        "wikistead-sans-jp-88-600-normal.woff2": {
+          "outputSha256": "cc320fdd04879f57fdaa83767f5c2cecd8c4e28512f9e69c877d6fc6b8953737",
+          "source": "ibm-plex-sans-jp-88-600-normal.woff2",
+          "sourceSha256": "d81af0484159814c656e12f6bbd4852012fb9e25b6b5f2dca59cfe166a674449"
+        },
+        "wikistead-sans-jp-88-700-normal.woff2": {
+          "outputSha256": "81adca6bb43990bbd49513104b84419e6d81c0e3abeecb5f99ea21a48d896715",
+          "source": "ibm-plex-sans-jp-88-700-normal.woff2",
+          "sourceSha256": "857dba64a0d0794a8ccccb37f95a2e280c653581462cea25d4150bdb5e095f45"
+        },
+        "wikistead-sans-jp-89-400-normal.woff2": {
+          "outputSha256": "b9c67f46d6c2ae89e43c2c82ee1942605d5608813a975a0de59e6ef43af77958",
+          "source": "ibm-plex-sans-jp-89-400-normal.woff2",
+          "sourceSha256": "119e9e0e5d59d0f16c99117cc2bedfff7d01fc833e242b2de408e3937203c284"
+        },
+        "wikistead-sans-jp-89-500-normal.woff2": {
+          "outputSha256": "4b4a095a1096b3ec634fb442bd191430f8ef9b1c6693129c2e42d0862f3ed702",
+          "source": "ibm-plex-sans-jp-89-500-normal.woff2",
+          "sourceSha256": "15fa7fd93010d20e0781a569885e06bf0867b11f8633f1af05bc9be1ae7242d0"
+        },
+        "wikistead-sans-jp-89-600-normal.woff2": {
+          "outputSha256": "2ee294cdeea59f7039e3c8a9d5a3cbd245cc4008d43f40ec6e9e2dc3b844493c",
+          "source": "ibm-plex-sans-jp-89-600-normal.woff2",
+          "sourceSha256": "42a547eb76e762af005b15dabb2fe2c79084f29d80efaa03f1e9b530c37adccf"
+        },
+        "wikistead-sans-jp-89-700-normal.woff2": {
+          "outputSha256": "cf4f5ba1bacde627f388258b7bfcae390b4e5b79093087776c6df66f6d18dcd3",
+          "source": "ibm-plex-sans-jp-89-700-normal.woff2",
+          "sourceSha256": "c9bea70c10af80f14e6ff0c2f11c67257e9d7ade1634b1a4edacb50e291656b1"
+        },
+        "wikistead-sans-jp-9-400-normal.woff2": {
+          "outputSha256": "ce5212fe3e5ce5666d1a7292b6d9d8237ec5dcc7f083ff70fa19b26c1b48d1fd",
+          "source": "ibm-plex-sans-jp-9-400-normal.woff2",
+          "sourceSha256": "413e0e246b9b483caeac28d0e58d10e8873878839faf0f3c71a54ae6b64b5ed7"
+        },
+        "wikistead-sans-jp-9-500-normal.woff2": {
+          "outputSha256": "8e2911835d48682c409e470adaebb04125f9b8f2653bb81535f7904831042ffb",
+          "source": "ibm-plex-sans-jp-9-500-normal.woff2",
+          "sourceSha256": "fc11bbee62a85634208b71f057eb0fce841fc9c92266decf08ebd3c91463c1c6"
+        },
+        "wikistead-sans-jp-9-600-normal.woff2": {
+          "outputSha256": "3b8e7773fad2776a7a18d15580827f559e1489347611d3fb0b611682ccf75a4b",
+          "source": "ibm-plex-sans-jp-9-600-normal.woff2",
+          "sourceSha256": "2d42c23849650b6c9d7d606b58871fa0566b17b337dbd0f286d12c3bbac3256f"
+        },
+        "wikistead-sans-jp-9-700-normal.woff2": {
+          "outputSha256": "5a00e312e8a123bdb2c3f7e973702f8c6c51cfad4a9ae122f46ded40718b7171",
+          "source": "ibm-plex-sans-jp-9-700-normal.woff2",
+          "sourceSha256": "05d661d116e4e676cf60788f9dd76e30979e10af3f8fb39aa02d0a2e4ab16a25"
+        },
+        "wikistead-sans-jp-90-400-normal.woff2": {
+          "outputSha256": "73d9477c77c8855424b59a6a31fd9a276fba7a551e9eb24e837bf5b0d5367274",
+          "source": "ibm-plex-sans-jp-90-400-normal.woff2",
+          "sourceSha256": "0098eba113f0472317dc23b4948b1227925bcfc23ef4f125ea67f94a12cffd08"
+        },
+        "wikistead-sans-jp-90-500-normal.woff2": {
+          "outputSha256": "4cdbf1a9fb938e6d2012c176b387c99afeac651c7390963b8f0918c427a1232b",
+          "source": "ibm-plex-sans-jp-90-500-normal.woff2",
+          "sourceSha256": "9138aad308063e70bb94cb8394017d0e48e2563009bc48277dc0fff6519f0531"
+        },
+        "wikistead-sans-jp-90-600-normal.woff2": {
+          "outputSha256": "4c6a399c513da5edbf732e68ad9a68888db70aaf9d77b0128b9696c019db767c",
+          "source": "ibm-plex-sans-jp-90-600-normal.woff2",
+          "sourceSha256": "154ee906302546028f222f4107c2915d01a4915f0326dbc25f4a65728c599b57"
+        },
+        "wikistead-sans-jp-90-700-normal.woff2": {
+          "outputSha256": "718af7c470cf1a5900fd94d7ba436bf0991bbe53c7e0a9265ba70d1b63ce8f3b",
+          "source": "ibm-plex-sans-jp-90-700-normal.woff2",
+          "sourceSha256": "3b7b11a4b7c09b1d5ee4cfc74f862afa560740e0e3b3fb66c447888651a9cd0e"
+        },
+        "wikistead-sans-jp-91-400-normal.woff2": {
+          "outputSha256": "a2b1a0cd3205d528eb46a2d955498e7cb9e1d1ab5128eddc3f99ed684dee22df",
+          "source": "ibm-plex-sans-jp-91-400-normal.woff2",
+          "sourceSha256": "ccf6fcc4b52156eec550ccb6934ff3acaeec3871b45bde1671b0f4d0aa41b544"
+        },
+        "wikistead-sans-jp-91-500-normal.woff2": {
+          "outputSha256": "3e0113f7faffe6b11c61eb28a61362040e4c0eab103f80db179c7d3254a68ef3",
+          "source": "ibm-plex-sans-jp-91-500-normal.woff2",
+          "sourceSha256": "bb9caf1a4b065b4b51d65b139338b93f86eb4ad756c5edd784cc78fa754fa0a2"
+        },
+        "wikistead-sans-jp-91-600-normal.woff2": {
+          "outputSha256": "ebffdc7f2ee2ad3450517aff8b95ee8ace978cc40b33037ee9d42d0394478f5e",
+          "source": "ibm-plex-sans-jp-91-600-normal.woff2",
+          "sourceSha256": "5506aa3370189a6370d5f4a804dd8ab3d08a95e9e7845cc231ccccec46a80bc8"
+        },
+        "wikistead-sans-jp-91-700-normal.woff2": {
+          "outputSha256": "a26e463204ca092bdb459c9221803300a5865d9ebc2f236aaa10b5ebf6d5940c",
+          "source": "ibm-plex-sans-jp-91-700-normal.woff2",
+          "sourceSha256": "88b4c9ad8ae9b926c9f2684018e68574bd51474fff411aa5f90690235c48a396"
+        },
+        "wikistead-sans-jp-92-400-normal.woff2": {
+          "outputSha256": "11a0f138d687075f78bcab8ea858d43e62adbd08d2cedf5a10dcc2b8e2d7a337",
+          "source": "ibm-plex-sans-jp-92-400-normal.woff2",
+          "sourceSha256": "13b86190afc36ba04cae06a5727d5d570e807a3513588d5201d89f0cea9cd9fa"
+        },
+        "wikistead-sans-jp-92-500-normal.woff2": {
+          "outputSha256": "e297fe3e3f8ba2e81d9e9872bf299180c52a47c359be9a549116072b82d838bd",
+          "source": "ibm-plex-sans-jp-92-500-normal.woff2",
+          "sourceSha256": "d462692051cc25ab6104f303193171a0b3087f0ddc51941f5b89042d9eb578e8"
+        },
+        "wikistead-sans-jp-92-600-normal.woff2": {
+          "outputSha256": "bb691a500fb05f9b7d6ba0ef045ec70755d26e2448d89abf4aaf08b2fc674976",
+          "source": "ibm-plex-sans-jp-92-600-normal.woff2",
+          "sourceSha256": "5d1a58890e96f3bb10a3f03358396936f0567eb59d19713c6cb9a1a2d707e61d"
+        },
+        "wikistead-sans-jp-92-700-normal.woff2": {
+          "outputSha256": "849772ce2eaed5a6ebcf5fee1ec43d6498a90540323ee4dea755ba00d389ff86",
+          "source": "ibm-plex-sans-jp-92-700-normal.woff2",
+          "sourceSha256": "7a01cf2bd08e7b51361b058bd4fefe76b3acf54820ee79fad20d9ed65c5df8d6"
+        },
+        "wikistead-sans-jp-93-400-normal.woff2": {
+          "outputSha256": "7a72ce5c1ac3421041e6b004cfa02174cae54748d41c77bef4f352dd9536290a",
+          "source": "ibm-plex-sans-jp-93-400-normal.woff2",
+          "sourceSha256": "e681d7a4db3c374772389945b1f80079ed97dbd857ecea865dc6c8080bcdf3cd"
+        },
+        "wikistead-sans-jp-93-500-normal.woff2": {
+          "outputSha256": "3748ec5b07f6a8163df91d27f023093f0a4d68fd7ce4b816665a3713d984c5be",
+          "source": "ibm-plex-sans-jp-93-500-normal.woff2",
+          "sourceSha256": "1bfc890e0c91492553e4e9b3741130316ccb50e8506b92845f4d6772c4563d05"
+        },
+        "wikistead-sans-jp-93-600-normal.woff2": {
+          "outputSha256": "6f6ced1aff09d96e77503b682fb0f6c460e7a430dbf0102e76a52d8a18c4a176",
+          "source": "ibm-plex-sans-jp-93-600-normal.woff2",
+          "sourceSha256": "b70f5c8e05df02dee73017d14f0ada0a8e190cb836fab6a1ddab2187a5cbe547"
+        },
+        "wikistead-sans-jp-93-700-normal.woff2": {
+          "outputSha256": "506a37b93e5d89099e2adcc9555b297f46a3c7d8d23686eecc6416f523b5262c",
+          "source": "ibm-plex-sans-jp-93-700-normal.woff2",
+          "sourceSha256": "3060656c271d70b9f1d33dc462b511a3c3a3bffa77843fd1592db738461d6bb2"
+        },
+        "wikistead-sans-jp-94-400-normal.woff2": {
+          "outputSha256": "1bf7a00f7c7e3c4bc5a08c5e5ae2453eae7864c1966b0536937e0969c2e41fcb",
+          "source": "ibm-plex-sans-jp-94-400-normal.woff2",
+          "sourceSha256": "b2fc916aed4ccc08de146a827b98586368a24426e59d38b0b007c5ececa29aae"
+        },
+        "wikistead-sans-jp-94-500-normal.woff2": {
+          "outputSha256": "b9807b4db41b6515f1089d1b809ffa5458cdb2d5cf686bb2a739fc856abf2e6b",
+          "source": "ibm-plex-sans-jp-94-500-normal.woff2",
+          "sourceSha256": "dcd5e2aecccc46c74ec918c7a420e4378caace3f6168407c0d843228e8be22d1"
+        },
+        "wikistead-sans-jp-94-600-normal.woff2": {
+          "outputSha256": "b9a823ba50483fdc4cd52dbdb10a22ce0f8820fdf7e82d2677dc694d9d1556b3",
+          "source": "ibm-plex-sans-jp-94-600-normal.woff2",
+          "sourceSha256": "f78ecb7a48203aed649163b436b1685efd18345b35b33f624881b4a5ff441562"
+        },
+        "wikistead-sans-jp-94-700-normal.woff2": {
+          "outputSha256": "ff06b932a24206e82569c71f2051fa119f48198807bc1dd82eabdf3482cc7c13",
+          "source": "ibm-plex-sans-jp-94-700-normal.woff2",
+          "sourceSha256": "91840852c921a86dd8efa9bc215df11d469e4591012f2465965df51e673f35c4"
+        },
+        "wikistead-sans-jp-95-400-normal.woff2": {
+          "outputSha256": "35388091d3f925d624ba63096ea5ec9ca4cf895d7ac3da4215811c1c385333c0",
+          "source": "ibm-plex-sans-jp-95-400-normal.woff2",
+          "sourceSha256": "3758c376c59d3cb563e6ca45eb2cdbb8a67d37c2e2f09153cec57a893872cf4e"
+        },
+        "wikistead-sans-jp-95-500-normal.woff2": {
+          "outputSha256": "ccb725cd02def7f2b9c6fb50fe12664603b9692865a3ce57c8d6b14e3834133e",
+          "source": "ibm-plex-sans-jp-95-500-normal.woff2",
+          "sourceSha256": "2823a98318a961c0eee92eef8fbc3bd35a3bf613f905e15f584aecddea1b39ee"
+        },
+        "wikistead-sans-jp-95-600-normal.woff2": {
+          "outputSha256": "01ce3c08aa69d0c8ed32886e6959c0625f378b28bb4465338dd87110be975d26",
+          "source": "ibm-plex-sans-jp-95-600-normal.woff2",
+          "sourceSha256": "a8af3d22b734f265f3941f64c546409eb5e56c0afa743235e1085404c5ecc113"
+        },
+        "wikistead-sans-jp-95-700-normal.woff2": {
+          "outputSha256": "f7920c8bc55869f00cc409051f34db4aaf5b385772bfb1bc6efba95bb7f703da",
+          "source": "ibm-plex-sans-jp-95-700-normal.woff2",
+          "sourceSha256": "dc2f3dcac8a51055a9f0b7908836abcf7aed3d1ac317a17935d9467655e42c8f"
+        },
+        "wikistead-sans-jp-96-400-normal.woff2": {
+          "outputSha256": "8fcf0a127ad1f95a0932a490bb6a1d3d55c84ff2d407f4c4ed152c1b5d64dd9e",
+          "source": "ibm-plex-sans-jp-96-400-normal.woff2",
+          "sourceSha256": "eefa6373f3115309361fe45425ac1e5dff3951864504e48fc7e9fc3e99720910"
+        },
+        "wikistead-sans-jp-96-500-normal.woff2": {
+          "outputSha256": "b22aefad9e7da379d0d007c2b02bbebcfe768b82bfa831e82235b092271602c4",
+          "source": "ibm-plex-sans-jp-96-500-normal.woff2",
+          "sourceSha256": "cb0d8b798f0ec41e222f60dfaa513304148eed9489c344d2eda9c6751e0c87c3"
+        },
+        "wikistead-sans-jp-96-600-normal.woff2": {
+          "outputSha256": "9228855829ddaaa6219c6e8d683991d04c9363b0d151658cd50792ea779712ef",
+          "source": "ibm-plex-sans-jp-96-600-normal.woff2",
+          "sourceSha256": "2a704f0f618c1ebaa811d339df83732dc5bbb63c6a5a20b75854730dd1fb7d84"
+        },
+        "wikistead-sans-jp-96-700-normal.woff2": {
+          "outputSha256": "b2fbc2bee516fa0d6796f54d5b6cb6fecc5610ea474b23ae79137a1d90823cc5",
+          "source": "ibm-plex-sans-jp-96-700-normal.woff2",
+          "sourceSha256": "d79effd6415c4fd16cd6698cd4a1506ed0066b6e1790f394252e5c46d853d3cd"
+        },
+        "wikistead-sans-jp-97-400-normal.woff2": {
+          "outputSha256": "84416744b6b5752dd3a7aa694864df276e834d6b17bd11b61b828446ea6902dc",
+          "source": "ibm-plex-sans-jp-97-400-normal.woff2",
+          "sourceSha256": "64c8fa160f3446499e0704a8efec28dfa01de9e42dc990e8e1599384c4395d54"
+        },
+        "wikistead-sans-jp-97-500-normal.woff2": {
+          "outputSha256": "1f60e1b756dd2f3ca0d97e0e5d4ba9e7f385a05f0021c0f247b1e3358665b881",
+          "source": "ibm-plex-sans-jp-97-500-normal.woff2",
+          "sourceSha256": "55aef49f8ac75482450b626ea42d831f9356309c0e8c76a2bcabe572bc416a7a"
+        },
+        "wikistead-sans-jp-97-600-normal.woff2": {
+          "outputSha256": "0d9611606bd247b9d7ac9fc3df48d81fa3fa4c55c15fc55e42f3438a4c82e4a7",
+          "source": "ibm-plex-sans-jp-97-600-normal.woff2",
+          "sourceSha256": "cdb8a335fbd07e1eff2fefd675e197336892c10e8f351118529471cf437ee7c7"
+        },
+        "wikistead-sans-jp-97-700-normal.woff2": {
+          "outputSha256": "f0d6d5377daf4db40ae9114512828a2d74412fb7c522213b61d68fef545a8e80",
+          "source": "ibm-plex-sans-jp-97-700-normal.woff2",
+          "sourceSha256": "e5a1132650d0fb28456449dcbedf6aa2393509ff91837b0f3873cdb878a340fc"
+        },
+        "wikistead-sans-jp-98-400-normal.woff2": {
+          "outputSha256": "57d6a22ca2e0309a2519310eaccab496979f0b7c38bd8d99b08dae19e51bf1f0",
+          "source": "ibm-plex-sans-jp-98-400-normal.woff2",
+          "sourceSha256": "d27717990346fad75836ba34c2310c5182cb9b0e9b807fab5b743098737903cb"
+        },
+        "wikistead-sans-jp-98-500-normal.woff2": {
+          "outputSha256": "d94580fb9f4f949c2a22a2e450c1fe565325fc6becbe8ad05eb4fc9274744023",
+          "source": "ibm-plex-sans-jp-98-500-normal.woff2",
+          "sourceSha256": "d01b7c19da7fb4daa79d07836d88916812adccdf11777f3baf2c88aaf8437076"
+        },
+        "wikistead-sans-jp-98-600-normal.woff2": {
+          "outputSha256": "7c06e9a7ebad01cbb97f7f9a06a4a87a8309d9b4d21700bb25c911cf5e540016",
+          "source": "ibm-plex-sans-jp-98-600-normal.woff2",
+          "sourceSha256": "6f1326ecfa2788582a9ca650b3b04262a76a70826cbdc9d080fae70abe023c90"
+        },
+        "wikistead-sans-jp-98-700-normal.woff2": {
+          "outputSha256": "2d423e0862dd7376c4e6925d9213366854ee7691d55e84bd00c830b7008f578c",
+          "source": "ibm-plex-sans-jp-98-700-normal.woff2",
+          "sourceSha256": "17e85135f7720509c390c96a654566f35d11dcf78cc315250a4e5e1fd228a987"
+        },
+        "wikistead-sans-jp-99-400-normal.woff2": {
+          "outputSha256": "6c36eba7b33b86aeb12fbac332075c2a690774c764fb9ee60211273db9390b39",
+          "source": "ibm-plex-sans-jp-99-400-normal.woff2",
+          "sourceSha256": "121164694d73052615a81f3b18f53c4bc08fa3663ed60f52cf2660f339050f89"
+        },
+        "wikistead-sans-jp-99-500-normal.woff2": {
+          "outputSha256": "6cbd021ff1ea9b5ea847ecc6c7a94dbdbdaf8a853446a30aa0f87e4649e86b28",
+          "source": "ibm-plex-sans-jp-99-500-normal.woff2",
+          "sourceSha256": "977bd7a6c1b65966f6dca56341dbf7acc838255d917521eef3e3844ac794242a"
+        },
+        "wikistead-sans-jp-99-600-normal.woff2": {
+          "outputSha256": "15fe0764d7e958bd652313d3059969f9eab92953d53e1621b20f25815745dafb",
+          "source": "ibm-plex-sans-jp-99-600-normal.woff2",
+          "sourceSha256": "bc4620733fefc7f0984fff80c9ff32d4953c2a1994c1f9c05a7075801765681a"
+        },
+        "wikistead-sans-jp-99-700-normal.woff2": {
+          "outputSha256": "c919f0a13575e9b029f95fb0df9eb30a1491ee7ea5763b82fa89ecff675ec31d",
+          "source": "ibm-plex-sans-jp-99-700-normal.woff2",
+          "sourceSha256": "d0e15ef517d9ad8d7baf5d68a0637e92a0b5c0b3ba0a84ed89ba2a4cbe9361f0"
+        },
+        "wikistead-sans-jp-cyrillic-400-normal.woff2": {
+          "outputSha256": "7139a6016cc7e87452ed0f1f4954c8c353c548b810c08a02b0811ddc3c7d502a",
+          "source": "ibm-plex-sans-jp-cyrillic-400-normal.woff2",
+          "sourceSha256": "e547808d9dd4737b43af9c7f08ca35bba8cbe2f7e38e3a3c2aa1276dddb7f590"
+        },
+        "wikistead-sans-jp-cyrillic-500-normal.woff2": {
+          "outputSha256": "0d2ed8abf963ea68cde41c46b330273a9ede2d56f6896b1ceb2a915fac6abcbe",
+          "source": "ibm-plex-sans-jp-cyrillic-500-normal.woff2",
+          "sourceSha256": "4a0128f2d0e410e3c7b236d6ceeebae4aae3155ec12d46f503d738db70b82c15"
+        },
+        "wikistead-sans-jp-cyrillic-600-normal.woff2": {
+          "outputSha256": "86176b7b002886df5b9401b5409e14b9d3b54d4dc48286b920294d65041944e2",
+          "source": "ibm-plex-sans-jp-cyrillic-600-normal.woff2",
+          "sourceSha256": "b18f6829f8ea70a5b374a783ef0d91c27b398e14ac6578fc6227c04d8dd5b2c2"
+        },
+        "wikistead-sans-jp-cyrillic-700-normal.woff2": {
+          "outputSha256": "06de61589cdd44f7799a36b6d301f00116928e935fe579eca984a6656e131b89",
+          "source": "ibm-plex-sans-jp-cyrillic-700-normal.woff2",
+          "sourceSha256": "4ea100a3846e2b681bf675c448ffd3c0d779aef38614462794fbd931358fa07c"
+        },
+        "wikistead-sans-jp-latin-400-normal.woff2": {
+          "outputSha256": "4de6b4f87d8650f95d4589824ab969b850d6cf00fc074cb7f7699e7276111909",
+          "source": "ibm-plex-sans-jp-latin-400-normal.woff2",
+          "sourceSha256": "03450dbe645d338677cb400c62fc084ad62e455bec57b0caadb347344018cdcf"
+        },
+        "wikistead-sans-jp-latin-500-normal.woff2": {
+          "outputSha256": "b6693211bb0ea5861c54913ae36c5b292b3b893dbc33a047a072ab7c0ca9364a",
+          "source": "ibm-plex-sans-jp-latin-500-normal.woff2",
+          "sourceSha256": "5dd6c503bb821a6fcbb20674e2c7498cd5ce5ff565c2d5cec20f42088ab85d17"
+        },
+        "wikistead-sans-jp-latin-600-normal.woff2": {
+          "outputSha256": "625352b520ffbbe4d66ab7da3397abc6e47bb0cffaf836d0248fa0409d4db3b1",
+          "source": "ibm-plex-sans-jp-latin-600-normal.woff2",
+          "sourceSha256": "209ca5b385603c9951b768dcdcf6c0cee05989ed40b8e565629cdbed1eba45c0"
+        },
+        "wikistead-sans-jp-latin-700-normal.woff2": {
+          "outputSha256": "4c17982fb7aab8dc1ab7d543024a4742968d472696ebeb1c4b7f64feab3390d5",
+          "source": "ibm-plex-sans-jp-latin-700-normal.woff2",
+          "sourceSha256": "e76219809ed42c5366bb9a9e00d1655b5f0a39e4663d6f188137da230a55f9d4"
+        },
+        "wikistead-sans-jp-latin-ext-400-normal.woff2": {
+          "outputSha256": "97e9d3bdad598980bc68c28ab4d6309fd5ce79c9d3bf86cc4d78cad9a8a6f7eb",
+          "source": "ibm-plex-sans-jp-latin-ext-400-normal.woff2",
+          "sourceSha256": "7d56c87f877bf11d34c10827b14d85fd2085bb5ce43a626bc11f53f468f40835"
+        },
+        "wikistead-sans-jp-latin-ext-500-normal.woff2": {
+          "outputSha256": "644adee51f72d9cc4e311b436e8b66e938224cba4d1027bfa5737642475cd8a2",
+          "source": "ibm-plex-sans-jp-latin-ext-500-normal.woff2",
+          "sourceSha256": "4d1f0432d0350e06bfc982f91191023998a184c91a8fea597d92248880d54e26"
+        },
+        "wikistead-sans-jp-latin-ext-600-normal.woff2": {
+          "outputSha256": "596d1dc68d8c6fd89fd9add6eb7e7a536ed803aac6cbd88a93968eee84e76637",
+          "source": "ibm-plex-sans-jp-latin-ext-600-normal.woff2",
+          "sourceSha256": "7784a198ac6da9c67994d94bb15836a32c754a1836269fcbf3a99814fb5298bb"
+        },
+        "wikistead-sans-jp-latin-ext-700-normal.woff2": {
+          "outputSha256": "e0e124218fff29a33317a74cc874dacbc3dd5e9d4d78764a36247c2bd13d2078",
+          "source": "ibm-plex-sans-jp-latin-ext-700-normal.woff2",
+          "sourceSha256": "d0d9b1baac6eff813a5f27123211d15eb95e9b997883ab8a27549095e42d63d6"
+        }
+      },
+      "package": "@fontsource/ibm-plex-sans-jp",
+      "packageVersion": "5.3.0"
+    }
+  },
+  "toolchain": {
+    "brotli": "1.2.0",
+    "fontTools": "4.65.0"
+  }
+}

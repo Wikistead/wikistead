@@ -1,0 +1,76 @@
+import i18n from "../../i18n";
+import { findDirectiveMacro, findFenceMacro, type Macro } from "./registry";
+
+// The one template for "cannot show this macro" text. It always names the macro.
+
+export type MacroPlaceholderState =
+  /** Nothing authored yet. */
+  | "empty-edit" | "empty-open" | "empty-url" | "empty-page"
+  /** Content is on its way. */
+  | "loading"
+  /** No host on this surface. */
+  | "no-host"
+  /** The user may not see it. The reason is not given. */
+  | "hidden"
+  /** Source doesn't parse. */
+  | "invalid"
+  /** Renderer unreachable. */
+  | "unreachable"
+  /** Extension switched off, so its source is shown. */
+  | "disabled";
+
+const DETAIL: Record<MacroPlaceholderState, string> = {
+  "empty-edit": "macro.nextEdit",
+  "empty-open": "macro.nextOpen",
+  "empty-url": "macro.nextAddUrl",
+  "empty-page": "macro.nextAddPage",
+  loading: "macro.stateLoading",
+  "no-host": "macro.stateNoHost",
+  hidden: "macro.stateHidden",
+  invalid: "macro.stateInvalid",
+  unreachable: "macro.stateUnreachable",
+  disabled: "macro.stateDisabled",
+};
+const IS_EMPTY = (s: MacroPlaceholderState) => s.startsWith("empty-");
+
+/** The macro's existing product name. */
+export function macroDisplayName(macro: Macro): string {
+  // `nameKey`: for macros whose palette label is an action.
+  const key = macro.nameKey ?? macro.slash?.labelKey;
+  return key ? i18n.t(key) : macro.kind === "fence" ? macro.lang : macro.name;
+}
+
+function lookup(id: string): Macro | undefined {
+  return findFenceMacro(id) ?? findDirectiveMacro(id);
+}
+
+/**
+ * The sentence shown in place of content. Denied, cyclic and missing references all map to `hidden`,
+ * so it never reveals whether a page exists.
+ */
+export function macroPlaceholder(macro: Macro | string, state: MacroPlaceholderState): string {
+  return withDetail(macro, i18n.t(DETAIL[state]), IS_EMPTY(state));
+}
+
+/** With a caller-supplied detail (empty `:::tagged` / `:::children`). */
+export function macroPlaceholderWithDetail(macro: Macro | string, detail: string): string {
+  return withDetail(macro, detail, false);
+}
+
+/** For an unshowable page embed, shared so top-level and nested can't differ. A function, so language switches apply. */
+export const deniedEmbedLabel = (): string => macroPlaceholder("embed-page", "hidden");
+
+function withDetail(macro: Macro | string, detail: string, empty: boolean): string {
+  const m = typeof macro === "string" ? lookup(macro) : macro;
+  const name = m ? macroDisplayName(m) : (typeof macro === "string" ? macro : "");
+  return i18n.t(empty ? "macro.placeholderEmpty" : "macro.placeholder", { name, detail });
+}
+
+/** Marks a placeholder. The text is translated, so code detects it by this attribute. */
+export const PLACEHOLDER_ATTR = "data-wks-placeholder";
+
+/** Put the placeholder sentence into `el` and record its state. */
+export function showPlaceholder(el: Element, macro: Macro | string, state: MacroPlaceholderState): void {
+  el.textContent = macroPlaceholder(macro, state);
+  el.setAttribute(PLACEHOLDER_ATTR, state);
+}

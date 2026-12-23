@@ -1,0 +1,13 @@
+{
+  "_comment": "Marks each locale other than en and ja as a whole. true: machine translations of en.json, not yet reviewed by a native speaker. Set a language to false only in the change where a native speaker reviews it.",
+  "de": true,
+  "fr": true,
+  "es": true,
+  "it": true,
+  "nl": true,
+  "pt-BR": true,
+  "ru": true,
+  "uk": true,
+  "zh-Hans": true,
+  "ko": true
+}

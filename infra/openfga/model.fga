@@ -1,0 +1,256 @@
+model
+  schema 1.1
+
+# Principals:
+#   user          authenticated member (OIDC, any compliant IdP per tenant)
+#   group#member  a group within a tenant
+#   user:*        public, anyone on the internet. Never means "all members of a tenant"
+#                 (that is tenant:T#member). page:X#view_base@user:* makes a page public, and
+#                 search's is_public must stay in sync with it.
+#   share_link    anonymous access. The link identity is the principal, and the page relation
+#                 written decides view or edit. A time-bounded link's tuple carries the
+#                 non_expired condition. Revoke by deleting the tuple (guests already
+#                 connected keep their token until it expires).
+#
+# Grants are additive. The exceptions are explicit subtractions on page (restricted,
+# private, frozen, trashed).
+
+type user
+
+type group
+  relations
+    define member: [user]
+
+type tenant
+  relations
+    # A group may hold the admin tier, via a role_assignments row this product writes. The last-admin
+    # check does not count these, so an IdP group edit can never leave a tenant without an admin.
+    define admin: [user, group#member]
+    define member: [user, group#member]
+    # Who may create shared spaces. It grants nothing else. tenant#member is the "all members may create"
+    # default (seeded at provisioning, toggled by the member default role). The userset matters:
+    # user:* would match every authenticated user, members of other tenants included.
+    define space_creator: [user, group#member, tenant#member] or admin
+    # Who may mint an API key. Provisioning seeds nothing here, so issuance is admin-only until an
+    # admin adds the tenant#member tuple.
+    define api_key_issue: [user, group#member, tenant#member] or admin
+    # Sign-in methods, delegable without the whole admin tier. No tenant#member arm: it is never an
+    # all-members default. The same applies to the three verbs below.
+    define manage_connections: [user, group#member] or admin
+    # Defining and assigning roles, and reading the audit log. There is no manage_public: nothing
+    # would read it yet.
+    define manage_roles: [user, group#member] or admin
+    define view_audit: [user, group#member] or admin
+    # Plan, seats, payment and invoices, kept separate from settings admin.
+    define manage_billing: [user, group#member] or admin
+
+type space
+  relations
+    define tenant: [tenant]
+    # A personal space belongs to its owner alone. The user:* marker cuts only the tenant-admin arm.
+    # The owner's manager tuple and any grants the owner adds keep working. createSpace writes it, and
+    # a boot reconciler backfills older rows.
+    define personal: [user:*]
+    define admin_reach: admin from tenant but not personal
+    define manager: [user, group#member] or admin_reach
+    # editor_member holds member grants. editor adds space edit links, which page#edit_from_space
+    # inherits. viewer_member and template#view reference editor_member, so a share-link guest can
+    # never reach space templates. Older stores are migrated by fga:migrate-editor.
+    # tenant#member lets a space be shared with the whole workspace in one tuple. Only on
+    # editor_member, viewer_member and commenter: never on viewer/editor (which take share links) or
+    # on the manager roles.
+    define editor_member: [user, group#member, tenant#member] or manager
+    define editor: [share_link, share_link with non_expired] or editor_member
+    # Grants page#moderate (revert, freeze, patrol, edit past a freeze) but not manage, and does not
+    # inherit space#editor. No share_link: guests are never moderators.
+    define moderator: [user, group#member] or manager
+    # May manage the space's readers and editors without managing the space. The application stops a
+    # holder from appointing managers, moderators or further access_managers.
+    define access_manager: [user, group#member] or manager
+    # The members-only subset of viewer, used by template#view so that public or link-shared spaces
+    # never expose their templates. It must stay free of user:* and share_link, and it references
+    # editor_member instead of editor for the same reason. Member grants are written here directly.
+    # viewer keeps its own direct types for existing tuples.
+    # commenter is deliberately left out, or the weakest grant could read space templates. It
+    # belongs to viewer.
+    define viewer_member: [user, group#member, tenant#member] or editor_member or moderator
+    # user:* here makes the space public. A space link is one tuple that covers every page.
+    # commenter and access_manager are here so their holders can see the space they act on.
+    define viewer: [user, group#member, user:*, share_link, share_link with non_expired] or viewer_member or commenter or access_manager
+    define admin: admin from tenant
+    # Comment audience switch, written when commenting is toggled on a space and inherited by its
+    # pages:
+    #   user:*        members and public viewers may comment
+    #   share_link:*  guests on any view link may comment
+    # Off by default.
+    define comment_open: [user:*, share_link:*]
+    # Space-scoped custom-role capabilities, inherited by pages (cut by private). manager is not
+    # unioned here because it reaches every page capability through page#manage.
+    define deleter: [user, group#member]
+    define sharer: [user, group#member]
+    define settings_editor: [user, group#member]
+    define publisher: [user, group#member]
+    # Space-wide comment grant for members and groups. Guest commenting is the audience switch above.
+    define commenter: [user, group#member, tenant#member]
+
+# No relations: capability and expiry live in the page tuples.
+type share_link
+
+type page
+  relations
+    define space: [space]
+    # Folder parent. Direct grants cascade down this chain (see the *_from_parent relations).
+    define parent: [page]
+
+    # Allowlist marker. A private page drops the space-inherited paths, so only direct grants remain,
+    # for view, edit and manage alike. A typed wildcard matches one principal type only, so the marker
+    # is always written and deleted as the pair user:* + share_link:*; with user:* alone, a space
+    # link guest would still get in. It cascades to the whole subtree. Public and private are kept
+    # exclusive by the write path (making a page private removes view_base@user:*), since the model
+    # cannot subtract a direct grant.
+    define private: [user:*, share_link:*] or private from parent
+
+    # Folder inheritance. Direct grants sit on *_direct leaves so they cascade to children without
+    # carrying public access or space inheritance with them. user:* on view_base does not cascade.
+    # The computed relations are not writable, so grant writes go to the leaves (fgaRelationForCap).
+    # Helpers exist because OpenFGA does not allow `or` and `but not` in one definition.
+    #
+    # published is a marker pair written at publish. Inherited grants apply only to published pages,
+    # so a draft under a shared folder stays creator-only. The *_from_parent walk itself is not gated,
+    # so a grant still passes through a draft to a published descendant. private does reach drafts.
+    define published: [user:*, share_link:*]
+    define manage_direct: [user, group#member]
+    define manage_from_space: manager from space but not private
+    define manage_from_parent: manage_direct from parent or manage_from_parent from parent
+    define manage_inherited: manage_from_parent and published
+    define manage: manage_direct or manage_from_space or manage_inherited
+    # Admin-class verbs (delete, share, settings): composed like manage, which is their superset. They
+    # are not cut by restricted, frozen or trashed, because restore and purge act on trashed pages.
+    define delete_direct: [user, group#member]
+    define delete_from_space: deleter from space but not private
+    define delete_from_parent: delete_direct from parent or delete_from_parent from parent
+    define delete_inherited: delete_from_parent and published
+    define delete: manage or delete_direct or delete_from_space or delete_inherited
+    define share_direct: [user, group#member]
+    define share_from_space: sharer from space but not private
+    define share_from_parent: share_direct from parent or share_from_parent from parent
+    define share_inherited: share_from_parent and published
+    define share: manage or share_direct or share_from_space or share_inherited
+    # As in comparable wikis, anyone who can edit a page may trash and restore it, and may share it up
+    # to their own level. Permanent delete, member grants, visibility and space links stay on
+    # delete/share.
+    #   trash       built on edit_live so an editor can restore what they trashed (edit would be
+    #               cut by the trash itself). A frozen or restricted page still cuts it.
+    #   link_share  createShareLink enforces that a link never exceeds the issuer's capability.
+    # Guests never reach either route.
+    define trash: delete or edit_live
+    define link_share: share or edit
+    define settings_direct: [user, group#member]
+    define settings_from_space: settings_editor from space but not private
+    define settings_from_parent: settings_direct from parent or settings_from_parent from parent
+    define settings_inherited: settings_from_parent and published
+    define settings: manage or settings_direct or settings_from_space or settings_inherited
+    # Permanent links are tuples without a condition. Time-bounded ones use non_expired. OpenFGA
+    # needs both forms declared.
+    define edit_direct: [user, group#member, share_link, share_link with non_expired]
+    define edit_from_space: editor from space but not private
+    define edit_from_parent: edit_direct from parent or edit_from_parent from parent
+    define edit_inherited: edit_from_parent and published
+    define edit_base: edit_direct or edit_from_space or edit_inherited
+    # The per-principal deny also applies to edit, so a folder edit-link guest can be excluded from a
+    # child page.
+    define edit_permitted: edit_base but not restricted
+    # Page freeze, two levels:
+    #   frozen         nobody below manage/moderate may edit (written as the pair)
+    #   frozen_guests  share_link:* only, so members still edit
+    # The subtraction also covers direct edit-link tuples, which private could not. Note that a guest
+    # holding only an edit link has no view_base, so a full freeze removes their view and comment as
+    # well. A view+comment link keeps both.
+    define frozen: [user:*, share_link:*]
+    define frozen_guests: [share_link:*]
+    define edit_no_guests: edit_permitted but not frozen_guests
+    define edit_unfrozen: edit_no_guests but not frozen
+    # moderate (revert, freeze, patrol) bypasses freeze and restricted but respects private: a space
+    # moderator outside a private page's allowlist gets nothing, like a manager. It can also be
+    # granted on a single page.
+    define moderate_from_space: moderator from space but not private
+    define moderate: [user, group#member] or moderate_from_space
+    # manage and moderate sit above the subtractions so they can fix and unfreeze frozen pages.
+    define edit_live: manage or moderate or edit_unfrozen
+    # Nobody edits a trashed page. manage is left alone: it is the restore and purge authority.
+    define edit: edit_live but not trashed
+    # Anyone who can edit can publish. There is also a publish-only grant, subject to the same denies.
+    # Members and groups only. A guest link publishes only through its edit capability.
+    define publish_direct: [user, group#member]
+    define publish_from_space: publisher from space but not private
+    define publish_from_parent: publish_direct from parent or publish_from_parent from parent
+    define publish_inherited: publish_from_parent and published
+    define publish_base: publish_direct or publish_from_space or publish_inherited
+    define publish_permitted: publish_base but not restricted
+    define publish_unfrozen: publish_permitted but not frozen
+    define publish_live: edit_live or publish_unfrozen
+    define publish: publish_live but not trashed
+
+    # Commenting is a setting on the resource. view_direct is the writable, cascading leaf.
+    # Public user:* stays on view_base so it does not cascade.
+    define view_direct: [user, group#member, share_link, share_link with non_expired]
+    define view_base_from_space: viewer from space but not private
+    define view_base_from_parent: view_direct from parent or view_base_from_parent from parent
+    define view_base_inherited: view_base_from_parent and published
+    define view_base: [user:*] or view_direct or view_base_from_space or view_base_inherited
+    # The audience switch, inherited from the space.
+    define comment_open: [user:*, share_link:*] or comment_open from space
+    # comment = an explicit grant or the audience switch. Edit does not imply comment: the editor role
+    # grants both. The audience switch reaches everyone who can see the page (view_base, or
+    # edit_unfrozen for edit-link guests, so a freeze silences them). restricted cuts every arm below
+    # the manage/moderate bypass. Old comment tuples were moved to comment_direct by
+    # migrate-comment-direct.ts.
+    define comment_direct: [user, group#member]
+    # Space and folder inheritance, guarded like the other verbs.
+    define comment_from_space: commenter from space but not private
+    define comment_from_parent: comment_direct from parent or comment_from_parent from parent
+    define comment_inherited: comment_from_parent and published
+    define comment_audience_base: view_base or edit_unfrozen
+    define comment_audience: comment_audience_base and comment_open
+    define comment_base: comment_direct or comment_from_space or comment_inherited or comment_audience
+    define comment_permitted: comment_base but not restricted
+    define comment_live: manage or moderate or comment_permitted
+    define comment: comment_live but not trashed
+    # Per-page deny, winning over every grant to view and edit. share_link is unconditional (an
+    # expiring deny would later grant access) and there is no share_link:*, which would deny every
+    # link.
+    define restricted: [user, group#member, share_link]
+    # Anyone holding a capability on a page can see it. This stays acyclic because none of these read
+    # viewable.
+    define viewable: view_base or comment or delete or share or settings or publish
+    # view applies the deny for every check: routes, revisions, search stage 2, anonymous reads.
+    define view_live: viewable but not restricted
+    # Marker pair written for a whole trashed subtree. view, edit and comment subtract it, so trashed
+    # pages look absent while their grants stay in place. Restoring deletes the pair. manage and
+    # moderate are not subtracted.
+    define trashed: [user:*, share_link:*]
+    define view: view_live but not trashed
+
+# Template audience (the row lives in the templates table under tenant RLS). Scope is whichever
+# tuples exist:
+#   personal  owner
+#   space     + space: members of that space (viewer_member)
+#   tenant    + audience_all: every tenant member
+# view uses viewer_member (the member-only subset), so guests and the public never see templates.
+# manage is rechecked server-side. If the space is deleted, only the owner or admin can see it.
+type template
+  relations
+    define tenant: [tenant]
+    define space: [space]
+    define audience_all: [tenant]
+    define owner: [user]
+    # Personal templates (and templates of personal spaces) are cut off from the tenant admin.
+    define personal: [user:*] or personal from space
+    define admin_reach: admin from tenant but not personal
+    define manage: owner or admin_reach
+    define view: manage or member from audience_all or viewer_member from space
+
+# current_time comes from the check context. expires_at is stored with the tuple.
+condition non_expired(current_time: timestamp, expires_at: timestamp) {
+  current_time < expires_at
+}

@@ -1,0 +1,309 @@
+# Wikistead: one-command self-host stack.
+#
+# Self-contained: this file, `.env` (from `.env.example`), and the `Caddyfile` beside it are everything
+# it needs. No checkout, Node or image build: every service runs a published, pinned image.
+#
+#   ./install.sh                 # generates the secrets into .env, starts the stack, prints the setup URL + token
+#   docker compose up -d         # the same stack, once .env has its secrets (install.sh writes them)
+#
+# Then open https://${SITE_HOST}/setup, enter the setup token from `docker compose logs server`, and
+# create the workspace and its first administrator in the browser.
+#
+# Topology (see docs/self-hosting.md):
+#   - One origin. Only `proxy` publishes ports, and web, /api and /collab are all behind it.
+#   - OpenFGA runs on the persistent Postgres datastore, never the in-memory engine.
+#
+# Start order, gated by health checks:
+#   postgres ─┬─ migrate (schema + the restricted `app` role, then exits)
+#             └─ openfga-migrate ─ openfga
+#   valkey, meilisearch, seaweedfs, web-shell
+#   ─────────► server (waits for every one of the above) ─► collab ─► proxy
+#
+# The Caddyfile beside this file must stay identical to deploy/caddy/Caddyfile.
+# The project is not named `wikistead` so it does not reuse the volumes of a development checkout
+# in a directory of that name.
+name: wikistead-selfhost
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (./install.sh generates it)}
+      POSTGRES_DB: app
+    configs:
+      # OpenFGA gets its own database on this instance. The restricted `app` role is created by the
+      # migration runner, so a restore or a managed Postgres works the same way.
+      - source: openfga-db
+        target: /docker-entrypoint-initdb.d/001_openfga_db.sql
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d app"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    restart: unless-stopped
+
+  valkey:
+    image: valkey/valkey:8
+    # Short-lived coordination state only (rate limits, flow state, collab fan-out): nothing to persist.
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Applies the schema shipped in the server image and creates or verifies the restricted `app`
+  # role. Safe on every `up`: applied migrations are skipped.
+  migrate:
+    image: ghcr.io/wikistead/wikistead-server:${WIKISTEAD_VERSION:-0.4.1}
+    command: ["node", "dist/migrate.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://app:${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD in .env}@postgres:5432/app
+      DATABASE_ADMIN_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/app
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  openfga-migrate:
+    image: openfga/openfga:v1.18.3
+    command: migrate
+    environment:
+      OPENFGA_DATASTORE_ENGINE: postgres
+      # Connects as the Postgres superuser. The dedicated non-superuser OpenFGA role the development
+      # middleware and the Helm chart use is not wired into this stack yet.
+      OPENFGA_DATASTORE_URI: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/openfga?sslmode=disable
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: on-failure
+
+  openfga:
+    image: openfga/openfga:v1.18.3
+    command: run
+    environment:
+      OPENFGA_DATASTORE_ENGINE: postgres
+      OPENFGA_DATASTORE_URI: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/openfga?sslmode=disable
+      # FGA shares Postgres with the app, so the cap bounds its share of connections.
+      OPENFGA_DATASTORE_MAX_OPEN_CONNS: "10"
+      OPENFGA_PLAYGROUND_ENABLED: "false"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/grpc_health_probe", "-addr=127.0.0.1:8081"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    depends_on:
+      openfga-migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.13.3
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?set MEILI_MASTER_KEY in .env (./install.sh generates it)}
+      MEILI_ENV: production
+      # Vendor telemetry is on by default.
+      MEILI_NO_ANALYTICS: "true"
+      # v1.13 cannot open the v1.10 database, so it starts on a fresh path in the same
+      # volume and the server rebuilds the index from Postgres (migration 206 enqueues every page).
+      MEILI_DB_PATH: /meili_data/data.ms-v1.13
+    volumes:
+      - meilidata:/meili_data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:7700/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    restart: unless-stopped
+
+  # Optional page embedder: text-embeddings-inference (Apache-2.0, CPU) serving
+  # intfloat/multilingual-e5-small (MIT) at a fixed revision, downloaded on first start.
+  embeddings:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1
+    profiles: ["embeddings"]
+    command: ["--model-id=intfloat/multilingual-e5-small", "--revision=614241f622f53c4eeff9890bdc4f31cfecc418b3", "--auto-truncate", "--port=80"]
+    volumes:
+      - embeddingsmodels:/data
+    restart: unless-stopped
+
+  # S3-compatible object storage. Swap for S3 / R2 by pointing the server's S3_* at it instead.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.34
+    # The S3 identity is written from .env at container start, so the keys the server signs with are
+    # the keys the store accepts. The browser's presigned PUT is a CORS request from the site.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        printf '{"identities":[{"name":"app","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' "$${S3K}" "$${S3S}" > /tmp/s3.json &&
+        exec weed server -dir=/data -s3 -s3.port=8333 -s3.config=/tmp/s3.json -s3.allowedOrigins=https://${SITE_HOST:-localhost}
+    environment:
+      S3K: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env (./install.sh generates it)}
+      S3S: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env (./install.sh generates it)}
+    volumes:
+      - seaweeddata:/data
+    # Any HTTP answer on :8333 means "listening". The gateway takes ~15s on a first start.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333 || [ $$? -le 8 ]"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    restart: unless-stopped
+
+  # Compose has no initContainers: copy the SPA's index.html out of the same web image so the public
+  # HTML shell under /pub matches the SPA.
+  web-shell:
+    image: ghcr.io/wikistead/wikistead-web:${WIKISTEAD_VERSION:-0.4.1}
+    command: ["sh", "-c", "cp /usr/share/nginx/html/index.html /shell/index.html"]
+    volumes:
+      - web-shell:/shell
+    restart: "no"
+
+  server:
+    image: ghcr.io/wikistead/wikistead-server:${WIKISTEAD_VERSION:-0.4.1}
+    environment:
+      # Outside production the server accepts the `dev-token` bearer.
+      NODE_ENV: production
+      TRUST_PROXY: ${TRUST_PROXY:-loopback,uniquelocal}
+      DATABASE_URL: postgres://app:${POSTGRES_APP_PASSWORD}@postgres:5432/app
+      # The storage GC sees attachment rows across the (one) workspace's RLS boundary with this.
+      DATABASE_ADMIN_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/app
+      VALKEY_URL: redis://valkey:6379
+      OPENFGA_API_URL: http://openfga:8080
+      # Asserted at boot under production; must match the openfga service above (lint:selfhost-profile).
+      OPENFGA_DATASTORE_ENGINE: postgres
+      MEILI_HOST: http://meilisearch:7700
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      # Related pages, topics and hybrid search. Empty = off. `--profile embeddings` starts the bundled
+      # embedder below. Set EMBEDDINGS_URL=http://embeddings:80 in .env to use it.
+      EMBEDDINGS_URL: ${EMBEDDINGS_URL:-}
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_PUBLIC_ENDPOINT: https://s3.${SITE_HOST:-localhost}
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: attachments
+      S3_FORCE_PATH_STYLE: "true"
+      AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
+      AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
+      GUEST_TOKEN_SECRET: ${GUEST_TOKEN_SECRET:?set GUEST_TOKEN_SECRET in .env (./install.sh generates it)}
+      GUEST_TOKEN_TTL_SECONDS: ${GUEST_TOKEN_TTL_SECONDS:-300}
+      OIDC_SECRET_ENC_KEY: ${OIDC_SECRET_ENC_KEY:?set OIDC_SECRET_ENC_KEY in .env (./install.sh generates it)}
+      # One workspace on SITE_HOST, whatever the host is called. A fresh database prints a
+      # one-time setup token to this service's log, and /setup finishes the install in the browser.
+      WKS_SINGLE_TENANT: "true"
+      WKS_TENANT_URL_TEMPLATE: ""
+      WKS_PUBLIC_BASE_URL: https://${SITE_HOST:-localhost}
+      PUBLIC_SHELL_INDEX: /shell/index.html
+      # Optional, passed through only when .env sets them (an empty mapping value means "unset").
+      SMTP_HOST:
+      SMTP_PORT:
+      SMTP_SECURE:
+      SMTP_USER:
+      SMTP_PASS:
+      EMAIL_FROM:
+      OIDC_ISSUER:
+      OIDC_CLIENT_ID:
+      OIDC_CLIENT_SECRET:
+      OIDC_JWKS_URI:
+      OIDC_REDIRECT_URI:
+      LOGIN_METHODS:
+      PLANTUML_RENDER_URL:
+      # Only for an embeddings service other than the bundled one (model, vector size, bearer key).
+      EMBEDDINGS_MODEL:
+      EMBEDDINGS_DIMENSIONS:
+      EMBEDDINGS_API_KEY:
+      # Extension packages: the signing keys accepted and the separate origin their frames load from.
+      EXTENSION_TRUSTED_KEYS:
+      EXTENSION_FRAME_ORIGIN:
+      EXTENSION_MAX_PACKAGE_BYTES:
+    volumes:
+      - web-shell:/shell:ro
+    healthcheck:
+      # /readyz pings the database, Valkey, OpenFGA, search and storage. The image has no curl.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      openfga: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      meilisearch: { condition: service_healthy }
+      seaweedfs: { condition: service_healthy }
+      web-shell: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  collab:
+    image: ghcr.io/wikistead/wikistead-collab:${WIKISTEAD_VERSION:-0.4.1}
+    # Collab reads OPENFGA_STORE_ID but does not create the store. It starts after the server is
+    # healthy and looks the store up by name, requiring exactly one match. A non-empty
+    # OPENFGA_STORE_ID in .env skips the lookup.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        if [ -z "$${OPENFGA_STORE_ID}" ]; then
+          OPENFGA_STORE_ID="$$(node -e "fetch(process.env.OPENFGA_API_URL+'/stores?page_size=100').then(r=>r.json()).then(j=>{const s=(j.stores||[]).filter(x=>x.name==='wikistead');if(s.length!==1){console.error('collab: expected one OpenFGA store named wikistead, found '+s.length);process.exit(1)}console.log(s[0].id)},e=>{console.error(String(e));process.exit(1)})")" || exit 1;
+          export OPENFGA_STORE_ID;
+        fi;
+        exec node dist/index.js
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://app:${POSTGRES_APP_PASSWORD}@postgres:5432/app
+      VALKEY_URL: redis://valkey:6379
+      OPENFGA_API_URL: http://openfga:8080
+      OPENFGA_STORE_ID: ${OPENFGA_STORE_ID:-}
+      GUEST_TOKEN_SECRET: ${GUEST_TOKEN_SECRET}
+      OIDC_ISSUER:
+      OIDC_JWKS_URI:
+    depends_on:
+      server: { condition: service_healthy }
+    restart: unless-stopped
+
+  web:
+    image: ghcr.io/wikistead/wikistead-web:${WIKISTEAD_VERSION:-0.4.1}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # The one published origin. HTTPS because NODE_ENV=production makes the session cookie `secure`.
+  # For a `.localhost` name Caddy issues an internal certificate (the browser warns until
+  # `caddy trust`). For a real host name that resolves to this machine it obtains one over ACME.
+  proxy:
+    image: caddy:2.10-alpine
+    environment:
+      SITE_HOST: ${SITE_HOST:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      default:
+        aliases:
+          # The attachment host resolves inside the network too, so the server reaches the URL it signs.
+          - s3.${SITE_HOST:-localhost}
+    depends_on:
+      server: { condition: service_healthy }
+      collab: { condition: service_started }
+      web: { condition: service_healthy }
+    restart: unless-stopped
+
+configs:
+  openfga-db:
+    content: |
+      CREATE DATABASE openfga;
+
+volumes:
+  pgdata:
+  meilidata:
+  embeddingsmodels:
+  seaweeddata:
+  caddydata: # Caddy's CA and certificates. Losing it re-issues them (and the browser warns again)
+  web-shell:

@@ -1,0 +1,57 @@
+{{/*
+The environment every pod reads.
+
+Every key the server requires is set here, so a fresh install does not discover missing keys one at a
+time on boot.
+*/}}
+{{- include "wikistead.validateWorkspaceHostTemplate" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "wikistead.fullname" . }}-config
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+data:
+  NODE_ENV: production
+  # The in-memory engine loses every tuple on restart, so the server refuses to start in production
+  # unless the engine is set.
+  OPENFGA_DATASTORE_ENGINE: {{ .Values.openfga.datastoreEngine | quote }}
+  VALKEY_URL: {{ include "wikistead.valkeyUrl" . | quote }}
+  OPENFGA_API_URL: {{ include "wikistead.openfgaApiUrl" . | quote }}
+  MEILI_HOST: {{ include "wikistead.meiliHost" . | quote }}
+  {{- if .Values.embeddings.externalUrl }}
+  EMBEDDINGS_URL: {{ .Values.embeddings.externalUrl | quote }}
+  {{- else if .Values.embeddings.enabled }}
+  EMBEDDINGS_URL: {{ printf "http://%s-embeddings:80" (include "wikistead.fullname" .) | quote }}
+  {{- end }}
+  S3_ENDPOINT: {{ include "wikistead.s3Endpoint" . | quote }}
+  {{- $s3pub := include "wikistead.s3PublicHost" . }}
+  {{- if $s3pub }}
+  # Presigned URLs are signed for the name the browser will open them under.
+  S3_PUBLIC_ENDPOINT: {{ printf "%s://%s" (ternary "https" "http" .Values.ingress.tls.enabled) $s3pub | quote }}
+  {{- end }}
+  S3_BUCKET: {{ .Values.seaweedfs.bucket | quote }}
+  S3_FORCE_PATH_STYLE: {{ .Values.seaweedfs.forcePathStyle | quote }}
+  # A browser presigned PUT carries no checksum. Without this the SDK signs a URL that demands one.
+  AWS_REQUEST_CHECKSUM_CALCULATION: "WHEN_REQUIRED"
+  AWS_RESPONSE_CHECKSUM_VALIDATION: "WHEN_REQUIRED"
+  {{- if .Values.trustProxy }}
+  # Proxies whose X-Forwarded-For / -Proto the server trusts. Unset, every client would share the
+  # ingress controller's address (one bucket for every per-IP rate limit) and callback URLs would use
+  # http:// behind TLS termination. The controller reaches pods from a private address.
+  TRUST_PROXY: {{ .Values.trustProxy | quote }}
+  {{- end }}
+  SERVER_PORT: "4000"
+  COLLAB_PORT: "4100"
+  {{- if .Values.singleTenant.enabled }}
+  # Single-workspace mode: every request belongs to the one workspace, whatever host it arrives on. Its address is
+  # `host` itself, used as written for mail links (no workspace slug is prefixed in this mode).
+  WKS_SINGLE_TENANT: "true"
+  {{- with .Values.singleTenant.slug }}
+  WKS_SINGLE_TENANT_SLUG: {{ . | quote }}
+  {{- end }}
+  WKS_PUBLIC_BASE_URL: {{ printf "%s://%s" (ternary "https" "http" .Values.ingress.tls.enabled) .Values.host | quote }}
+  {{- end }}
+  {{- if .Values.workspaceHostTemplate }}
+  # Must match the wildcard the ingress serves, one label deeper than the application's host.
+  WKS_TENANT_URL_TEMPLATE: {{ .Values.workspaceHostTemplate | quote }}
+  {{- end }}

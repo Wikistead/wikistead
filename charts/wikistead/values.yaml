@@ -1,0 +1,195 @@
+# Wikistead chart values. `lint:origin-routes` checks that the chart and the route table define the
+# same routes.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Images
+#
+# `digest` takes precedence over `tag` when both are set. Production deployments should use a
+# digest: a tag can move, a digest cannot.
+image:
+  registry: ghcr.io/wikistead
+  # Applies to all three application images unless overridden per service below.
+  tag: ""            # defaults to .Chart.AppVersion
+  digest: ""         # e.g. sha256:…; takes precedence over tag
+  pullPolicy: IfNotPresent
+  pullSecrets: []
+
+server:
+  replicas: 1
+  image: { repository: wikistead-server, tag: "", digest: "" }
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+collab:
+  replicas: 1
+  image: { repository: wikistead-collab, tag: "", digest: "" }
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+web:
+  replicas: 1
+  image: { repository: wikistead-web, tag: "", digest: "" }
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Addresses
+#
+# `host` is where the application lives. `workspaceHostTemplate` is the shape of a workspace address;
+# it is not derived from `host` and must match the wildcard the ingress serves.
+host: wikistead.example.com
+# Single-workspace mode: one workspace served on `host` itself, with no wildcard DNS or certificate. On a first install
+# the server prints a one-time setup token to its log, and https://<host>/setup creates the workspace and
+# its first administrator in the browser. `slug` is the workspace's internal name (empty = "default"). Set
+# it only to adopt an existing workspace. Turn `enabled` off to host several workspaces on per-workspace
+# subdomains, which needs `workspaceHostTemplate` and `ingress.wildcardHost` (and cannot be combined).
+singleTenant:
+  enabled: true
+  slug: ""
+workspaceHostTemplate: ""   # multi-workspace only, e.g. https://{slug}.wikistead.example.com. Shapes workspace addresses only (workspaces are created with the CLI in NOTES.txt, since this chart has no self-serve sign-up)
+
+# Proxies whose X-Forwarded-* headers the server trusts (TRUST_PROXY): a comma-separated list of the
+# keywords loopback, linklocal and uniquelocal, CIDRs or addresses, or a hop count. The default trusts
+# the private ranges where ingress controller pods run. Empty trusts nobody, which is only correct when
+# the server is reached directly. Narrow it to your ingress controller's pod CIDR if you know it.
+trustProxy: "loopback,uniquelocal"
+
+ingress:
+  enabled: true
+  className: nginx
+  # Rendered as two Ingress objects: the api object rewrites `/api/(.*)` to `/$1`, and a rewrite
+  # annotation applies to a whole Ingress. `wildcardHost` adds the `*.host` rule that workspace
+  # subdomains need. Single-host deployments leave it off.
+  wildcardHost: false
+  tls:
+    enabled: true
+    secretName: kb-tls
+    # cert-manager is optional: an operator with their own certificate leaves this empty and creates
+    # the secret themselves.
+    clusterIssuer: letsencrypt-prod
+  # Some controllers reject any Ingress that uses `configuration-snippet`. The server and web image
+  # send the same headers themselves, so leaving this off loses nothing.
+  securityHeaderSnippet: false
+  annotations: {}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Secrets
+#
+# The chart never ships a literal credential. By default it references existing secrets, created with
+# whatever the operator uses (SOPS, sealed-secrets, an external secrets operator).
+#
+# `generate: true` mints random values once on first install and `lookup` keeps them across
+# upgrades. It is opt-in because generated secrets sit outside the operator's backup and rotation.
+#
+# Separate Secrets keep the database's privileged credential out of the serving pods.
+#   existingSecret: the runtime Secret: DATABASE_URL (the restricted `app` role), `app-db-password` (that role's password, which
+#                    the bundled Postgres uses to create it) and the other runtime keys. It has no DATABASE_ADMIN_URL.
+#   adminSecret:    DATABASE_ADMIN_URL and `postgres-password` (the bootstrap role's password). Only the migration hook, the
+#                    revision-cleanup CronJob, the bundled Postgres/OpenFGA and the one-off operator command mount it.
+#                    Empty means `<release>-admin`.
+#   openfgaSecret:  `openfga-db-password`: the password of OpenFGA's own database role (`openfga`, owner of the `openfga` database
+#                    and nothing else). OpenFGA reads only this Secret. The bundled Postgres and the migration hook read it to create
+#                    the role. Alphanumeric (it is spliced into the datastore URI unencoded). Empty means `<release>-openfga`.
+#                    With `generate: false`, create it yourself before upgrading.
+secrets:
+  existingSecret: kb-secrets
+  adminSecret: ""
+  openfgaSecret: ""
+  generate: false
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Middleware
+#
+# Each service can be bundled or pointed at an existing one. The bundled middleware is a convenience;
+# production installs should point at managed services.
+postgres:
+  enabled: true
+  image: postgres:16-alpine
+  storage: { size: 20Gi, storageClass: "" }
+  # When enabled=false: the URL the application uses. Both databases may share a server; create
+  # the `openfga` database there once.
+  externalUrl: ""
+valkey:
+  enabled: true
+  image: valkey/valkey:8-alpine
+  externalUrl: ""
+openfga:
+  enabled: true
+  # Fixed version: the datastore migration runs at every start, so a floating tag could change the
+  # authorization store's schema unannounced.
+  image: openfga/openfga:v1.18.3
+  # `memory` loses every tuple on restart, so the server refuses to start in production without `postgres`.
+  datastoreEngine: postgres
+  # Defaults to the bundled postgres, as OpenFGA's own `openfga` role (never the bootstrap superuser). A URI of your own may use
+  # `$(OPENFGA_DB_PASSWORD)` (from openfgaSecret, optional then). The migration hook refuses one that connects as the admin or the
+  # runtime role.
+  datastoreUri: ""
+  externalApiUrl: ""
+meilisearch:
+  enabled: true
+  image: getmeili/meilisearch:v1.13.3
+  storage: { size: 10Gi, storageClass: "" }
+  externalHost: ""
+# Page embedder for related pages, topics and hybrid search. Off by default (an extra ~1 GiB pod).
+# `enabled` runs text-embeddings-inference (Apache-2.0, CPU) with intfloat/multilingual-e5-small (MIT)
+# at a fixed revision. `externalUrl` points at your own OpenAI-compatible /v1/embeddings endpoint.
+# With neither set, the features are off.
+embeddings:
+  enabled: false
+  image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1
+  model: intfloat/multilingual-e5-small
+  revision: 614241f622f53c4eeff9890bdc4f31cfecc418b3
+  storage: { size: 2Gi, storageClass: "" }
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 1536Mi }
+  externalUrl: ""
+seaweedfs:
+  enabled: true
+  image: chrislusf/seaweedfs:4.34
+  storage: { size: 50Gi, storageClass: "" }
+  externalEndpoint: ""
+  # Public name the browser uses for the bundled store. Presigned URLs sign the host, so the store
+  # needs its own name (a path on `host` will not work). Empty renders `s3.<host>` with a third Ingress
+  # object. Ignored when externalEndpoint points at managed S3/R2.
+  publicHost: ""
+  bucket: attachments
+  forcePathStyle: true
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Initialization
+#
+# One hook, from the server image, which carries the migrations.
+hooks:
+  # Runs the migration entrypoint post-install and post-upgrade.
+  migrate: true
+  # There is no OpenFGA bootstrap hook: the server finds or creates its store and model at startup.
+  backoffLimit: 3
+
+
+# Daily revision cleanup: deletes revisions past a workspace's retention limit, then unreferenced
+# stored copies. Retention settings have no effect unless this runs. The Job logs a summary line and
+# fails if any workspace failed.
+revisionsGc:
+  enabled: true
+  schedule: "17 3 * * *"
+  resources:
+    requests: { cpu: 25m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+# The daily Job that removes a workspace once its thirty-day removal grace has passed (see the README).
+workspaceRemovalSweep:
+  enabled: true
+  schedule: "41 3 * * *"
+  resources:
+    requests: { cpu: 25m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+# Extra environment for the application pods, for anything this chart does not name.
+extraEnv: []
+nameOverride: ""
+fullnameOverride: ""

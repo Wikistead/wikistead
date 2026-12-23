@@ -1,0 +1,106 @@
+{
+  "tabs": {
+    "ai": {
+      "en": "AI",
+      "ja": "AI"
+    },
+    "analytics": {
+      "en": "Analytics",
+      "ja": "アナリティクス"
+    },
+    "api": {
+      "en": "API keys",
+      "ja": "API キー"
+    },
+    "audit": {
+      "en": "Audit log",
+      "ja": "監査ログ"
+    },
+    "auth": {
+      "en": "Sign-in methods",
+      "ja": "サインイン方法"
+    },
+    "billing": {
+      "en": "Billing",
+      "ja": "請求"
+    },
+    "branding": {
+      "en": "Branding",
+      "ja": "ブランディング"
+    },
+    "domains": {
+      "en": "Custom domains",
+      "ja": "カスタムドメイン"
+    },
+    "extensions": {
+      "en": "Extensions",
+      "ja": "拡張機能"
+    },
+    "members": {
+      "en": "Members",
+      "ja": "メンバー"
+    },
+    "moderation": {
+      "en": "Moderation",
+      "ja": "モデレーション"
+    },
+    "public": {
+      "en": "Web publishing & embeds",
+      "ja": "Web 公開と埋め込み"
+    },
+    "retention": {
+      "en": "Retention",
+      "ja": "履歴の保持"
+    },
+    "roles": {
+      "en": "Roles",
+      "ja": "ロール"
+    },
+    "scim": {
+      "en": "Automatic provisioning (SCIM)",
+      "ja": "自動プロビジョニング（SCIM）"
+    },
+    "spaces": {
+      "en": "Spaces",
+      "ja": "スペース"
+    },
+    "usage": {
+      "en": "Usage",
+      "ja": "使用状況"
+    },
+    "webhooks": {
+      "en": "Webhooks",
+      "ja": "Webhook"
+    },
+    "workspace": {
+      "en": "General",
+      "ja": "一般"
+    }
+  },
+  "groups": {
+    "workspace": {
+      "en": "Workspace",
+      "ja": "ワークスペース"
+    },
+    "access": {
+      "en": "Users & access",
+      "ja": "ユーザーとアクセス"
+    },
+    "content": {
+      "en": "Content",
+      "ja": "コンテンツ"
+    },
+    "integrations": {
+      "en": "Integrations",
+      "ja": "連携"
+    },
+    "records": {
+      "en": "Records",
+      "ja": "記録"
+    },
+    "usage": {
+      "en": "Plan & usage",
+      "ja": "プランと使用状況"
+    }
+  }
+}

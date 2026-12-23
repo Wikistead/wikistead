@@ -1,0 +1,295 @@
+{{/*
+The five services the application needs. These are convenience services for trying the chart:
+single replicas, no backup, no tuning. Production installs should set `enabled: false` and the
+matching `external*` value for each.
+*/}}
+{{- $full := include "wikistead.fullname" . -}}
+{{- if .Values.postgres.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $full }}-postgres
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with .Values.postgres.storage.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources: { requests: { storage: {{ .Values.postgres.storage.size }} } }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $full }}-postgres-initdb
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+data:
+  # Creates the runtime `app` role on a fresh volume. The migrate hook runs post-install, after
+  # `server` and `collab` start, so without this a first install crash-loops until the hook runs.
+  # A shell script so the password can come from the Secret, and psql quotes it (`:'app_pw'`). The
+  # entrypoint sources it, since ConfigMap volumes are not executable.
+  00-app-role.sh: |
+    psql -v ON_ERROR_STOP=1 -v app_pw="$APP_DB_PASSWORD" --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'SQL'
+    CREATE ROLE app WITH LOGIN PASSWORD :'app_pw' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS NOINHERIT;
+    GRANT USAGE ON SCHEMA public TO app;
+    SQL
+  # OpenFGA gets its own database on the same instance, owned by its own `openfga` role rather than
+  # the bootstrap superuser. Runs on a fresh volume only. On an existing one the migration hook's role
+  # step creates the role and re-owns the database.
+  10-openfga.sh: |
+    psql -v ON_ERROR_STOP=1 -v fga_pw="$OPENFGA_DB_PASSWORD" --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'SQL'
+    CREATE ROLE openfga WITH LOGIN PASSWORD :'fga_pw' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS NOINHERIT;
+    CREATE DATABASE openfga OWNER openfga;
+    SQL
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $full }}-postgres
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: {{ $full }}-postgres } }
+  template:
+    metadata: { labels: { app: {{ $full }}-postgres } }
+    spec:
+      containers:
+        - name: postgres
+          image: {{ .Values.postgres.image }}
+          env:
+            # The bootstrap role must not be `app`: the bootstrap role is a superuser, which bypasses
+            # row-level security and cannot be demoted.
+            - { name: POSTGRES_USER, value: postgres }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: {{ include "wikistead.adminSecret" . }}, key: postgres-password } } }
+            - { name: APP_DB_PASSWORD, valueFrom: { secretKeyRef: { name: {{ .Values.secrets.existingSecret }}, key: app-db-password } } }
+            - { name: OPENFGA_DB_PASSWORD, valueFrom: { secretKeyRef: { name: {{ include "wikistead.openfgaSecret" . }}, key: openfga-db-password } } }
+            - { name: POSTGRES_DB, value: app }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          ports: [{ containerPort: 5432 }]
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: initdb, mountPath: /docker-entrypoint-initdb.d }
+      volumes:
+        - { name: data, persistentVolumeClaim: { claimName: {{ $full }}-postgres } }
+        - { name: initdb, configMap: { name: {{ $full }}-postgres-initdb } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $full }}-postgres
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec: { selector: { app: {{ $full }}-postgres }, ports: [{ port: 5432, targetPort: 5432 }] }
+---
+{{- end }}
+{{- if .Values.valkey.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $full }}-valkey
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: {{ $full }}-valkey } }
+  template:
+    metadata: { labels: { app: {{ $full }}-valkey } }
+    spec:
+      containers:
+        - name: valkey
+          image: {{ .Values.valkey.image }}
+          ports: [{ containerPort: 6379 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $full }}-valkey
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec: { selector: { app: {{ $full }}-valkey }, ports: [{ port: 6379, targetPort: 6379 }] }
+---
+{{- end }}
+{{- if .Values.openfga.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $full }}-openfga
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: {{ $full }}-openfga } }
+  template:
+    metadata: { labels: { app: {{ $full }}-openfga } }
+    spec:
+      # OpenFGA ships its migration in the same image. It must finish before the API starts.
+      initContainers:
+        - name: migrate
+          image: {{ .Values.openfga.image }}
+          args: ["migrate"]
+          # OpenFGA's own role, never the bootstrap superuser. This pod does not read the admin Secret.
+          env:
+            - { name: OPENFGA_DATASTORE_ENGINE, value: {{ .Values.openfga.datastoreEngine | quote }} }
+            {{- include "wikistead.openfgaDatastoreEnv" . | nindent 12 }}
+      containers:
+        - name: openfga
+          image: {{ .Values.openfga.image }}
+          args: ["run"]
+          env:
+            - { name: OPENFGA_DATASTORE_ENGINE, value: {{ .Values.openfga.datastoreEngine | quote }} }
+            {{- include "wikistead.openfgaDatastoreEnv" . | nindent 12 }}
+          ports: [{ containerPort: 8080 }, { containerPort: 8081 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $full }}-openfga
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  selector: { app: {{ $full }}-openfga }
+  ports: [{ name: http, port: 8080, targetPort: 8080 }, { name: grpc, port: 8081, targetPort: 8081 }]
+---
+{{- end }}
+{{- if .Values.meilisearch.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $full }}-meilisearch
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with .Values.meilisearch.storage.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources: { requests: { storage: {{ .Values.meilisearch.storage.size }} } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $full }}-meilisearch
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: {{ $full }}-meilisearch } }
+  template:
+    metadata: { labels: { app: {{ $full }}-meilisearch } }
+    spec:
+      containers:
+        - name: meilisearch
+          image: {{ .Values.meilisearch.image }}
+          env:
+            - { name: MEILI_ENV, value: production }
+            # Meilisearch enables vendor telemetry by default.
+            - { name: MEILI_NO_ANALYTICS, value: "true" }
+            # Hyphenated key, so it must be mapped explicitly.
+            - { name: MEILI_MASTER_KEY, valueFrom: { secretKeyRef: { name: {{ .Values.secrets.existingSecret }}, key: meili-master-key } } }
+            # v1.13 cannot open a v1.10 database, so it starts on a fresh path in the same volume
+            # and the server rebuilds the index from Postgres (migration 206 enqueues every page).
+            - { name: MEILI_DB_PATH, value: /meili_data/data.ms-v1.13 }
+          ports: [{ containerPort: 7700 }]
+          volumeMounts: [{ name: data, mountPath: /meili_data }]
+      volumes:
+        - { name: data, persistentVolumeClaim: { claimName: {{ $full }}-meilisearch } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $full }}-meilisearch
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec: { selector: { app: {{ $full }}-meilisearch }, ports: [{ port: 7700, targetPort: 7700 }] }
+---
+{{- end }}
+{{- if and .Values.embeddings.enabled (not .Values.embeddings.externalUrl) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $full }}-embeddings
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with .Values.embeddings.storage.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources: { requests: { storage: {{ .Values.embeddings.storage.size }} } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $full }}-embeddings
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: {{ $full }}-embeddings } }
+  template:
+    metadata: { labels: { app: {{ $full }}-embeddings } }
+    spec:
+      containers:
+        - name: embeddings
+          image: {{ .Values.embeddings.image }}
+          args:
+            - --model-id={{ .Values.embeddings.model }}
+            - --revision={{ .Values.embeddings.revision }}
+            - --auto-truncate
+            - --port=80
+          resources: {{- toYaml .Values.embeddings.resources | nindent 12 }}
+          ports: [{ containerPort: 80 }]
+          readinessProbe: { httpGet: { path: /health, port: 80 }, periodSeconds: 10, failureThreshold: 30 }
+          volumeMounts: [{ name: models, mountPath: /data }]
+      volumes:
+        - { name: models, persistentVolumeClaim: { claimName: {{ $full }}-embeddings } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $full }}-embeddings
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec: { selector: { app: {{ $full }}-embeddings }, ports: [{ port: 80, targetPort: 80 }] }
+---
+{{- end }}
+{{- if .Values.seaweedfs.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $full }}-seaweedfs
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with .Values.seaweedfs.storage.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources: { requests: { storage: {{ .Values.seaweedfs.storage.size }} } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $full }}-seaweedfs
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: {{ $full }}-seaweedfs } }
+  template:
+    metadata: { labels: { app: {{ $full }}-seaweedfs } }
+    spec:
+      containers:
+        - name: seaweedfs
+          image: {{ .Values.seaweedfs.image }}
+          {{- $scheme := ternary "https" "http" .Values.ingress.tls.enabled }}
+          {{- /* The browser PUTs/GETs presigned URLs cross-origin from the app host(s); the gateway must name them. */}}
+          {{- $origins := list (printf "%s://%s" $scheme .Values.host) }}
+          {{- if .Values.ingress.wildcardHost }}{{ $origins = append $origins (printf "%s://*.%s" $scheme .Values.host) }}{{ end }}
+          args: ["server", "-dir=/data", "-s3", "-s3.port=9000", "-s3.config=/etc/seaweedfs/s3.json", {{ printf "-s3.allowedOrigins=%s" (join "," $origins) | quote }}]
+          ports: [{ containerPort: 9000 }]
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: s3config, mountPath: /etc/seaweedfs, readOnly: true }
+      volumes:
+        - { name: data, persistentVolumeClaim: { claimName: {{ $full }}-seaweedfs } }
+        # The S3 identities live in the secret, never in this chart: they are credentials.
+        - { name: s3config, secret: { secretName: {{ .Values.secrets.existingSecret }}, items: [{ key: s3-config-json, path: s3.json }] } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $full }}-seaweedfs
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec: { selector: { app: {{ $full }}-seaweedfs }, ports: [{ port: 9000, targetPort: 9000 }] }
+{{- end }}

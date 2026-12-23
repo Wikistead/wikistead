@@ -1,0 +1,7 @@
+# Maintenance-time toolchain for scripts/patch-font-overlap-flags.py (never installed by pnpm, build or CI).
+# Pinned to the versions recorded in scripts/renamed-fonts.manifest.json "toolchain": the renamed
+# faces are byte-reproducible only with the same fontTools and brotli (the WOFF2 encoder).
+# Both are MIT-licensed and are not shipped with the product.
+#   python3 -m venv .venv-fonts && .venv-fonts/bin/pip install -r scripts/requirements-fonts.txt
+fontTools==4.65.0
+brotli==1.2.0

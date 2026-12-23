@@ -1,0 +1,78 @@
+/* Alignment of the DS selection controls (radio dot, switch knob, checkbox glyph).
+ *
+ * An indicator drawn as a child of its frame is a second box that rounds to device pixels separately,
+ * so at fractional zoom (125% / 150%) it paints up to 1 device px off-centre while
+ * getBoundingClientRect reports a perfect match. So each indicator is painted by its frame as a
+ * background layer. A registered custom property keeps colour and knob offset animatable.
+ *
+ * Do not use transforms for these states: a resting transform skips device-pixel snapping (and in
+ * Tailwind v4 `scale-*` and `transform-none` are separate properties, which can hide the dot).
+ */
+
+@property --wks-dot {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+@property --wks-ring {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+/* Radio: one element paints both ring and dot as two background layers. A border is not enough:
+   Chromium snaps borders to device pixels but not the background, so the dot still drifts ~0.57 device
+   px at 125%. 16px box: dot radius 4, ring between 7 and 8, each slightly feathered for antialiasing. */
+.wks-radio-ring {
+  background-image:
+    radial-gradient(circle at 50% 50%, var(--wks-dot) 0 3.7px, transparent 4.3px),
+    radial-gradient(circle at 50% 50%, transparent 0 6.7px, var(--wks-ring) 7.1px 7.7px, transparent 8px);
+  transition:
+    --wks-dot var(--dur-fast) var(--ease-standard),
+    --wks-ring var(--dur-fast) var(--ease-standard);
+}
+.wks-radio-ring {
+  --wks-ring: var(--border); /* the same token --color-input aliases */
+}
+/* Checked via an ancestor choice (DS list/card rows) or on the radio itself (the bare primitive). */
+.group[data-state="checked"] .wks-radio-ring,
+.wks-radio-ring[data-state="checked"] {
+  --wks-dot: var(--accent);
+  --wks-ring: var(--accent);
+}
+
+/* Switch: the track paints its own knob. Whole-number geometry (36×20 track, 16px knob) gives 2px of
+   space on every side and exactly 16px of travel. The knob moves via background-position-x, with no
+   transform or second box. */
+.wks-switch {
+  background-image: radial-gradient(circle 8px at 10px 50%, #fff 96%, transparent 100%);
+  background-repeat: no-repeat;
+  background-position-x: 0;
+  transition:
+    background-position-x var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+.wks-switch[data-state="checked"] {
+  background-position-x: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wks-radio-ring,
+  .wks-switch {
+    transition: none;
+  }
+}
+
+/* Option details are shown in a separate floating panel raised by `ui/Select`, outside the row. */
+
+/* A closing dialog must not keep taking clicks. Radix's `Presence` keeps the overlay and content
+   mounted until the exit animation ends (~175ms in Chromium), so clicks during the fade would land on
+   them. The exiting layers stop hit-testing immediately while the fade plays.
+   `!important` is required: Radix's `DismissableLayer` sets `pointer-events: auto` inline while a modal
+   is open, which outranks any stylesheet rule, including a `data-[state=closed]:pointer-events-none`
+   utility. */
+[data-slot="dialog-overlay"][data-state="closed"],
+[data-slot="dialog-content"][data-state="closed"] {
+  pointer-events: none !important;
+}

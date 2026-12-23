@@ -1,0 +1,1400 @@
+{
+  "001_tenants.sql": [
+    {
+      "raw": "9908ae6784e069f70cb181d942044e17ab37d1c9873644f7ca918eb9c7f20c8b",
+      "v2": "v2:7749b1a64f43e82473c626a3b1ad7fd08cb41515ef91f54820dfaec986c16492"
+    }
+  ],
+  "002_spaces_pages.sql": [
+    {
+      "raw": "faf1c5e73d02c560d2ff4889e5d402a2e3abdb579245fb22a8bbf133aa858ded",
+      "v2": "v2:e530e95e7bde0bd0246381c878d21bc2246fa266071129866aef9dadacbeccf5"
+    }
+  ],
+  "003_billing.sql": [
+    {
+      "raw": "290b4c2b671e037a39f0de03927ffa1da5a8c3ba5ecc9b5c38b607e5c2a04cf1",
+      "v2": "v2:51fad99c64e1088ef0942816d7a148389beafdd500d5b13beb5d88537731bce9"
+    }
+  ],
+  "004_search_outbox.sql": [
+    {
+      "raw": "2bd7fd77046a2350c69aca4e355cdd44e53be9b99e69984ab9c6e4e00647e7b6",
+      "v2": "v2:bffe15431209ae579189402f285b24d807f70b51dc905a4650e6b34253367988"
+    }
+  ],
+  "005_attachments.sql": [
+    {
+      "raw": "87c987798752fb2e1e328940bf861d87231400d77ef0f3cf306cbe4e637817de",
+      "v2": "v2:eb6bf013dce3fab6d53ea3c3bf706bd55a137b73250cddd83e609d00fb4cf152"
+    }
+  ],
+  "006_ydoc.sql": [
+    {
+      "raw": "5c3512307f59eda585d3f8cba8919784dc87a7a48ac3da4aabb50a36d463649f",
+      "v2": "v2:f1788faf4c62814b25e0dcd9c62558c9b08ce69f711125d23178b5540b9c3f60"
+    }
+  ],
+  "007_revisions.sql": [
+    {
+      "raw": "6575a87472859f76dba0deaea47fcdcad2946392ca2bfa78410c1e3ebda23ac0",
+      "v2": "v2:db0e4b3333f4f6b912a0a0a4b23a6e21c88a1191629b8fcebd363dc782a61c7d"
+    }
+  ],
+  "008_public_render.sql": [
+    {
+      "raw": "095ebd8744eee9f66f0e8922c080104f39c611dcbfadc76fa60c2d30e3895f34",
+      "v2": "v2:0ce0ea9027d1a0304cc67e42da1ad8aab8cfa82113b9cd308cdec3bbbbeaf9b6"
+    }
+  ],
+  "009_api_keys.sql": [
+    {
+      "raw": "a15e5b9d51e4b55c12b4ab0a79469ddf84d3d116f916f86a9b383d0c801c370b",
+      "v2": "v2:98b9021b499a5327edd6bf32cf38f66d9b688d7b83e0bc64dfb3ca892d44295b"
+    }
+  ],
+  "010_share_links.sql": [
+    {
+      "raw": "828d4238331e989db61a7d39c80b10e1ebf14ec13bf48f661dd1ca2787a72417",
+      "v2": "v2:dfe820558de9b931933b1421c1d66d752f472ed11e60226dde0b574aba7749b9"
+    },
+    {
+      "raw": "985c03a687be526eac30620092092fe780946b1080bcf7643e037aead3fbe25a",
+      "v2": "v2:dfe820558de9b931933b1421c1d66d752f472ed11e60226dde0b574aba7749b9"
+    }
+  ],
+  "011_page_nesting.sql": [
+    {
+      "raw": "221eb38eec7e50423b1c048bdb9eaf35729842291eb2104279fa69e302213c18",
+      "v2": "v2:a5fcbac9f082019614e562e7db4063938ecccd8a8e02b91c4ba61f9c6084dbc9"
+    }
+  ],
+  "012_oidc_members.sql": [
+    {
+      "raw": "68624271f76e2f6c3a18ca72573d66b8865223b08b5a3210bf8401e855f9902a",
+      "v2": "v2:9286c4e8e3ecedbe8e4189d7c6c807f5a1d573a76158b22db291276a69114942"
+    }
+  ],
+  "013_invites.sql": [
+    {
+      "raw": "032e04f8b12c43613ae97a144cafa2e6420e3d0528599c07b178957777248913",
+      "v2": "v2:d21f47477d9caca1938e28b29d0e04321e6eab7d7cf4b580b5dbb64535e83153"
+    }
+  ],
+  "014_comments.sql": [
+    {
+      "raw": "665397a9e317b9935077f24597d049ec4c78c7773d60901c242a91fdbacf4016",
+      "v2": "v2:622a70b3dce2ae47dfa693b535df585482ddd38c0ee09d59cf3e0243d3400c9c"
+    }
+  ],
+  "015_search_outbox_claim.sql": [
+    {
+      "raw": "eff82a9a5fde771ef892539468a5c22250ee0fb371508fe59cd97d94915e5758",
+      "v2": "v2:0e64c7684cfe33830975c4e06deacc2582309424e5ddc80016b810c6075f742c"
+    }
+  ],
+  "016_publish.sql": [
+    {
+      "raw": "6ee6c4b5c617b49de31670283ddceb7c5a7dc5aa905cd6caa3dcb19807c2c888",
+      "v2": "v2:c52d39bc38119a7fe5758ceb9f389fb3e7c735be19b304e8d8b3cee16430a4af"
+    }
+  ],
+  "017_unpublished_flag.sql": [
+    {
+      "raw": "2c51b227192a68ea8d1f4ef9e789c07d968bac9e06e50fd8847c612341b12121",
+      "v2": "v2:496d148ecb92497efd12bf8f23c617d4174cc33b7780bb78ce150fa24e534fd9"
+    }
+  ],
+  "018_space_settings.sql": [
+    {
+      "raw": "632568b2bf33e770792d6924340400cc9c8d49a1fd493a754ca02ecbbc62f0db",
+      "v2": "v2:23cc41186e7ea1c0fc684627302e0e6918f47b109af7b222d8ca85cb104591b6"
+    }
+  ],
+  "019_tenant_settings.sql": [
+    {
+      "raw": "b3bef06082b535094f878e4a4290a632b242a1d46505236ef1b14765d212f599",
+      "v2": "v2:358478bb4dee1929ac26a808fb6ddf9e2722ff9a8f60460e37676536c94b8075"
+    }
+  ],
+  "020_tenant_logo.sql": [
+    {
+      "raw": "64f3e5a0779213a5854df533871be5ac303b589a860ed4170116804465a8fd6f",
+      "v2": "v2:22cc0ac6948ff9ac7b864e042d7f6b9333a7b0573275ca6716bf8a68720a1653"
+    }
+  ],
+  "021_api_key_scope.sql": [
+    {
+      "raw": "d33156f29490b76fd75d64796f5ea0dedbe1a8e6f03495c3ad1b6cb126a1c8f1",
+      "v2": "v2:2265fad553cae4c6fbd342871fd18a247bf8080e97ebf04d501b4e5280285659"
+    }
+  ],
+  "022_member_picture.sql": [
+    {
+      "raw": "0d11a8be04894dabaf9ca1f23312808a83e7f53e9ca70c31c04140cc65b13809",
+      "v2": "v2:6843561ea69224fb984383b0510ac056bb654d546c3efcdfe926cc60f2952894"
+    }
+  ],
+  "023_space_icon.sql": [
+    {
+      "raw": "9e4bb3e2b371af4ab9d354d974eb733bcdbcd45b8d1e7aaf3b55284994481e31",
+      "v2": "v2:5eda765b6791af49af42d500ac92ed6b97b8bea24f3b657404c8193a7d5f380f"
+    }
+  ],
+  "024_space_icon_image.sql": [
+    {
+      "raw": "fd2c0599d9ede0d4a7180d01e20a596e74ae6a24b72d3607d5e5d29937d6a152",
+      "v2": "v2:94382fa47bc294745deedc725a56567766731e04d4b3607419212fcf4a3ee9f6"
+    }
+  ],
+  "025_member_settings.sql": [
+    {
+      "raw": "de6ea1c5953055b46e0d586573dc57dafc1c1e94ccad72d2302a57b2f30c3c6d",
+      "v2": "v2:b45c5c7c1175e3e7c4a47208e8b30bea68af6c7893481f0a87312b083deea171"
+    }
+  ],
+  "026_member_keybindings.sql": [
+    {
+      "raw": "8fbc1e51f33d05cff56964c0a95b93059262eadbedc03d8004cdbe2c247c8839",
+      "v2": "v2:abe3a54de5a271731d72dceca8d113afd5a16053f9a822fb8fef71ec5aeb9fe1"
+    }
+  ],
+  "027_prune_revisions.sql": [
+    {
+      "raw": "0221f3b1018f16e0dce32dbf81361ae8f40ba06a857b8565ffa55a9648df7632",
+      "v2": "v2:2f7e0c0a327dc22848b917d50097684a02e66d06d5505a00950d041190e0ed7c"
+    },
+    {
+      "raw": "0535beb38cb676719cc312ad9e777c1e8632413c9cabf79e93972acf85b10897",
+      "v2": "v2:2f7e0c0a327dc22848b917d50097684a02e66d06d5505a00950d041190e0ed7c"
+    }
+  ],
+  "028_checkbox_events.sql": [
+    {
+      "raw": "06850fcbac34ab59c245c09d5ff2c08e6b89f46171c733c82177531cf2ab5010",
+      "v2": "v2:3781be5f7e293531fb22a9d79c70124396e2cea8a960c23c902269688bc378a2"
+    }
+  ],
+  "029_member_display_mode.sql": [
+    {
+      "raw": "43d642d9b32b7ef49624763c187c03d923ccb3e176b11bfd85c3232af2f0be35",
+      "v2": "v2:3b0366d0334096caaa648d4d594d4165a07e113efde2885c9f871181583e0cff"
+    }
+  ],
+  "030_tenant_oidc_groups_claim.sql": [
+    {
+      "raw": "ffba4b5525d6d162196a57409369ecd11345668581167179f59545cec1d086d4",
+      "v2": "v2:da318a965903809abe10d9731a28b16ff74b015edf7de41e997a5ea3b72f81ab"
+    }
+  ],
+  "031_orphan_claims.sql": [
+    {
+      "raw": "3f1a9a9ccbff25656cb2a51d77790a4c1d88b20ea32d9a2f951625938fe1f6a5",
+      "v2": "v2:9b0fc7da4f039c7f821b58770a699255617adc367a5ca3e848df4fbf336398b1"
+    }
+  ],
+  "032_orphan_claims_grant.sql": [
+    {
+      "raw": "011d7b1e9da3d03673aa2c380767fd0cf842115aa0a697a6dd893e4511a66f17",
+      "v2": "v2:5c89ed84a6d3c1a591cfe6e8df4423711f083a2f136b3379403297a9c917499a"
+    }
+  ],
+  "033_revision_ydoc_key.sql": [
+    {
+      "raw": "2f4190447bce5925611e375028c620144422e84b7daccf15d82df55a14619507",
+      "v2": "v2:a4bc5ca8f2ec1b8c80b19f86d93ad532d171711bde3b283f27e4e2ba84e3c10e"
+    }
+  ],
+  "034_revision_gc_candidates.sql": [
+    {
+      "raw": "9ba2f9fcf1e785d0e80dc26ac8e8292b315dfdbf9a9ca573cb9b645f5ef92853",
+      "v2": "v2:f37c391269adecede2538af09b70200c6a32b4f4d8c9eacf6caf5016c742cb4f"
+    }
+  ],
+  "035_custom_domains.sql": [
+    {
+      "raw": "a42d1408e9edf4173d240c0e13917d674f65c8a39a2d1f1eb545537d94d062bd",
+      "v2": "v2:11605c0a1f72d774bcadf7f3c5a27132bc5716e13925e951f1175551d286a85f"
+    }
+  ],
+  "036_pending_plan.sql": [
+    {
+      "raw": "d20f34edf02ae1f9f50c329652894a9043eb2a4b4008909790f05b814d89deb4",
+      "v2": "v2:24a4230c73f55ad83572a41ef1a02f06e356d22ca528053fcd25b0aa3bb14d4a"
+    }
+  ],
+  "037_member_deactivated.sql": [
+    {
+      "raw": "d0b063988d8b7bd9460a65ff091ab22e4d2506087a7f21d92bdcbc5f26eaee7a",
+      "v2": "v2:846cf09b3eb081a93ef073c6da2b9a59d5dbec320fc04f3bcd1eac46a7ef915d"
+    }
+  ],
+  "038_tenant_saml.sql": [
+    {
+      "raw": "8daece5a48c96ac05c83250e838bbde20179e0169c9aa59660161e083fcc75b2",
+      "v2": "v2:847023bd832bed7e07158533ff747eed50e3874c6523eb11f7be4afc3e5520c6"
+    }
+  ],
+  "039_scim_tokens.sql": [
+    {
+      "raw": "1e01ebfdf4bd6e2635bf9668ddfd2878f0b05014e74336bcd971d3d7ea33e6f3",
+      "v2": "v2:deaf68971e1e9453e2fc610a84d952436880b062cd2c089489f22e13aeb77765"
+    }
+  ],
+  "040_tenant_ai_enabled.sql": [
+    {
+      "raw": "f828212ca42c07f908cb214ea38b080064bd029850ae050f180517c038760168",
+      "v2": "v2:a1c6f58df9dc9f9e5dc2e493f6c312058cf76b86c27758a799dc25382f82bc06"
+    }
+  ],
+  "041_member_external_id.sql": [
+    {
+      "raw": "caf7249284b39ff4f3b59d1db9fd70e5b1d5921276d27851c467baddb1e087f4",
+      "v2": "v2:cd5388cdeda00a96f73168fb0eb2cfa6c7511c14fb7881316c3416f41f39a499"
+    }
+  ],
+  "042_member_deactivation_reason.sql": [
+    {
+      "raw": "3238fe3f6691ec8f22f29a93312a270137394abe67431b3f1c61a521f4cf1d58",
+      "v2": "v2:95a55587d1bbdb8783d883db9ffb34ce863ea8d361b798f7365ebf01ae063172"
+    },
+    {
+      "raw": "3b20b75e6701ea0db3ceeaff943a59eb0efcf1093092afefcf745773f5d23851",
+      "v2": "v2:95a55587d1bbdb8783d883db9ffb34ce863ea8d361b798f7365ebf01ae063172"
+    },
+    {
+      "raw": "c6f5218c5aed12b6ac213a3025842ffe317154c51a1a6cf5067c06304481f95e",
+      "v2": "v2:95a55587d1bbdb8783d883db9ffb34ce863ea8d361b798f7365ebf01ae063172"
+    }
+  ],
+  "043_audit_log.sql": [
+    {
+      "raw": "267538f79a836c1154460c0db0d6342828503d455803921b1f54c4b26cf9504f",
+      "v2": "v2:d752d0c988dcfdcb949a21e0a4cdb1a2cd898bc5bfa61d81b8aaaafb23f6f579"
+    }
+  ],
+  "044_tenant_embed_providers.sql": [
+    {
+      "raw": "4164b61548052f2cdf94fe54ac4bef8d20edb823fe7f731ea415a60279102dd6",
+      "v2": "v2:4dfdaa24a10d5d7d6edcfd57683bbfa2821db66385ae57920dce6034029798a5"
+    },
+    {
+      "raw": "6f6a2dee5f0ecfb0524ef1aa8d5f68e97ba664308c32775e961efde8bb374bb4",
+      "v2": "v2:4dfdaa24a10d5d7d6edcfd57683bbfa2821db66385ae57920dce6034029798a5"
+    },
+    {
+      "raw": "cb8dab53131533a2c47f8e025180673a564280dbac451d1cc00a6eea862453a4",
+      "v2": "v2:4dfdaa24a10d5d7d6edcfd57683bbfa2821db66385ae57920dce6034029798a5"
+    }
+  ],
+  "045_usage_counters.sql": [
+    {
+      "raw": "8807025a47cf0ee7014a1c3c3fc04be7b11fffed133b4c81d3a6b69cd343c300",
+      "v2": "v2:a91db194b6f653ce669436bc83bfae84b757c0c41667438bbfcc1aa1a453644c"
+    }
+  ],
+  "046_usage_alerts.sql": [
+    {
+      "raw": "141b9d539bcabcfbc34c69fd52d069027b81d76bdbdd400b016f217d607148aa",
+      "v2": "v2:b7b6d2fa05bb1332f6f59bb4ae7adfc72d707d7b2ab0d99fa8b243acc98d3260"
+    }
+  ],
+  "047_operator_audit_log.sql": [
+    {
+      "raw": "3064f6f9677690e35c1873e126878718b424ee8ee707ccc3c42b6fc1382981d2",
+      "v2": "v2:7f0eac375c86e1be259901920a1f39fa5a94e99e60aa72524902c6bf633f2a6f"
+    }
+  ],
+  "048_oidc_enrollment.sql": [
+    {
+      "raw": "3c71e73b93ffad5db06eb14e89775df355f7d9a661ef9481b97544f47d9d4dc5",
+      "v2": "v2:fb495d529d42179cbd329251f19238df962b7ac3b9015a50fe4eae7eab90100d"
+    }
+  ],
+  "049_page_authors.sql": [
+    {
+      "raw": "1c1994b8ac167ee63f4b1a214d8ffd0bbb8e54c64cc1be40dada60af5d4bde96",
+      "v2": "v2:e55576fca88f036a37f500461d50f301eeb3f224043ed7a9cdbbb953466e9938"
+    }
+  ],
+  "050_share_link_revoke_failed.sql": [
+    {
+      "raw": "f47773989b1499b9e6791c97b736f04db76d9c723053abcf5a3ecd09621c48f9",
+      "v2": "v2:837478147c0df77d955971353bd8e6cffafa2462a9bf1e1f72d85dec78a0c2db"
+    }
+  ],
+  "051_templates.sql": [
+    {
+      "raw": "321a611dfe60cc96691d70c251e49f0de6e0ada845de04b932dc303e8d30d3a2",
+      "v2": "v2:be32e02919fb06678d66ca36a9e750140cf648a106ccb88ed066a008eced1879"
+    }
+  ],
+  "052_personal_space.sql": [
+    {
+      "raw": "71f6396dd8649608b1844edb050421412c30a28639b790069f7a2aecdf21a9d9",
+      "v2": "v2:8914b55e6a8169b10f842c97753707436bf9498a6d08091afab4da4cbfdfbb0c"
+    }
+  ],
+  "053_share_link_password.sql": [
+    {
+      "raw": "3a9be0b372e45f44c4520f83c993019c8c4e86a066f5399db10f9c6f7c5810d0",
+      "v2": "v2:6abedc5d18eaf336f7ed91446ea65916db4ab0f2bc23cf3276935fae6b14593d"
+    }
+  ],
+  "054_webhooks.sql": [
+    {
+      "raw": "d689bd87f980d88a6f6aff23e81454ece8a0d4e13041427013855901c58cb069",
+      "v2": "v2:640667e7ebe7692f4577b1fb0d89831ec8a227b588783e70aa10dab429c15ef6"
+    }
+  ],
+  "055_tenant_public_enabled.sql": [
+    {
+      "raw": "5c3603597bc723d2ad4ec440148e6753ab79f80b7fc93a11073a706aef1aab45",
+      "v2": "v2:1afd04f19e17819ee43cf637950cf290bd4f331002b55b6e1914f71a43e61907"
+    }
+  ],
+  "056_page_task_progress.sql": [
+    {
+      "raw": "3a4fdd0f239cb8912ed3fc2934e1e3bf4257ae0252f8ae7e04d9532532927c7c",
+      "v2": "v2:e69bc8f9fb68e102db27545774d2aa0f585d9fe13234d1cd419c97755be42cd1"
+    },
+    {
+      "raw": "87061427d570ecfeefbe823b292c8d6d934d1730345e4f69c5f2f7f14a14743b",
+      "v2": "v2:e69bc8f9fb68e102db27545774d2aa0f585d9fe13234d1cd419c97755be42cd1"
+    }
+  ],
+  "057_member_pins.sql": [
+    {
+      "raw": "e30502a5f2c2f6ada22a475cf27a54486bd9df2325d7532fc50969ea6a92e4d8",
+      "v2": "v2:dc643c4294b71fd4f943ec76fac7670b40aacae9d7c2de0b58d4f98520c35db7"
+    }
+  ],
+  "058_editor_chrome_onboarding.sql": [
+    {
+      "raw": "31b3226439adee55496c73e3b9da995f4eb9a28ae293cced98ea1e41332d12f7",
+      "v2": "v2:91bbe864219280b8a8f4736249e9e3d91b0770054bcaad74ee2075eb14bb0847"
+    },
+    {
+      "raw": "cfe6a33ffba4d69f6045d9585f22f8ba35f8c04544d3bca50347d09fb8df1fe4",
+      "v2": "v2:91bbe864219280b8a8f4736249e9e3d91b0770054bcaad74ee2075eb14bb0847"
+    }
+  ],
+  "058_space_noindex.sql": [
+    {
+      "raw": "3d8d0f860419dd2ec1795b7648f8b0a2d2f3222bdd93f42f3bb6b75c9da23524",
+      "v2": "v2:5ad524263730c0254c73bd402070f5b94a01480f87af038dd1c84162770c1194"
+    }
+  ],
+  "059_attachment_inline_kind.sql": [
+    {
+      "raw": "bf6a545e18a64a4efc856ac6cd7885434f022f6525211e85ee6a4e0501e55bcd",
+      "v2": "v2:528f4ddcf1a56ff649bd84dd1dc67d5cdd1281530b5017534a8ba7cc21a2931a"
+    }
+  ],
+  "060_watch_notifications_feed.sql": [
+    {
+      "raw": "8c2c721fe46a29a9478f7f22e8b27af92c2ebbb9702497fb87a9e01d4283a83d",
+      "v2": "v2:3225bad0aa75c15491bb0f805609049e0e933423d91655d7f60db15088697a7e"
+    }
+  ],
+  "061_mcp_oauth_clients.sql": [
+    {
+      "raw": "0b4e8f8a648a0621b296710de393befb45a863aa2c1924be1ef516d3d6c84d8b",
+      "v2": "v2:431717f7573c0e3f7bb4fd6d55200efe189fc1357f64906ee6cc89e6e6a79e8a"
+    },
+    {
+      "raw": "6b37ef69476a5091118dda76e2a102951c59a913a3dbf15974857a2fc6ce3c6b",
+      "v2": "v2:431717f7573c0e3f7bb4fd6d55200efe189fc1357f64906ee6cc89e6e6a79e8a"
+    }
+  ],
+  "062_page_query_snapshot.sql": [
+    {
+      "raw": "3dc64ec5ec51812714bb6ba86c20ff91ff625143697a48ad50ddd016e81cd790",
+      "v2": "v2:a28866a046336bfdbc75c0e114dc5e17cd35071ceeeb9f5abcc61acf0996eb24"
+    }
+  ],
+  "063_tenant_abuse_filter.sql": [
+    {
+      "raw": "2248bfe94cc9c1935aed8288e1a226534b64b7299a9a45aea7ad2c383b7101b0",
+      "v2": "v2:a5889bb93a61187818d1c1a7e84f52bfb3229c786f2839f12bec6454e3983da2"
+    },
+    {
+      "raw": "53d44f2e6457c05c71e7cc4564f81621a1509923964ee055cdac152913dda4d2",
+      "v2": "v2:a5889bb93a61187818d1c1a7e84f52bfb3229c786f2839f12bec6454e3983da2"
+    }
+  ],
+  "064_patrolled_events.sql": [
+    {
+      "raw": "5300435c6499cd90eaded9dc4d3914eb5b07869bdaf56a2c16cf26af36d4ac14",
+      "v2": "v2:2083fcdc8786eac10ad5825dadeb4cb41da7aba5762e7324ace60b787e5c7ebf"
+    }
+  ],
+  "065_page_links.sql": [
+    {
+      "raw": "757046801f84722a0eb4ffa9573981d0e10385b867d7be6396e908cfdb4d772e",
+      "v2": "v2:76dc7e350388f04bc3cd0d2a3524624d4d6d321baa5cec4c58e331a4d440ddfb"
+    }
+  ],
+  "066_page_tags.sql": [
+    {
+      "raw": "35d7dd40b44a13502373ce41b43333dd4c7232eb6342c9c4e3600b6b5324bb85",
+      "v2": "v2:a640775399e9f60b3823ae4a21a880f4c3d6d55d3dc98040dad214e804c3458c"
+    }
+  ],
+  "066_tenant_abuse_rate.sql": [
+    {
+      "raw": "deeafe3dd8923fef5d8eb96be42d680acad544fffc34c3c32f6adb7aa86a4129",
+      "v2": "v2:16b8614adc2137c9ab77d088cc34a24f8b8192e7fb2d52f9808e8b4152395b50"
+    }
+  ],
+  "067_page_trash.sql": [
+    {
+      "raw": "1594b7cafab6cb094807e5e80a5b62e6996b787e0cc7b814ff87ecabf4b46a1b",
+      "v2": "v2:492f5fbbf7a639f00ac9b48f38726258dba523332a2f74e5daf2935a8d654e8d"
+    }
+  ],
+  "067_watch_prefs.sql": [
+    {
+      "raw": "a3e719c0f79ec59ae614afd14a42ddf41edf1a9ae11f6a9b6d06453b7748c259",
+      "v2": "v2:f96b7addc602eb2136c40ab8e56f0f193c66038f7aeb02feab7e75d8eef25c7e"
+    }
+  ],
+  "068_tenant_guest_create_caps.sql": [
+    {
+      "raw": "2aa6bf37940bfc570fccdba098c416fabbc720c243d3ca92ba4b4cf7e3137c05",
+      "v2": "v2:cfea111ed1e3c6ea4918f106f12da66482bdd0211802b09fcbec04fbf237beec"
+    }
+  ],
+  "069_tenant_default_lang.sql": [
+    {
+      "raw": "43f04072d8d54953d44c2ccd84435656dcb2affa1ed40cd33b570b1a6955cb52",
+      "v2": "v2:7cb9555fa54ca49950a4dd18a2734c55bd1c697b937f0f487a59ecee91195ac5"
+    }
+  ],
+  "070_permission_policy_knobs.sql": [
+    {
+      "raw": "bc399c68cd83056e0938ebdc74ac691ced25d74b7de97b7e7a0402a7a4659278",
+      "v2": "v2:a9708098515e1acb0df1317e736318a7e1f66e93e6b54d27595b9b0233cf4c14"
+    }
+  ],
+  "071_space_home_page.sql": [
+    {
+      "raw": "35aabd9f7abd07487db9a05f9d5a0776afe91f6cbdba57686726c2d0dce6b8db",
+      "v2": "v2:b35df50fc318005723cdc277366a398ce6b26abd58d8fd8c7476deaa1b46d248"
+    }
+  ],
+  "072_custom_roles.sql": [
+    {
+      "raw": "9794ae8cfaa52d7e25636fb85b8c7f1dd7f447f5bb333375fbc4f4a23e1eaff2",
+      "v2": "v2:b6f3037caa95391d74744a86373edc9b502e125b1513d67724eb9e3c15c1da7e"
+    }
+  ],
+  "073_role_assignment_ownership.sql": [
+    {
+      "raw": "6c04bc3f84367bce778105da257eed259564eff67880a2215bc47c5779081a5e",
+      "v2": "v2:2c7bb69a1c06b65e1371d3f49585b9702334e1c943d67ec40c46be8be01e1d0b"
+    },
+    {
+      "raw": "a7941231a31856005ba42ff5a81eaa8b50704f442dfd6d3ad4856ab29b637b49",
+      "v2": "v2:2c7bb69a1c06b65e1371d3f49585b9702334e1c943d67ec40c46be8be01e1d0b"
+    }
+  ],
+  "074_operator_console_role.sql": [
+    {
+      "raw": "7eb71942943ce20dd362a3443d83fd867b44d3d1835aba4382104e2b4d301063",
+      "v2": "v2:3947793fafda4c995f6c02de63ea615b321971d16cec2f7b1ef0bddaa1e4493e"
+    }
+  ],
+  "075_tenant_scope_roles.sql": [
+    {
+      "raw": "e520fc6398b49f6272dd69d856d636c5e4931254509a2ac065b317edf311c2e1",
+      "v2": "v2:d02344f64698c884d851101a43ad6ff3ff9c69492bafb230f6e7ac54a7b348c8"
+    }
+  ],
+  "075_tenant_transparency_log.sql": [
+    {
+      "raw": "1bd71577c106d7fec93d4fb0747da6529d420e254ee95df0852d7c56201a24fb",
+      "v2": "v2:23682c5a460d57077af6039a7dbd607c669d8f92a576b7d5bad0576f080c9aa1"
+    }
+  ],
+  "076_delete_mode.sql": [
+    {
+      "raw": "b59a3e31bfc825198efefffff5fcb312069a99dce93e93b5ffd3a3acb66de7bf",
+      "v2": "v2:b9bcbb6b0283830538e8d574e45c01b0bb03d1eb65a15a3a15fc90576d18f06e"
+    }
+  ],
+  "077_home_title_backfill.sql": [
+    {
+      "raw": "9140f1414f47ad74e6e03bd08fb2cc9cf74fe57f63191e6a3983e25b8da1d42b",
+      "v2": "v2:c70cf0a8f9539fcc4165b0ff2915ae33c303c80bf1d43de810865a187cecf85f"
+    },
+    {
+      "raw": "fd009fe8248de8f8c787db2de2c0fea8816ab243dd62ed1f74eb68d4b4218068",
+      "v2": "v2:c70cf0a8f9539fcc4165b0ff2915ae33c303c80bf1d43de810865a187cecf85f"
+    }
+  ],
+  "078_api_key_issue_policy.sql": [
+    {
+      "raw": "a5c465d787b7148631abf7dace17d48c58fa22f46fd8d78a942b976c927530b7",
+      "v2": "v2:087f2fe1c16d08a20d7e1c6151f1612f75fb051c8f16c24a791a627a42ef11b4"
+    }
+  ],
+  "079_guest_search_rate.sql": [
+    {
+      "raw": "cd550a85c376ca35bdf0be97a0f5ded76999db283085d877c2fa4949b68c0009",
+      "v2": "v2:ea916fab5b0486996ac588f14ba6d1e8fca9b8fbc4b60bde22487c629d8e4dca"
+    }
+  ],
+  "080_page_analytics.sql": [
+    {
+      "raw": "e799f4b657e9ee6d6daf193b111a2295dfbf220a60029d7cabcffc425defa999",
+      "v2": "v2:0ccfa081b0c164da23b77d53ab5a8d1ae743f499cbc1aa1937e15dbe16e3ecf5"
+    }
+  ],
+  "081_group_role_mappings.sql": [
+    {
+      "raw": "501104e091cd9a02cadfac50d4f0572898e2a144ad4b40b89aba24f745f33f53",
+      "v2": "v2:73a1d7ec1df3ae6d36a87cc6c1f2830cd9b740232aab668d186ce8cb78a46962"
+    },
+    {
+      "raw": "bffd53b320669012134281c1825d64499042e1819820de30fc84db765cf8c54e",
+      "v2": "v2:73a1d7ec1df3ae6d36a87cc6c1f2830cd9b740232aab668d186ce8cb78a46962"
+    },
+    {
+      "raw": "ca6eee550deafb24d4067da51202077e8ef02bb4bd58de01544e813d53de5497",
+      "v2": "v2:73a1d7ec1df3ae6d36a87cc6c1f2830cd9b740232aab668d186ce8cb78a46962"
+    },
+    {
+      "raw": "f245fca7c6b00a2a5f4c6ac59b6907f8975840f013b8d03aeb246065124c1631",
+      "v2": "v2:73a1d7ec1df3ae6d36a87cc6c1f2830cd9b740232aab668d186ce8cb78a46962"
+    }
+  ],
+  "082_space_abuse_filter.sql": [
+    {
+      "raw": "bcc675ce38b4ac4b89d47b3c209fdf1c9f793a6ab7347ba58b1dec9cc9310b76",
+      "v2": "v2:e6d2e12aa79ed53c7c84eda8879ed8e613308eab89c65cb776cc9e3fe3711dbe"
+    }
+  ],
+  "083_member_identity_source.sql": [
+    {
+      "raw": "9885a6a794576210c3875bb5490d4dcf1b0fcee9d08019c03a250d3b70210bc8",
+      "v2": "v2:88b7c18bafd51446ff27c12f271220210c358c54d595c1eabbb05b5c1ffb0340"
+    }
+  ],
+  "084_retire_api_key_issue_policy.sql": [
+    {
+      "raw": "42e02a72dd96af51b4ab7bccafd6cc630253edd1198abaa2b4964cf97d9e08f7",
+      "v2": "v2:bc387255608f22ff8aa566beca2eff1e06004645d54ec3ec7370883f6011d58a"
+    }
+  ],
+  "085_group_admin_mappings.sql": [
+    {
+      "raw": "ee55c51574ffb411cdda65b58061dcaf306e097cb81932c4b1f4119fcc0df34e",
+      "v2": "v2:f0f89d05921c646c483459374c0ffcb2407994f8179d5d227d458c89d24283d6"
+    }
+  ],
+  "086_builtin_role_assignments.sql": [
+    {
+      "raw": "b86d9cbe420da5d3e9102be30f978d87c7d0787600ec31ead22a3c2fc3d95938",
+      "v2": "v2:aa1d1afe3022d267e3c58418291dcca5aceebf92e310bd35d8949366dfc4753f"
+    }
+  ],
+  "087_tenant_login_prefs.sql": [
+    {
+      "raw": "c6847dc13a2960d6cfe03aecad5faba09eecce01a27b70622a9f3f2b72b06ac9",
+      "v2": "v2:a1eb2d5555118d83ccd1bedacb561f5110978e26a367060324dee6babbc9532c"
+    }
+  ],
+  "088_builtin_group_mappings.sql": [
+    {
+      "raw": "dbcbc56055cc51a690e4ae58b3854445c1d2c19994aef85de0ca51cf992812fd",
+      "v2": "v2:0de79b6adf230e852f81d015bfea559abbfd290b45b64dcabbed3270c35a9ab1"
+    }
+  ],
+  "089_email_outbox.sql": [
+    {
+      "raw": "74a2dfd7056607b2209cd88c03cac9a76099211077324166cd723470cac3c9f1",
+      "v2": "v2:4042cfc9fa1e5215556dca6a09fefb6fbfb6a04435d91ff2bb96c4aa5643a10c"
+    }
+  ],
+  "090_email_prefs.sql": [
+    {
+      "raw": "f79dc467106894f554ae0dd5b29e6c9621290f17519c20874134e1df3359233c",
+      "v2": "v2:7b38c291b2b580abf0dde070f23f54cfc8c842faaebbf6b8baedc5182a670506"
+    }
+  ],
+  "091_email_digest.sql": [
+    {
+      "raw": "79e582a27289954d9fd8ab63b2946a1ffb906f4fd8d7d8ee8ac1c7855070a215",
+      "v2": "v2:687d3179f655d739b3efdc99819789347b4f7e6dc3ad89e9d3dc2ae7b086c7dd"
+    }
+  ],
+  "092_login_connections.sql": [
+    {
+      "raw": "0cc80abc28a094dd5dd4229391d23d4015d96f738ef187b87bddaf18d964a209",
+      "v2": "v2:c1e2444810bb118c32cb1a1c78f30dd5e3afa858d8ea88c05d8e32ecd43f160f"
+    },
+    {
+      "raw": "175fad3b2a20fb1312cf9109ed7e7ac1a30d9724943470d7e39001dd66f2b931",
+      "v2": "v2:c1e2444810bb118c32cb1a1c78f30dd5e3afa858d8ea88c05d8e32ecd43f160f"
+    }
+  ],
+  "093_connection_group_trust.sql": [
+    {
+      "raw": "7ad1863b5b38bc2661b2c7953ed74d635b5da0bbbb0fcc30bcc22d1e48d15d4d",
+      "v2": "v2:efdf48db593a37dba88b7fcccf3d0f2c670032a8544197b28c56d751aaa8da9e"
+    }
+  ],
+  "094_connection_admin.sql": [
+    {
+      "raw": "bf3f45ce830809c10e13cdaa7a09bc91c4065b3f7b3a2b90e9cfc3fc23392beb",
+      "v2": "v2:14ddefb9c1b9ae99a5e47daaa61037e3df50977d9a083fd1575cceb95f29967c"
+    }
+  ],
+  "095_custom_domain_liveness.sql": [
+    {
+      "raw": "3e5814594aa687e5761cc5275fe5535c93a75b047edff87d12696d32b18d051f",
+      "v2": "v2:3d641e198cc9f4e963cb9de7de59c5c9648462354bca782058fc4c875805c893"
+    }
+  ],
+  "096_custom_domain_last_ok.sql": [
+    {
+      "raw": "aa8920d76c19214fb1876efaebe4d910544752b8a80c2c21271f346df80aaa9a",
+      "v2": "v2:fc50bb6996aa5dd7313cc46f64eb70069952b2db35e0fc90dacf5c7932f96fc4"
+    }
+  ],
+  "097_custom_domain_auto_demoted.sql": [
+    {
+      "raw": "c6d75eb88a0ad38f7ceb2df4839080cadbf45794b15bcfde0bb087ee861251ee",
+      "v2": "v2:9bd066b258524d2cf1912ce620ae033aac27b50f1b6f9ee7cf16a5cee5d1393e"
+    }
+  ],
+  "098_retire_space_group_mappings.sql": [
+    {
+      "raw": "15481b48f6731adf1b8c4c37109ad2a4cc15bad92181ea93937b90b9b69f9fa0",
+      "v2": "v2:1dc25dadb0366c006d01d264d62e3931e5716b95af9bdc5dbc87c56d553d478c"
+    }
+  ],
+  "099_retire_group_admin_mappings.sql": [
+    {
+      "raw": "bb1177c931a7852fb4fef5d480eb4d20d080dd7b8c21d1e8c1d8b266b8e474f5",
+      "v2": "v2:19ed7086da43d53b93b0406c4342bda0984127e5a47f746e96a48c2a95e9d922"
+    }
+  ],
+  "100_retire_default_role.sql": [
+    {
+      "raw": "b4ad2c57602259d4e24888078d4df3b59e35e22cf3a109a39088b28dec6917a9",
+      "v2": "v2:b7ba585a0877b97574d417504880296e9a31d9bb46785cecc806b022e58c3751"
+    }
+  ],
+  "101_invite_role.sql": [
+    {
+      "raw": "89a036bad4c09894e1770c13c3208d7d034b96bba90e5c53939720121fc28c8b",
+      "v2": "v2:8daeeef728a97d12ff777f8da2d09e576cddad98f3d16891320ab06ea94f10a9"
+    }
+  ],
+  "102_assignment_group_name.sql": [
+    {
+      "raw": "4b9216b5b024ec91d6db033140500b86253ee211ee7d48f7d7b3c512c91e20a8",
+      "v2": "v2:0f257b1252f6a93d5044392f164de7740c89c192c6c7c7d919812dac38c1566b"
+    }
+  ],
+  "103_retire_tenant_group_mappings.sql": [
+    {
+      "raw": "8dafea2c235a0b992cef96e23c4f5ad06f301dfc9a02b11c3a8aab8375fc8346",
+      "v2": "v2:94d1a9223797cd9773625393998548e413250bddccfc92956127408ad8fc42a8"
+    }
+  ],
+  "104_connection_mcp.sql": [
+    {
+      "raw": "3be529353e143f2090602f0c204bbc8c73f7dadbb793d6ab25900eba1969cdba",
+      "v2": "v2:ad6d639d0d816ce76f87412743098fffb23f9800af79bcb3a1b04cd189c98f9e"
+    }
+  ],
+  "105_local_credentials.sql": [
+    {
+      "raw": "4edde84f42cfe87b756e0708b43854cc4e158df110be632fa312973daa21d534",
+      "v2": "v2:ac7b57fe88d3f7ca90ad160fb09589dc9cfffed41c31e0f3edd079d52fdd1c92"
+    }
+  ],
+  "106_local_login_enabled.sql": [
+    {
+      "raw": "f36150434d49f3ad8c70a3b588e216d3568e953e5c6bb63cefa8fa711b48c9e2",
+      "v2": "v2:5cbfc0a83ed4f6f52a4d1036ef00d4b2a233cec7944c4140e4c97623ef5ecae5"
+    }
+  ],
+  "107_invite_kind.sql": [
+    {
+      "raw": "e6efcd7c432f6a7f1b1085860598847774f97c355a452cea33f529222dc1d1a7",
+      "v2": "v2:85b45b4c12cd98f8ee20188824df53c26054ea02ed203ef7bcee2bf7876e9355"
+    }
+  ],
+  "108_password_resets.sql": [
+    {
+      "raw": "73b9683f0a976a61a2efc895c56fef8e6d2a7aeb1d8d0438078079b47c27cdb7",
+      "v2": "v2:0768b4ce6b35642058277d700063e28edae284273c45ea1331ea6c48ed9d563a"
+    }
+  ],
+  "109_password_for_any_member.sql": [
+    {
+      "raw": "bb7a4754c6fec20b944d9d3e588f449ee8efe16af212eb12168192489101c942",
+      "v2": "v2:9ffbfed119adf119d0e57c40077aef47d2dd0f27f60f1c583ee97c2a8af83a4c"
+    }
+  ],
+  "110_sso_required.sql": [
+    {
+      "raw": "2627b9133ac3aae97afe4716b67cfe5c80a2fc2e2b95c8e43397e12a1f834916",
+      "v2": "v2:b8e76d6ae08004322605754681aed09ce5775e3b61117dfba83d4e0661d1d812"
+    },
+    {
+      "raw": "f57e54e1a9d4470945f910514b9354641e878091e59dbc0c9fa4b77b16ef3deb",
+      "v2": "v2:b8e76d6ae08004322605754681aed09ce5775e3b61117dfba83d4e0661d1d812"
+    }
+  ],
+  "111_operator_issued_invite.sql": [
+    {
+      "raw": "6d4209873aef9213486fa3e257f886b653c66ca96e2a1ca0a7f84aad42df1b81",
+      "v2": "v2:630b72b7c505475e5d394ac5dfda75a28a6042cf4a17042cc1fb30e65b0d38a9"
+    },
+    {
+      "raw": "ff8aa9c94a920066e152e95e6c9a159fcbc164c14a6e0dc02151c43a16a17a2f",
+      "v2": "v2:630b72b7c505475e5d394ac5dfda75a28a6042cf4a17042cc1fb30e65b0d38a9"
+    }
+  ],
+  "112_drop_bootstrap_eligible.sql": [
+    {
+      "raw": "0fe76e15ec0c4829c269ec0127fe98e697fd85038ac591bea4a86638c912454f",
+      "v2": "v2:5799ea08d7f5f27f779bc327e4cd658972c63f5d58ad9670eb806a3c5babb217"
+    }
+  ],
+  "113_api_key_expiry.sql": [
+    {
+      "raw": "e514bfe6ea954613d3cfaa6d0afe50885a27448fa46c0d7ab018c0dcfa97456b",
+      "v2": "v2:6fc0e27822f34b5b74d3096f0dd4367b76a027f309a4ac73e82f558eaee89575"
+    }
+  ],
+  "114_api_key_capabilities.sql": [
+    {
+      "raw": "2709d6977d39a98e60ba78fdcbde08b09e9975313bc4125f6d521e9df177f4c4",
+      "v2": "v2:168bac542d4ca332ccb5aa57a7cb66822d3ec0692d82637a7ea98ac24b33ac33"
+    }
+  ],
+  "115_invite_last_emailed.sql": [
+    {
+      "raw": "70c02df3941b6ec3882b94ee4636a33e46e367b172c3078fb2ec88f34c6992ac",
+      "v2": "v2:c091bde791ee01a9742744425429d4046e0f428e965edca2c22fd196bc96af30"
+    },
+    {
+      "raw": "9e78f339334943e276dc6515ef64bd9a871f4306a494ece345d0be98e131bf86",
+      "v2": "v2:c091bde791ee01a9742744425429d4046e0f428e965edca2c22fd196bc96af30"
+    }
+  ],
+  "116_api_key_spaces.sql": [
+    {
+      "raw": "bc03e40d0b9521a7d4f5e717f1ccfe670843eb5eed97006e9b0539220769594e",
+      "v2": "v2:a1fe81ef582869d54d7b8d07e4e755b08afdb71f7ee91fdfb0d198d87b8a2f4e"
+    }
+  ],
+  "117_second_factors.sql": [
+    {
+      "raw": "1f0fff43d7ad0ce64fa310fa5728cc7aee59bbfd9876cd0f9e1bcb00ebe5aeb0",
+      "v2": "v2:48743f322a5d0103a33ed04647250f0b3e3a1f3a26fbb7fd6bb1d020b86a296e"
+    }
+  ],
+  "118_second_factor_required.sql": [
+    {
+      "raw": "e29d5552fad0b6d404ffd8c7e5476f8e635cc7272aa0230d6023f958fccf3eb9",
+      "v2": "v2:3974121d0eadbcf4ad73f12302d65fc520718d49c3806b90a0b979f7c6aedab5"
+    }
+  ],
+  "119_member_passkeys.sql": [
+    {
+      "raw": "f1fc0d366c49a337c0c3bae5f64b67651b9aa889eaf9aa83dfd569064ae576d8",
+      "v2": "v2:17d28bd466508589440780329cb3741b7e00e25b15bff2b512cf78fbb5d9f5ec"
+    }
+  ],
+  "120_second_factor_kinds.sql": [
+    {
+      "raw": "a8d1a0f5015d9a5bba419e598c339e093ed5c151a4c337c82b2c183d8cd8c6eb",
+      "v2": "v2:d2bfd8e085436ff5e4aa2f02d803da59bdf198ee393291b4c5ab6cb3b022228b"
+    }
+  ],
+  "121_api_key_permission_model.sql": [
+    {
+      "raw": "b8655a1111ce7b10ae03f65f1f22a322c4c9233cd537899748e5399c66266151",
+      "v2": "v2:fb789ff0e8fbaa2391784d14671b86e10c102db50d527fd6370724b6bc80c22e"
+    }
+  ],
+  "122_audit_changes.sql": [
+    {
+      "raw": "5820e00e31c44b4b175aebc33a9911ee6d23fce394533fb3104258f06486d708",
+      "v2": "v2:a10892a5122ecb72b65bad8c02996f2b7f0404cef320883cf8390d6b852c36d2"
+    }
+  ],
+  "123_vim_clipboard.sql": [
+    {
+      "raw": "14da3b0da1da2db3e7415a64bcc31d5d69755fd5c2005bb8f8e0de5496df2640",
+      "v2": "v2:290f696f5e2396fcdb015687c66611c20d99738ff303bb61ddc974f68f841fa3"
+    },
+    {
+      "raw": "e774a3a51baf06dc530e8b23900ad114d120de1332b45d97018ceb56818d0060",
+      "v2": "v2:290f696f5e2396fcdb015687c66611c20d99738ff303bb61ddc974f68f841fa3"
+    }
+  ],
+  "124_imports.sql": [
+    {
+      "raw": "d243a62ffdf83201f78fe0c5ddb94bfb27cabb7214279a5aa1cd6838a64c7f45",
+      "v2": "v2:7e120ea9ae4fc227b9be9efdc94b93bf6c822babc4da9f3b8a31920e6bb8382e"
+    }
+  ],
+  "125_funnel_daily.sql": [
+    {
+      "raw": "2438b30427a05940fd7821cfdef5577fdbf2698eb7b5356a26be8629065c2cde",
+      "v2": "v2:202a3174c6a14bf8860c70034b2878bdd25cbab93895a6b0a02f3c481f1fd484"
+    }
+  ],
+  "125_member_recovery_codes.sql": [
+    {
+      "raw": "eb4a39030a417b6f25653af9f741d2935fa86eae195661071680dfeba4840136",
+      "v2": "v2:1fa6590e9e216714d05c9a490c92a77d35ea30f72cc871e6d8cc18c4dc3352b1"
+    }
+  ],
+  "126_webhook_outbox_settled_disposition.sql": [
+    {
+      "raw": "f4591b926bab82dddc99588834e6cb8dccd59a78e66470b4dbdffab91b2e9f3a",
+      "v2": "v2:7d0d3e55f6c765980317db257b900ddbca76c2675200f1ce6af101177567c0dc"
+    }
+  ],
+  "127_fga_tuple_outbox.sql": [
+    {
+      "raw": "78867cc1585e8d61ff226fa839010704f822273a7ed50403f15ec9358a6ada01",
+      "v2": "v2:a2f5d95947c6b974e201ce7dc14373ab8523f6fa22dcee4151345cd5dc4f2cf2"
+    }
+  ],
+  "128_openfga_store_binding.sql": [
+    {
+      "raw": "273b080fc4b3af148009dba4155d1520f0b3668aedb174b73009c12b8beba4ef",
+      "v2": "v2:97a76e1231d5aeedccbb092a52789120944da7af5dc7fe0a36a59a142e975af3"
+    }
+  ],
+  "129_member_identity_links.sql": [
+    {
+      "raw": "bb22d63147931c1f5cf522a532ad67a0156fb911e42ed23d7e5b7d331f3ef233",
+      "v2": "v2:0e2a96947627980853a4947b49230da31f24e2c29595d538db56b871660e6802"
+    }
+  ],
+  "130_member_connection_groups.sql": [
+    {
+      "raw": "b2254eaa31bfa0bb887568998d6add413b47d6b4ed587eb712a044b3808adf46",
+      "v2": "v2:bf768009fcc26c87288138e66a1e0f88b9e2b33cf96da5406f5d9ff9c5f4b62c"
+    }
+  ],
+  "131_custom_domains_source.sql": [
+    {
+      "raw": "268f33e1a947d5b3a7a3cec4b184e2b95e8778655cf2b3deefa8ba765736ba57",
+      "v2": "v2:d48f8b4011f450a7a4f2b3345087f8525d2af3c51d673edc04f828268522227f"
+    }
+  ],
+  "132_tenant_removal_window.sql": [
+    {
+      "raw": "ab55bdc87a33e43dffead865fe9a29538fe169b071d60e6e19a07eb96f3aca22",
+      "v2": "v2:7a570f6f619e47554d4b2a012e8b711cf12af111e66e39991e4ae8b09cfef0fa"
+    }
+  ],
+  "133_member_locale.sql": [
+    {
+      "raw": "8d04d5745e68c29fd425489b1ab5c5ad883b0ef5d26838265547c720a90bab72",
+      "v2": "v2:9d21f7f835728d64d93116f79103d9f436c57b56b39ded6defa24c4cbc2ceffe"
+    }
+  ],
+  "134_scim_pending_removal.sql": [
+    {
+      "raw": "93b9cb467b537fdce347a07a6910a566e90db242718fec4bb4401a41fb0a3ca5",
+      "v2": "v2:be5a7e9ce3778c734bfc1710430598fb78b6813813d242897b05353db7c4023d"
+    }
+  ],
+  "135_tenant_sweep_manifest.sql": [
+    {
+      "raw": "10a23b79698b4cbf35f761e034b82e5ae95e475779952f44759b5f51ab49a905",
+      "v2": "v2:c4711bd5f9da94d28c376e5f6faa1e476eeb489d2e3428358e91f725f9759949"
+    }
+  ],
+  "136_tenant_sweep_progress_cascade.sql": [
+    {
+      "raw": "93e63ee6b51a892f80954a928333b6b23403f515848efeac51ba56169ca934b4",
+      "v2": "v2:234a75fb768d17affa98b7cbb6498e24afd4ba3a6d757840d07a82da414fd363"
+    },
+    {
+      "raw": "aca91be80996be94e4fe107d96bf6b2f5855aeec14febdd044bc00872d37f2fe",
+      "v2": "v2:234a75fb768d17affa98b7cbb6498e24afd4ba3a6d757840d07a82da414fd363"
+    }
+  ],
+  "137_ai_provider_configs.sql": [
+    {
+      "raw": "40f2d15bac208f5098a0afe93d43795721ed73d59a05086c29f3591a33e24cd2",
+      "v2": "v2:3f0dfa27d1484e1614311ee33461f4d421c03822b558cdf2bea3a0a4cbfe40b4"
+    },
+    {
+      "raw": "b32f11543cae09cebc9f9b1ba788f3010816ca864efc37ec76b0071f8dbd6ed9",
+      "v2": "v2:3f0dfa27d1484e1614311ee33461f4d421c03822b558cdf2bea3a0a4cbfe40b4"
+    },
+    {
+      "raw": "c64c85d39f3d1bcfa286bdc8428d64d6d63d38f1a0884a98eddf982711e28b03",
+      "v2": "v2:3f0dfa27d1484e1614311ee33461f4d421c03822b558cdf2bea3a0a4cbfe40b4"
+    }
+  ],
+  "138_revision_size_bytes.sql": [
+    {
+      "raw": "d19c4e36ae5e8de9f32e6ed7124ee4591c96cbc6f005fbab9c99974c1e6506f1",
+      "v2": "v2:d1c23b675be85a27b6d820f9913da48d041dd43f74b0d289d4d9ee3acaa3b42a"
+    }
+  ],
+  "139_mcp_oauth_refresh_tokens.sql": [
+    {
+      "raw": "8f80dbb3b61181070e577ef1095f74a67569b15dd477f685a77f72ba61180585",
+      "v2": "v2:9631e62e418edf760faac83be67f34094052f682cd862bfc3af4ba32bb42ed37"
+    }
+  ],
+  "140_ai_custom_endpoint.sql": [
+    {
+      "raw": "956700537388175fd4e2e31a37cf36c967942f58e1041d08890f037b1d367c9a",
+      "v2": "v2:70c470f4434a2c95bfc754a5823037ad437960da96990b41fd83f8467ab8c355"
+    }
+  ],
+  "141_storage_purge_outbox.sql": [
+    {
+      "raw": "46a0e7b0c9f25f090709be69263bc63bee13f41ca4e721b9ce93746a06ef96be",
+      "v2": "v2:a001ba7fec9b49c3649fe4238a0b33d43b878c24b8e7ba034ad427ecc62eb812"
+    }
+  ],
+  "142_seat_quantity.sql": [
+    {
+      "raw": "c3096b3b1755e4d4f6e8d79f6e5f71b2cae2531df3ffdee6783dc0fec39aa6c2",
+      "v2": "v2:03a6c7cb59abe99c08a6f293879f629d2443f97c01cb649207e61f4dfab52494"
+    }
+  ],
+  "143_revision_retention.sql": [
+    {
+      "raw": "6fd7b5f50c9cd15754034374967cb40ab12afc864725fe8a61215f9e041d5189",
+      "v2": "v2:b837616ff0e4f1e90b458c03b9ca1a2551d54c303054daa41546f0566910cf87"
+    }
+  ],
+  "144_import_direct_upload.sql": [
+    {
+      "raw": "8c39f56603b3e89911b7725bb2bb865bcacf5b40c3e14c0e5cd1a3da89fe2afe",
+      "v2": "v2:86196d14ba8ffecdcc81ac777504e1e199b01f544fee7d5d1ec0f58a4c883784"
+    }
+  ],
+  "145_email_suppressions.sql": [
+    {
+      "raw": "f9cd764e35b00add005a4bb46b3df813e167c792307faefe29d9fd2c9231afc7",
+      "v2": "v2:b7f519b9911120c8ce76b3352a4097e51c08c3318df03326ecc3971934ffea9a"
+    }
+  ],
+  "146_stripe_event_order.sql": [
+    {
+      "raw": "d1b1b765ed6b7ef53ef7f5dfa948c32360191a3501125abfa344050dd49407e8",
+      "v2": "v2:960e7c0d682aaff89db65b8ce8599de0237dfe8ab09285c0344abb2a35a0bc4d"
+    }
+  ],
+  "147_storage_purge_import_archive.sql": [
+    {
+      "raw": "bbdf2724f2027fb30d01c5e174a09b307cdbf84770c9fb73219b58e02a05a96c",
+      "v2": "v2:a6a80c65826bc538747acb5381503fea8d5cf2cf7af72f0234b6606747afb63e"
+    }
+  ],
+  "148_storage_purge_tenant_logo.sql": [
+    {
+      "raw": "3ef2a8cd3df69ad17a95198101f5cac47fb2487f411372f88715f473f83f6aa7",
+      "v2": "v2:c9fb4a7071c9f5046e315b2b4b5fa2fdb6bf1ed0d988a81b68ddd3f2f74763a6"
+    }
+  ],
+  "149_seat_change_log.sql": [
+    {
+      "raw": "8f38e0afbcc3846f8326748261876e0eb4f83006536e200ca63487b513dfac16",
+      "v2": "v2:32e604cff012d2e7e0a9f7b052fe5f859194be07d2cb8c54a2a27c81a6f0724f"
+    }
+  ],
+  "150_seat_change_log_accept_outcome.sql": [
+    {
+      "raw": "be3d751ef19b828adac98eda94027ccabefe94bf0561884f91b07157d4e7071c",
+      "v2": "v2:9fae5d7852de7475ec198e859654d4c22e4afe03f37f8b1355c93d10ef13ca6c"
+    }
+  ],
+  "151_seat_change_log_charge_failed.sql": [
+    {
+      "raw": "e1d9e5ee26605ccff5c32e95011d9cdad028511218a1939ee91c395491b2ed07",
+      "v2": "v2:6d7d9fc1d4f264045f7269b627de43971f70909b6ea9a39d61b4f4e3a326d8f5"
+    }
+  ],
+  "152_platform_accounts.sql": [
+    {
+      "raw": "17b770e22df4a37fb2b21ba175c7f243339f538d29ebeb9e23452e826287f9e5",
+      "v2": "v2:aa4711812795e6017e33c1541fc342a6a92e0e63fcd71ad8a95da4ca68b4b02b"
+    },
+    {
+      "raw": "ba53f514d7f73e61d336c90f2313f7cfbbb62cc65808ea6a83f4f32626924c21",
+      "v2": "v2:aa4711812795e6017e33c1541fc342a6a92e0e63fcd71ad8a95da4ca68b4b02b"
+    }
+  ],
+  "153_account_workspaces.sql": [
+    {
+      "raw": "87313d5dfc2c6f80f6a5f6420970837040a2f017fd7dd624bff5ae35c3c43523",
+      "v2": "v2:406cbbf648572831c022b25d60c441a22058e83344e55c44d72840b8bb5b15de"
+    }
+  ],
+  "154_connection_email_trust.sql": [
+    {
+      "raw": "e634456d10655130a0c924eb899cd4b1dbbb6b48c071a00128ebf03017d411ef",
+      "v2": "v2:7f425f4d1334900d90db93a86e826523867c3bb92e4fe5ae20b9af879876f19b"
+    }
+  ],
+  "155_saml_email_trust.sql": [
+    {
+      "raw": "0a37ca57d1bb0bec771913a3400227365c1cea03df2418986b611d1f96bd0c90",
+      "v2": "v2:bf36a7fd312f03031effa03020093626003fdfaf7ce66cc2a51c1e1b07681a07"
+    }
+  ],
+  "156_editor_hide_marks.sql": [
+    {
+      "raw": "80b6ac6d0126741148d4113a22af7aab42509442019b999811c12bbdaf4ae6a3",
+      "v2": "v2:425d70e31aa2209d58585cba8763fc69403ffc81fec8ddb91cdca56ce7cf32ac"
+    },
+    {
+      "raw": "df2815e73cbd1ae096e35ddd5d7cdd4391e176f4af02bd0b8643beb856e7ae0f",
+      "v2": "v2:425d70e31aa2209d58585cba8763fc69403ffc81fec8ddb91cdca56ce7cf32ac"
+    }
+  ],
+  "157_instance_setup.sql": [
+    {
+      "raw": "a7bfb0b729a54fd7415bff1c9ffb2a1a183ddefb4855a66ec72691219925f428",
+      "v2": "v2:62180f12c8a0885701705bfd91f9d93563bc06a50c4477a894da41312e47bb51"
+    },
+    {
+      "raw": "e97c52a909680d1abec8630c475796f4d8cf9054a3a2948c85c537287122798b",
+      "v2": "v2:62180f12c8a0885701705bfd91f9d93563bc06a50c4477a894da41312e47bb51"
+    }
+  ],
+  "158_email_outbox_security_notices.sql": [
+    {
+      "raw": "83a410f3cd96aa4b6a8f7d80e77c4829b2ec665c89570f426ae744a01712ae55",
+      "v2": "v2:6f127fb4a5d545fb6f47c2ded2526f2c2a28e04a37b93e24d23ccca3cd9a183f"
+    }
+  ],
+  "159_feed_event_link_and_revision.sql": [
+    {
+      "raw": "552146031207e75762da137d964503ef80c2d7fd6219d8ad2a50ec984ec4f20d",
+      "v2": "v2:5eb7246ee47fabc5eee8122d0839d3db53fbfbc0c9533c47e5f56222db33315e"
+    }
+  ],
+  "160_connection_test_sign_in.sql": [
+    {
+      "raw": "8a1c0faa54475892c631f294375215dc4eed6d2f0072c429cfce25e2aa5cbe4a",
+      "v2": "v2:999a282552ab7936d435e13120367bd2794a45d0e5a55b60430ba65357256661"
+    }
+  ],
+  "161_account_mail_outbox.sql": [
+    {
+      "raw": "510635f1f6ce7b1d7357c16ed090fd00667c6a1422d790b9a0e0bac5de793906",
+      "v2": "v2:e04f4007e1db5b243dc01ff1c881bb423f0bdedcaa507596f3367a315dcaf5fd"
+    }
+  ],
+  "162_page_icon.sql": [
+    {
+      "raw": "9c85eb2a26d3907d541a91a62d692bc85d220496ecd92e776a228f684765c5bf",
+      "v2": "v2:c80c086788e27ea17cad2b9fb49d285e626f0257609c6780f6279da33f2ffc1e"
+    }
+  ],
+  "163_auto_watch.sql": [
+    {
+      "raw": "2ed15c76c9ef526938c55a0909eaa2e0ff23766e9a0740ac48c67e80273205db",
+      "v2": "v2:c423e73c1d131dd213720bc48ed20d37e59280f883ac9d129a43967def6e64a2"
+    }
+  ],
+  "164_tenant_removal_requested_by.sql": [
+    {
+      "raw": "6b02ac7e40007ccb2c28fd20991e20762311ccfc55a451c4ddcfaf6d99e7d95f",
+      "v2": "v2:39b713459e5d32264874e43007822fd24b493c2b27d1a41333fee0a20198da20"
+    }
+  ],
+  "165_account_mail_password_changed.sql": [
+    {
+      "raw": "81eefc939f4021cdafe202c67ef102de16cf9fd84de765e9e3d7478e4afe95b2",
+      "v2": "v2:c92f765b275befda484ec3cd45edbcae047a88a18d993f08499613a620cb2226"
+    }
+  ],
+  "166_account_mail_identity_notices.sql": [
+    {
+      "raw": "1b1627cd9a836d11e8116490a79d7ec27d259be227f3984c8ec56cd4017f5743",
+      "v2": "v2:113da004c44970628ac4bb34e88ff73a891e94ae1761c711adf036ea74895dfa"
+    }
+  ],
+  "167_member_erasures.sql": [
+    {
+      "raw": "e916a402db5a83cc5db61d3009e99f21abd68cb6f79d55de5aa0d62a83686390",
+      "v2": "v2:4383b953ae69570fd6ea88a02cfdbea68e3ecaed027e84647825476be2df2d1e"
+    }
+  ],
+  "168_member_deletion_requests.sql": [
+    {
+      "raw": "9c8b10e08a5b112072ec4b606c475ee6938b49ce7db9bed4d6bb85deb93410e0",
+      "v2": "v2:f3c791bdb75188bc9ea1fbe4bfe31fcf76a50bcaa2eb03efe621744428cceb48"
+    }
+  ],
+  "169_member_data_exports.sql": [
+    {
+      "raw": "e9418e966065c404dc450f203c52cb7cd42c6846033cca8973a6a862bf5126e2",
+      "v2": "v2:1a7b33464152861900d38b9b9374c44436fc8721be73eed9937dde5ed1870801"
+    }
+  ],
+  "170_storage_purge_data_export.sql": [
+    {
+      "raw": "b8e37dc4015d212bdb51ec17bfeaff72cb6f397ff288eb1b0aba697f2a872e0d",
+      "v2": "v2:36e7a69cc399a7ef914ab5d1fa1b8cc354df5a12455eefb0b6e5099bcb859fa3"
+    }
+  ],
+  "171_checkbox_events_delete_with_page.sql": [
+    {
+      "raw": "5c6ee3e6333754a653a12dd8fcdba81e29c8ace274a8f119f77f8dab212f9ebd",
+      "v2": "v2:ecf951e8ad810e4f7afad2dbad54323cddccf9f924a0b1330c9dc163c78cc5f0"
+    }
+  ],
+  "172_webhook_deliveries.sql": [
+    {
+      "raw": "a3a2c749dda80fa47c06b93a8b27dc0650013c8b494232fbbddc23f15bb23c48",
+      "v2": "v2:a6626e8b13cc7f343c294ba5ef8794525f778e033a5da0764e49f1c01aad3f23"
+    }
+  ],
+  "173_account_deletion_requests.sql": [
+    {
+      "raw": "135b4c265a9d5a3610dc031269e7ecf9b1719528293d09ee9d685ab599efc16a",
+      "v2": "v2:ccc98c2ae18fb9bb8e44fecdcd9f404d6a3225faf22e7126188da2bdf3949f02"
+    }
+  ],
+  "174_data_requests.sql": [
+    {
+      "raw": "49342785bfbd6f276d39d7ea075ce7c239d7e7475287cc4ea4e303789d1427fc",
+      "v2": "v2:dce3ce4fae65f9363fbdb9125724185a76ca502cb5bef4c78219a5de7522035e"
+    }
+  ],
+  "175_member_email_proofs.sql": [
+    {
+      "raw": "26de961591e8ca817aa8cdfa9133ebae55b2da11b55b60ac1ce6827b8cbddeaa",
+      "v2": "v2:2b2924382119fb6f2e51ca3e652d93f5b47dc3594afad66d165cb7d45b820f6c"
+    }
+  ],
+  "176_account_deletion_link.sql": [
+    {
+      "raw": "31f585aaaa742bd295f0e912dd1a83d5f8b93a1b7c2822cda5703d31db2581c6",
+      "v2": "v2:c7e6e3a55a53be45833d0cafa5e1f58dd4d7d4b70c363f078b6bbf7e19361ff2"
+    }
+  ],
+  "177_workspace_removal_sweep.sql": [
+    {
+      "raw": "d86749beec5b12fe6a220528f397a4e3620e089cb82874cac47b6d33ccb52479",
+      "v2": "v2:c7edb4f09a832e314b021e66348d4cf0b08521ce512d8a4adf1974aae2beffa2"
+    }
+  ],
+  "178_workspace_removal_reminder.sql": [
+    {
+      "raw": "5ad29b5266aa1fb6e5c7fd3e4e6ed834208162df4c3f41d3900ba211fa392972",
+      "v2": "v2:fa34c1c8879562185efb213f0f1d317e1c164cec4836e080d053df2271037f9e"
+    }
+  ],
+  "179_operator_ledger_outbox.sql": [
+    {
+      "raw": "ab64218ce39aa9b85f28bda0363dc4ceb269fbf60c657f76df368c9092d14749",
+      "v2": "v2:e5cf5631ba5ad7e02b57ca96441541fe3ea4ac7cb028cef449eb633bb0fc3805"
+    }
+  ],
+  "180_account_data_export.sql": [
+    {
+      "raw": "d0ccfed919ff3dee8231d69051ebe5b6251930f74097013ce53dbf4bfcb8450a",
+      "v2": "v2:054b784cdd76d89e1b74c0731750bb7b1fb6b2cda7b7a298cc66fa63c2674635"
+    }
+  ],
+  "181_account_reauth_link.sql": [
+    {
+      "raw": "e72c1ef579aa602277a411cc6d9667659a8f45ec8eb42437aa0244be2a683a72",
+      "v2": "v2:794f5a8c2417e46bde2a92d1583c4d35592ed5ac73994fafdd98681433e500ee"
+    }
+  ],
+  "182_account_events_retention.sql": [
+    {
+      "raw": "2e71e8226c045fba6f705e92bf951f6f4145f3adcfbabddd784b8f9b6db1447d",
+      "v2": "v2:67917f662c6a79aca3af5d01f0b93a39f7973a0f49ef1635bd30e5be100f0dae"
+    }
+  ],
+  "183_operator_ledger_outbox_workspace_created.sql": [
+    {
+      "raw": "b144119ce9067fda78022586fc713d5cd32a2deb643bd1a6eef530eebdb69b11",
+      "v2": "v2:fb17664dc248305a37949d42e7540f98260ca71588e383d214620c6af7df4f45"
+    }
+  ],
+  "184_workspace_removal_plan_notice.sql": [
+    {
+      "raw": "ea467b16e66d5493d89e910f9d0da857475676f16ea7ac9f237b97ba873eb400",
+      "v2": "v2:0bb48dffc39b6bde708f46c68f88c3a24fb5475e3dac768389a0418e81f421dc"
+    }
+  ],
+  "185_seat_change_log_payment_pending.sql": [
+    {
+      "raw": "4a0c6c27ca8a72d355181ff462ae1f1c08b448ee3ff0277292f56aad722f0eaa",
+      "v2": "v2:4c93fccf19995036d151ba4cf3d7e7df504a325a25fbfedac9f533458e0dd03b"
+    }
+  ],
+  "186_account_second_factors.sql": [
+    {
+      "raw": "d29e780f47fea733c95f93b2b2ce0821b5a6eeac4f32474090f9090f2832ed33",
+      "v2": "v2:6feed5aa73f3ed6dd10e2b917053e718e6462e0b9ad96b75ad6da8939fded4a7"
+    }
+  ],
+  "187_account_mail_recovery_code_used.sql": [
+    {
+      "raw": "aba21a0b8b2efb8b20e7a6b54a7ff4a56f9cc237b1e4c0031e70056bab7ecff0",
+      "v2": "v2:9f0d511664746c0dbf54f7c77be663e50095b44b8f2ad92f09903bb7ad9410b0"
+    }
+  ],
+  "188_account_mail_factor_changes.sql": [
+    {
+      "raw": "352c8cf80af8b611c22e123024804daf71972559962ce83c22f905692278f5a1",
+      "v2": "v2:5b207dd388b91ed1c1eb8506dfcd11e2b6eee688851f077a58738a196f6f9754"
+    }
+  ],
+  "189_account_workspace_creations.sql": [
+    {
+      "raw": "8428b1f10811cb1e3471157db224ea1b33f9f771249d9f6fef6e61cc3de55121",
+      "v2": "v2:7d7e0a7365befddf467fd08cbdf386b0682ac5c4f67a6e05a848a89685737a41"
+    }
+  ],
+  "190_body_mentions.sql": [
+    {
+      "raw": "74aa2d051b6c73152233df298942eb9bd3a5e71026f73c192fc4d04842d35e0e",
+      "v2": "v2:626653c101df3d4198f86fac7f8d7b52085545a3db6cd12eda7e4091eb1914ce"
+    }
+  ],
+  "191_import_single_file.sql": [
+    {
+      "raw": "c0b384bcbcd11ada288fc03ab3dae4067d6f767c2c2834319d9cb6b1d855f663",
+      "v2": "v2:dd00634271f2eeab8993998fa5411f4924c0b77184cd7b22e69400a5b8b36d1d"
+    },
+    {
+      "raw": "f99e3579f6db57729fdb1e9ed306e174269c48c845a175ef35943a87e233cb8c",
+      "v2": "v2:dd00634271f2eeab8993998fa5411f4924c0b77184cd7b22e69400a5b8b36d1d"
+    }
+  ],
+  "200_plan_grants_and_vouchers.sql": [
+    {
+      "raw": "2dbc5d41b51f7b198c93b5ad557a7961a933607b60739f19a53de2674146ee63",
+      "v2": "v2:43b45a02fbb0d5c4610b1e7dd8374e827d4b24ee04964371820156d9f0d22f78"
+    }
+  ],
+  "201_voucher_gift_delivery.sql": [
+    {
+      "raw": "db80bf83721a1f7caa1a47585f4d140363b3ded4305dae73da2c2c720f97a517",
+      "v2": "v2:8e83e03330c576748fd7689e1c57717f04a41e7980f1aa5f167a57d4d6942fd6"
+    }
+  ],
+  "202_operator_console_signin.sql": [
+    {
+      "raw": "630b18f2e29da242e0a437d43ebc9e131cd48104ac81f637aa63f7f3c5ebdc81",
+      "v2": "v2:c174eee2a5385e70b3c3ccb5d1dbe38b81437797c9c5eb3e1eb30178a2ff6595"
+    }
+  ],
+  "203_operator_dashboard_counts.sql": [
+    {
+      "raw": "7c845a6b5391b49c2926ecd28349d9a11494bb55f80b7e68275747bf183037eb",
+      "v2": "v2:207af385a2032100f4fd21b242f8429bd0494685b6036449d74be72ebe2856f8"
+    }
+  ],
+  "204_held_workspace_expiry.sql": [
+    {
+      "raw": "f5e9d45e55f5f3200298ec1d28408c81169c48f8e7c15c6847834579e51607f6",
+      "v2": "v2:08db08bec99e29f40622f6112712b7cb095bf1055636a48b9e975680ab5c3d99"
+    }
+  ],
+  "205_operator_support_and_activity.sql": [
+    {
+      "raw": "838ce30add8050f464e72c86ef73df98ab93a0ed54c05552b83a10a4d620be46",
+      "v2": "v2:9f8241ebc0220d9ca535fe637124db564df588bf216666eb2fceae1fe3e4a44c"
+    }
+  ],
+  "206_search_reindex_for_meilisearch_1_13.sql": [
+    {
+      "raw": "1d59ed13bec78401a31c4aea94c0909399b7f6426f072f85c1f310a5f752e3a6",
+      "v2": "v2:76ec4389507ac11dfd07cbe4b3154f9ed177604d91069f96d6e03539796b44f1"
+    }
+  ],
+  "207_page_embeddings.sql": [
+    {
+      "raw": "cfbd958b8a0130a63c0609a3fff9ff88be2e96268bdc772a59193498ef1d57b9",
+      "v2": "v2:301658d3036d650be5ed4aa6d76537d8b37e0257d912d23029ffb06e59f54a4e"
+    }
+  ],
+  "208_extension_installs.sql": [
+    {
+      "raw": "a08ab6d01a479f0318891c96c929e02d4adc399f8d061bc5f8819602f7118bed",
+      "v2": "v2:6997836d85fffa0c19a59cfb94998750101b801b0446acc9e2be747f8a083baf"
+    }
+  ],
+  "209_extension_revocations.sql": [
+    {
+      "raw": "f16ff1df158f2b7d02189a1a85709e93573b78611bd072312761a75004db1d1f",
+      "v2": "v2:31ebadfd68789e862c89579b0a1d6242e55bf4ae0d06873ff59e3ecfc7613601"
+    }
+  ],
+  "210_account_mail_social_signup_code.sql": [
+    {
+      "raw": "d5275c84c06762f0d6e9b7f05e1d5f4c7433bad457783086a79e113bcfe7eff3",
+      "v2": "v2:2108e52713981202de5a2f47ee0055a1505a29196f14742c4d72872d824a158c"
+    }
+  ],
+  "212_tenant_theme.sql": [
+    {
+      "raw": "e95f0d33b7c3ec67de3b3d9ef7d65e8ac87a0c275778ee8790af91ef58ed1d3e",
+      "v2": "v2:eb4f97d80887657d9e885b2cd3faab896f5eb1cd6bd242e21cf027d8e9b9c8d4"
+    }
+  ],
+  "213_public_copy_enabled.sql": [
+    {
+      "raw": "566d94652422472a375a4ecc509334e99f616939af3240ab0844680725c66e8b",
+      "v2": "v2:fb5c5e5a29d82af23bce0d2532a68210917275033ce3918f6ca7990bdbefc560"
+    }
+  ],
+  "215_mcp_connection_liveness.sql": [
+    {
+      "raw": "6f2bef68cc29c21d488a9fcaf84210af31970be8138ec52f40c19b20697f78f1",
+      "v2": "v2:f050bb095431759d917fb9d9c280f31e748789885f19e627b028c19d0596055c"
+    }
+  ],
+  "216_member_ui_locale.sql": [
+    {
+      "raw": "63243640caf0fabf36462d4b0b2815cc94878893668e857ab878f6fca9ff7f35",
+      "v2": "v2:3532dc7a91cdecea01cae3a4fba626bf1c9be9fac77a9e613ce3c107b8aafff4"
+    }
+  ],
+  "217_account_outbox_checks_union.sql": [
+    {
+      "raw": "50d4fc7ba6ba7b3daa573911778b81657d709a78c57236f5371e8499715a51c9",
+      "v2": "v2:8f8de48e9b3d6301890eea6697d2bb1422690fb64758d02ce562e81a173affcf"
+    }
+  ],
+  "218_tenant_personal_space_pending.sql": [
+    {
+      "raw": "2378fe3c9f352c1df73d7e58a4450ccb474c9bdc562fef31a2dde811fdd36ca0",
+      "v2": "v2:2359e367c0712c020cf623003ba2c4b350da8d69f1398aa8d53b6b889a42d903"
+    }
+  ],
+  "219_space_personal_reindexed.sql": [
+    {
+      "raw": "d0071fec65169b00c68b5482b58ec8f7fa58e11d8a8bba951b173602fccc2327",
+      "v2": "v2:8a62b3225a49de91f782dceb5d6f588aac7c7d9bbf8a79e4d70f232db619b35f"
+    }
+  ],
+  "220_invite_links.sql": [
+    {
+      "raw": "f1f6745c166fc02bcdc6bf7b9457f6c194888b5683715a5da2da5cf079d86003",
+      "v2": "v2:36f860ae8c3198b8ad9a9cf0b732ecbdca21312dfe58109098038ef9f82f3dd7"
+    }
+  ]
+}

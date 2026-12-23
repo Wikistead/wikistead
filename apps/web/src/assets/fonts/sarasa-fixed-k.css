@@ -1,0 +1,21 @@
+/* Sarasa Fixed K (OFL-1.1): self-hosted vim-mono body font for ko.
+ * Vendored woff2 subset: full Hangul syllabary + conjoining jamo (U+1100-11FF) + compatibility jamo
+ * (U+3130-318F). The jamo blocks are required because pyftsubset's default
+ * layout-feature handling only composes jamo into syllables when the jamo codepoints are themselves
+ * present to attach the feature to. No hanja, no kana. Plus Latin/Greek/Cyrillic/punctuation for the
+ * same leak-closing reason as the SC sibling. Subset from Sarasa-Gothic v1.0.41 (unhinted release).
+ * Source + license: https://github.com/be5invis/Sarasa-Gothic (SIL OFL 1.1). See LICENSE-SarasaGothic.txt. */
+@font-face {
+  font-family: "Sarasa Fixed K";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./sarasa-fixed-k-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Sarasa Fixed K";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./sarasa-fixed-k-Bold.woff2") format("woff2");
+}

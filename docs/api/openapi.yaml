@@ -1,0 +1,1274 @@
+# Wikistead member REST API — OpenAPI 3.1.
+#
+# Maintained by hand (the Fastify routes have no JSON schemas to generate from). The api-inventory
+# test fails when a member-API route is neither documented here nor listed in its exclusions.
+#
+# Conventions this API keeps everywhere (see docs/api-reference.md):
+#   - The tenant is addressed by host (each tenant has its own (sub)domain). There is no tenant id in paths.
+#   - Authentication: `Authorization: Bearer wks_...` (create keys in the app under Settings → API keys).
+#     A `read`-scoped key may only use GET/HEAD; `write` unlocks mutating methods. Keys speak `/api/v1`
+#     only (an unversioned path is refused with `api_version_required`). Browser sessions use a cookie
+#     instead — this spec documents the API-key surface.
+#   - A resource you may not view returns 404, indistinguishable from one that does not exist;
+#     permission-denied on a resource you can see is 403. Content moderation rejections are 422.
+#   - JSON member names and query parameter names are camelCase (`createdAt`, `hasPassword`, `eventFilter`).
+#     Error `code` values (`code_locked`) and webhook event types are values, so they keep their spelling.
+#   - Responses are JSON unless noted. Errors are RFC 9457 `application/problem+json` with a stable
+#     snake_case `code` (see components.schemas.Error). Lists are `{ <items>, nextCursor }` with `limit` + `cursor`.
+openapi: 3.1.0
+info:
+  title: Wikistead API
+  version: 0.1.0
+  # The document, like the source it describes, ships under the repository's licence.
+  license: { name: AGPL-3.0-only, identifier: AGPL-3.0-only }
+  description: >
+    Member REST API for a Wikistead tenant. Every request is scoped to the tenant addressed by the
+    request Host, and every path below is relative to `/api/v1`: an API key sent to the unversioned `/api/...`
+    is refused with `401` and `code: api_version_required`. All list endpoints return only what the caller may view (server-side authorization —
+    OpenFGA — filters every item; counts never leak hidden resources).
+servers:
+  - url: https://{tenantHost}/api/v1
+    variables:
+      tenantHost:
+        default: your-tenant.example.com
+security:
+  - apiKey: []
+# Declared so Swagger UI groups operations in this order (an undeclared tag still groups, but the
+# order is then whatever the spec happens to list first).
+tags:
+  - { name: pages, description: "Pages, their content, revisions and trash" }
+  - { name: spaces, description: "Spaces and their page trees" }
+  - { name: discovery, description: "Search, tags, backlinks and the local graph" }
+  - { name: comments, description: "Page comments and threads" }
+  - { name: attachments, description: "File attachments" }
+  - { name: share-links, description: "Guest share links" }
+  - { name: templates, description: "Reusable page templates" }
+  - { name: export, description: "Markdown / HTML export" }
+  - { name: members, description: "Tenant members and groups" }
+  - { name: watches, description: "Watches and notification preferences" }
+  - { name: notifications, description: "The member notification feed" }
+  - { name: pins, description: "Pinned resources" }
+  - { name: api-keys, description: "API keys" }
+  - { name: webhooks, description: "Outbound webhook endpoints (tenant administrators); see docs/api-reference.md for the delivery contract" }
+  - { name: entitlements, description: "Plan entitlements" }
+  - { name: embed, description: "External embed resolution" }
+  - { name: extensions, description: "Extensions installed for the workspace, as the editor reads them" }
+components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      bearerFormat: "wks_<8 characters>_<32 characters>"
+      description: >-
+        An API key created in Settings → API keys, sent as `Authorization: Bearer wks_...`. Scope `read` = GET/HEAD only.
+        Creating a key needs the plan's API access (not on the Free plan; `403 api_not_entitled` otherwise).
+        See docs/api-reference.md, "API keys".
+  schemas:
+    Error:
+      type: object
+      description: RFC 9457 problem details (application/problem+json). Branch on status and code, not on text.
+      required: [type, title, status, detail, code]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code: { type: string, description: Stable snake_case machine key }
+        error: { type: string, deprecated: true, description: Same sentence as detail; kept for older callers }
+      additionalProperties: true
+    Page:
+      type: object
+      description: A page row (fields beyond these may appear; treat unknown fields as additive).
+      properties:
+        id: { type: string, format: uuid }
+        spaceId: { type: string }
+        title: { type: string }
+        parentId: { type: [string, "null"] }
+    Webhook:
+      type: object
+      description: An outbound webhook endpoint as listed. The signing secret is returned once, on creation, and never again.
+      properties:
+        id: { type: string }
+        url: { type: string, format: uri }
+        eventFilter: { type: [array, "null"], items: { type: string }, description: Event types it receives; null means all. }
+        active: { type: boolean }
+        failureCount: { type: integer, description: Consecutive failed attempts. }
+        createdAt: { type: string, format: date-time }
+        disabledReason: { type: [string, "null"], enum: [manual, failing, null], description: "manual = an administrator turned it off; failing = it failed continuously for about a day." }
+        disabledAt: { type: [string, "null"], format: date-time }
+        lastSuccessAt: { type: [string, "null"], format: date-time }
+        lastFailureAt: { type: [string, "null"], format: date-time }
+        lastFailure: { type: [string, "null"], description: "An HTTP status or an error class; never a response body." }
+    AccountSettings:
+      type: object
+      description: The caller's own account settings (fields beyond these may appear; treat unknown fields as additive).
+      properties:
+        displayName: { type: [string, "null"] }
+        displayNameOverride: { type: [string, "null"] }
+        identitySource: { type: string }
+        canOverrideDisplayName: { type: boolean }
+        editorKeymap: { type: string }
+        editorDisplayMode: { type: string }
+        editorHideMarks: { type: boolean }
+        editorVimClipboard: { type: string }
+        keybindings: { type: object, additionalProperties: { type: string } }
+        hasAvatar: { type: boolean }
+        notificationsEnabled: { type: boolean }
+        defaultEventMask: { type: array, items: { type: string } }
+        emailImmediate: { type: boolean }
+        emailDigest: { type: boolean }
+        autoWatch: { type: boolean }
+        language: { type: [string, "null"], enum: [en, ja, de, fr, es, it, nl, pt-BR, ru, uk, zh-Hans, ko, null], description: "The member's own mail-language choice; null = unset." }
+        uiLanguage: { type: [string, "null"], enum: [en, ja, de, fr, es, it, nl, pt-BR, ru, uk, zh-Hans, ko, null], description: "The language the app last showed this member in, as the app reported it. An observation, not a choice; null = never reported." }
+    PageRef:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+    Space:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        capability: { type: string, enum: [view, edit, manage], description: The caller's capability on this space. }
+    SearchHit:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        spaceId: { type: string }
+        snippet: { type: [string, "null"] }
+    LocalGraph:
+      type: object
+      properties:
+        center: { type: string }
+        nodes: { type: array, items: { $ref: "#/components/schemas/PageRef" } }
+        edges:
+          type: array
+          items:
+            type: object
+            properties:
+              from: { type: string }
+              to: { type: string }
+              type: { type: string, enum: [link, embed] }
+        hiddenCount: { type: integer, description: Viewable nodes dropped by the server node cap. }
+  responses:
+    # Every error body has this shape. Operations reference it as their `default` response, so a
+    # generated client knows what to deserialize on any non-2xx.
+    Error:
+      description: Error
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Error" } } }
+  parameters:
+    # Every list endpoint pages the same way. The cursor is opaque ciphertext bound to
+    # the workspace and the list that issued it. A bad, altered or foreign one is a 400 `invalid_cursor`
+    # (GET /search alone restarts from the top).
+    limit:
+      { name: limit, in: query, required: false, schema: { type: integer, minimum: 1 }, description: "Items per page. Each route has its own default and maximum; a larger value is clamped, not refused." }
+    cursor:
+      { name: cursor, in: query, required: false, schema: { type: string }, description: "The `nextCursor` of the previous page, handed back verbatim. Opaque and bound to the workspace and the list; a malformed, altered or foreign cursor is a 400 `invalid_cursor`." }
+    pageId:
+      { name: pageId, in: path, required: true, schema: { type: string } }
+    spaceId:
+      { name: spaceId, in: path, required: true, schema: { type: string } }
+paths:
+  # ── Pages ────────────────────────────────────────────────────────────────
+  /spaces/{spaceId}/pages:
+    get:
+      operationId: listSpacePages
+      tags: [spaces]
+      summary: List the space's pages (tree rows) the caller can view
+      description: >-
+        Members get the whole visible set, or the first `limit` rows when `limit` is given (the partial first
+        paint; `limit` replaces the old `first`). A space-link guest follows `nextCursor` until it is absent.
+      parameters: [ { $ref: "#/components/parameters/spaceId" }, { $ref: "#/components/parameters/limit" }, { $ref: "#/components/parameters/cursor" } ]
+      responses: { "200": { description: Authorized page rows }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+    post:
+      operationId: createSpacePage
+      tags: [spaces]
+      summary: Create a page
+      parameters: [ { $ref: "#/components/parameters/spaceId" } ]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                parentId: { type: [string, "null"] }
+                fromPageId: { type: [string, "null"], description: Seed the body from an existing page (view-gated). }
+                templateId: { type: [string, "null"], description: Seed from a template snapshot (view-gated). }
+      responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Page" } } } }, "400": { description: Malformed request body }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}:
+    get:
+      operationId: getPage
+      tags: [pages]
+      summary: Get a page's metadata
+      parameters: [ { $ref: "#/components/parameters/pageId" } ]
+      responses: { "200": { description: Page }, "404": { description: Not viewable or absent (uniform) }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, default: { $ref: "#/components/responses/Error" } }
+    patch:
+      operationId: updatePage
+      tags: [pages]
+      summary: Rename a page
+      description: JSON Merge Patch. `title` is the only member; the draft body is edited through the app or MCP, not here.
+      parameters: [ { $ref: "#/components/parameters/pageId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { title: { type: string } } }
+          application/merge-patch+json:
+            schema: { type: object, properties: { title: { type: string } } }
+      responses: { "200": { description: The updated page }, "400": { description: Malformed request body }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+    delete:
+      operationId: deletePage
+      tags: [pages]
+      summary: Move a page (and its subtree) to the trash, or delete it permanently
+      description: "Without `permanent` (or with `permanent=false`) the subtree moves to the trash: it disappears from every surface but stays restorable for 30 days (then it is purged permanently). Requires the delete or trash verb; a caller holding only trash must hold it on every page of the subtree (403 `trash_subtree`). With `permanent=true` the page is deleted permanently, and the server picks the pathway from its state: a live page is deleted directly (400 `delete_mode` when the space's delete_mode is 'trash_only'), a trash root is purged (allowed under every mode). Permanent deletion requires the delete verb on the page (404 otherwise, for live, trashed and absent pages alike) and on every page of its subtree: one page the caller cannot delete refuses the whole request with 403 `delete_subtree` and nothing is deleted. A trashed page that is not a trash root is 404."
+      parameters:
+        - { $ref: "#/components/parameters/pageId" }
+        - name: permanent
+          in: query
+          required: false
+          description: "`true` deletes permanently, `false` (the default) moves to the trash. Any other value is 400 `invalid_parameter`."
+          schema: { type: string, enum: ["true", "false"], default: "false" }
+      responses: { "204": { description: "Moved to trash, or permanently deleted" }, "400": { description: "`invalid_parameter` (bad `permanent` value) or `delete_mode` (the pathway is disabled by the space's delete_mode)" }, "401": { description: Missing or invalid credentials }, "403": { description: "Trash: the caller may not trash this page or a page under it. Permanent: a page under this one cannot be deleted by the caller (`delete_subtree`)" }, "404": { description: "Not deletable, not a trash root, or absent (uniform — existence hiding)" }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/restore:
+    post:
+      operationId: createPageRestore
+      tags: [pages]
+      summary: Restore a trashed page (a trash root and everything trashed with it)
+      description: "Access comes back exactly as before the trash (grants are never rewritten). If the original parent is gone the root re-parents to the space root (`reparented: true`). Requires manage; a non-root or unknown id is a uniform 404."
+      parameters: [ { $ref: "#/components/parameters/pageId" } ]
+      responses: { "200": { description: "{ reparented }" }, "404": { description: "Not a trash root, not manageable, or absent (uniform)" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/published:
+    get:
+      operationId: listPagePublished
+      tags: [pages]
+      summary: Get the published markdown (the read surface)
+      parameters: [ { $ref: "#/components/parameters/pageId" } ]
+      responses: { "200": { description: "{ title, publishedMd, publishedAt, … }" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/publish:
+    post:
+      operationId: createPagePublish
+      tags: [pages]
+      summary: Publish the current draft (creates a revision; no-op when unchanged)
+      description: May return 422 when the tenant's abuse filter rejects the content (mass deletion / banned words).
+      parameters: [ { $ref: "#/components/parameters/pageId" } ]
+      responses: { "200": { description: "{ publishedAt, revisionId, noop }" }, "422": { description: Rejected by the abuse filter }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /public-copy:
+    post:
+      operationId: createPublicCopy
+      tags: [pages]
+      summary: Copy a web-published page into a space as a draft ("Copy to my workspace")
+      description: >-
+        `source` is the page's public address (`https://<host>/pub/<pageId>`) on this deployment. The source must be
+        anonymously readable, published and not trashed, its workspace must publish to the web and allow copying; every
+        other case is the same 404. The copy holds the published body and only the attachments that are themselves public,
+        never child pages, and ends with a line naming the source. It is an unpublished draft only the caller can see.
+        `lang` picks the language of that line. Limited per account (429 with Retry-After).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source, spaceId]
+              properties:
+                source: { type: string }
+                spaceId: { type: string }
+                lang: { type: string }
+      responses: { "201": { description: "{ pageId }" }, "400": { description: Malformed request body }, "401": { description: Missing or invalid credentials }, "403": { description: Not allowed to create pages in the destination space }, "404": { description: The source cannot be copied (uniform) }, "429": { description: Copy limit reached }, default: { $ref: "#/components/responses/Error" } }
+  /public-copy/preview:
+    get:
+      operationId: getPublicCopyPreview
+      tags: [pages]
+      summary: The title of a web-published page that can be copied
+      description: The same source gate as POST /public-copy; 404 for every source that cannot be copied.
+      parameters:
+        - { name: source, in: query, required: true, schema: { type: string } }
+      responses: { "200": { description: "{ title, address }" }, "401": { description: Missing or invalid credentials }, "404": { description: The source cannot be copied (uniform) }, "429": { description: Too many previews }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/revisions:
+    get:
+      operationId: listPageRevisions
+      tags: [pages]
+      summary: List revisions (explicit publishes)
+      parameters: [ { $ref: "#/components/parameters/pageId" }, { $ref: "#/components/parameters/limit" }, { $ref: "#/components/parameters/cursor" } ]
+      responses: { "200": { description: "{ revisions, nextCursor }", content: { application/json: { schema: { type: object, properties: { revisions: { type: array, items: { type: object } }, nextCursor: { type: [string, "null"], description: "Opaque; hand it back as `cursor` for the next page. null = no more." } } } } } }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/revisions/{revId}/content:
+    get:
+      operationId: listRevisionContent
+      tags: [pages]
+      summary: Get one revision's content
+      parameters:
+        - { $ref: "#/components/parameters/pageId" }
+        - { name: revId, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: Revision content }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/move:
+    patch:
+      operationId: updatePageMove
+      tags: [pages]
+      summary: Move a page (reparent / reorder within the tree, or to another space)
+      description: "Members move a page with its subtree. JSON Merge Patch: a member left out of the body is unchanged, `null` clears. `parentId: null` is the top level, `afterId: null` the first position under the parent; an absent `afterId` keeps the position while the sibling group is unchanged. `spaceId` names another space (the parent's space wins when `parentId` is given; with `spaceId` and no `parentId` the page lands at the destination's top level)."
+      parameters: [ { $ref: "#/components/parameters/pageId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                parentId: { type: [string, "null"] }
+                afterId: { type: [string, "null"] }
+                spaceId: { type: [string, "null"] }
+      responses: { "200": { description: Moved }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/revisions/{revId}/restore:
+    post:
+      operationId: createRevisionRestore
+      tags: [pages]
+      summary: Restore a revision as the current draft
+      parameters:
+        - { $ref: "#/components/parameters/pageId" }
+        - { name: revId, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: Restored }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/export:
+    get:
+      operationId: listPageExport
+      tags: [pages]
+      summary: Export the page as Markdown
+      parameters: [ { $ref: "#/components/parameters/pageId" } ]
+      responses: { "200": { description: Markdown }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/export.html:
+    get:
+      operationId: listPageExport.html
+      tags: [pages]
+      summary: Export the page as HTML
+      parameters: [ { $ref: "#/components/parameters/pageId" } ]
+      responses: { "200": { description: HTML }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  # ── Discovery (all results server-side view-filtered) ────────────────────
+  /search:
+    get:
+      operationId: listSearch
+      tags: [discovery]
+      summary: Full-text search (two-stage; every hit re-authorized before return)
+      description: >-
+        Pages in the body: `{ results, nextCursor }`. The scan cursor is bound to the query, so a cursor that
+        does not match restarts the scan from the top instead of failing. The headers `X-Search-Cursor` and
+        `X-Search-Has-More` repeat the paging state for one deprecation window; they carry `Deprecation` and
+        `Sunset` and are removed after 2027-06-10 — read `nextCursor` from the body.
+      parameters: [ { name: q, in: query, required: true, schema: { type: string } }, { name: spaceId, in: query, required: false, schema: { type: string } }, { $ref: "#/components/parameters/cursor" } ]
+      responses:
+        "200":
+          description: Authorized hits
+          headers:
+            Deprecation: { description: "RFC 9745. Marks the paging headers below deprecated.", schema: { type: string, example: "@1796860800" } }
+            Sunset: { description: "RFC 8594. When the paging headers are removed.", schema: { type: string, example: "Thu, 10 Jun 2027 00:00:00 GMT" } }
+            X-Search-Cursor: { deprecated: true, description: "Same value as `nextCursor`.", schema: { type: string } }
+            X-Search-Has-More: { deprecated: true, schema: { type: string } }
+          content: { application/json: { schema: { type: object, properties: { results: { type: array, items: { $ref: "#/components/schemas/SearchHit" } }, nextCursor: { type: [string, "null"], description: "Opaque; hand it back as `cursor` for the next page. null = no more." } } } } }
+        "400": { description: Missing or malformed query }
+        "401": { description: Missing or invalid credentials }
+        default: { $ref: "#/components/responses/Error" }
+  /pages/{pageId}/backlinks:
+    get:
+      operationId: listPageBacklinks
+      tags: [pages]
+      summary: Pages that link to this page
+      parameters: [ { $ref: "#/components/parameters/pageId" } ]
+      responses: { "200": { description: "PageRef[]" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/related:
+    get:
+      operationId: listPageRelated
+      tags: [pages]
+      summary: 2-hop related pages, grouped by the shared link
+      parameters: [ { $ref: "#/components/parameters/pageId" } ]
+      responses: { "200": { description: "{ groups, truncated }" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/graph:
+    get:
+      operationId: listPageGraph
+      tags: [pages]
+      summary: The local link graph around this page
+      parameters:
+        - { $ref: "#/components/parameters/pageId" }
+        - { name: depth, in: query, schema: { type: integer, enum: [1, 2], default: 1 } }
+      responses:
+        "200": { description: Graph, content: { application/json: { schema: { $ref: "#/components/schemas/LocalGraph" } } } }
+        "401": { description: Missing or invalid credentials }
+        "404": { description: Not viewable or absent (uniform — existence hiding) }
+        default: { $ref: "#/components/responses/Error" }
+  /pages/{pageId}/similar:
+    get:
+      operationId: listPageSimilar
+      tags: [discovery]
+      summary: "Up to 8 published pages close in meaning to this one, excluding pages it already links to (empty when no embedder is configured). Every row is re-checked for the caller; a share-link guest sees only what the link reaches. No scores, no totals."
+      parameters: [ { $ref: "#/components/parameters/pageId" } ]
+      responses: { "200": { description: "{ pages: { id, title, icon? }[] }" }, "401": { description: Missing or invalid credentials }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/graph/similar:
+    get:
+      operationId: listPageGraphSimilar
+      tags: [discovery]
+      summary: Similarity edges among the nodes of the caller's own local graph (cosine ≥ 0.8, up to 3 per node)
+      parameters:
+        - { $ref: "#/components/parameters/pageId" }
+        - { name: depth, in: query, schema: { type: integer, enum: [1, 2, 3], default: 1 } }
+      responses: { "200": { description: "{ edges: { from, to }[] }" }, "401": { description: Missing or invalid credentials }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /spaces/{spaceId}/topics:
+    get:
+      operationId: listSpaceTopics
+      tags: [discovery]
+      summary: "Topic groups of the space's published pages the caller can view, each named by its most distinctive title terms (members only; empty when no embedder is configured, tooLarge above 5000 pages)"
+      parameters: [ { $ref: "#/components/parameters/spaceId" } ]
+      responses: { "200": { description: "{ topics: { name, terms, pages: { id, title }[] }[], tooLarge }" }, "401": { description: Missing or invalid credentials }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/list:
+    get:
+      operationId: listPageList
+      tags: [pages]
+      summary: Resolve a dynamic list directive (`:::tagged` / `:::children`)
+      parameters:
+        - { $ref: "#/components/parameters/pageId" }
+        - { name: name, in: query, required: true, schema: { type: string, enum: [tagged, children] } }
+        - { name: body, in: query, schema: { type: string, description: The tag name for `tagged`. } }
+      responses: { "200": { description: "PageRef[] (unknown name → [])" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /tags/suggest:
+    get:
+      operationId: listTagSuggest
+      tags: [discovery]
+      summary: Tag-name suggestions (only tags carried by ≥1 page the caller can view)
+      parameters: [ { name: q, in: query, schema: { type: string } } ]
+      responses: { "200": { description: "{ tag, display }[]" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/excerpt:
+    get:
+      operationId: listPageExcerpt
+      tags: [pages]
+      summary: Title + published excerpt (hover previews)
+      parameters: [ { $ref: "#/components/parameters/pageId" } ]
+      responses: { "200": { description: "{ title, excerpt }" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/transclude/{refId}:
+    get:
+      operationId: getPageTransclude
+      tags: [pages]
+      summary: Resolve an `:::embed-page` reference (page / #section / #^block)
+      parameters:
+        - { $ref: "#/components/parameters/pageId" }
+        - { name: refId, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: Resolved markdown }, "404": { description: Denied/absent (uniform) }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, default: { $ref: "#/components/responses/Error" } }
+  # ── Comments ─────────────────────────────────────────────────────────────
+  /pages/{pageId}/comments:
+    get:
+      operationId: listPageComments
+      tags: [pages]
+      summary: List the page's comment threads (newest activity first)
+      parameters: [ { $ref: "#/components/parameters/pageId" }, { $ref: "#/components/parameters/limit" }, { $ref: "#/components/parameters/cursor" } ]
+      responses: { "200": { description: "{ threads, hasMore, nextCursor } — `cursor` replaces the old `before`", content: { application/json: { schema: { type: object, properties: { threads: { type: array, items: { type: object } }, hasMore: { type: boolean }, nextCursor: { type: [string, "null"], description: "Opaque; hand it back as `cursor` for the next page. null = no more." } } } } } }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+    post:
+      operationId: createPageComment
+      tags: [pages]
+      summary: Start a thread (page-level or anchored inline)
+      parameters: [ { $ref: "#/components/parameters/pageId" } ]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string }
+                kind: { type: string }
+                anchorStart: { type: string }
+                anchorEnd: { type: string }
+                quotedText: { type: string }
+                mentions: { type: array, items: { type: string } }
+      responses: { "201": { description: Created }, "400": { description: Malformed request body }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /comments/threads/{threadId}/comments:
+    post:
+      operationId: createThreadComment
+      tags: [comments]
+      summary: Reply in a thread
+      parameters: [ { name: threadId, in: path, required: true, schema: { type: string } } ]
+      requestBody: { content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string }, mentions: { type: array, items: { type: string } } } } } } }
+      responses: { "201": { description: Created }, "400": { description: Malformed request body }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /comments/{commentId}:
+    patch:
+      operationId: updateComment
+      tags: [comments]
+      summary: Edit own comment
+      parameters: [ { name: commentId, in: path, required: true, schema: { type: string } } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { body: { type: string } } } } } }
+      responses: { "200": { description: Updated }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+    delete:
+      operationId: deleteComment
+      tags: [comments]
+      summary: Delete own comment (or moderate)
+      parameters: [ { name: commentId, in: path, required: true, schema: { type: string } } ]
+      responses: { "204": { description: Deleted }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  # ── Attachments ──────────────────────────────────────────────────────────
+  /spaces/{spaceId}/pages/paint:
+    get:
+      operationId: paintSpacePageTree
+      tags: [spaces]
+      summary: The tree's first paint — the root branch plus the path to the open page
+      description: >-
+        Opening a page deep in a tree must not require walking down to it, so this answers
+        the root branch and each ancestor's own branch (the reader needs the siblings to see where they
+        are). `open` is a hint, never an argument: a page in another space, one that is gone, or one the
+        reader cannot see all yield the root branch alone — never an error and never a different shape,
+        because a hint that 404s is an oracle for page ids. Each branch is the same bounded,
+        individually-confirmed read as the branch route, so the response grows with the depth of the open
+        page rather than with the size of the space.
+      parameters:
+        - { $ref: "#/components/parameters/spaceId" }
+        - { name: open, in: query, required: false, schema: { type: string }, description: "The page the reader has open. A hint — an unusable value narrows the answer, never fails it." }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Rows per branch (clamped)." }
+      responses: { "200": { description: The root branch and the path to the open page }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+
+  /spaces/{spaceId}/pages/branch:
+    get:
+      operationId: listSpacePageBranch
+      tags: [spaces]
+      summary: One branch of the page tree — the children of one parent, bounded and keyset-paged
+      description: >-
+        The unit is a branch, not a window over the space: a cursor into a depth-first walk
+        would mean something different once the reader opens a node. The caller names the parent, so
+        `view` is confirmed on the parent itself and every refusal — absent, another tenant's, another
+        space's, not viewable — answers one identical 404. Each row is confirmed on its own; a row the
+        caller cannot see is absent, with no gap. `cursor` is opaque; it is bound to the space and the parent
+        and the server resolves the position per request, because a sibling renumber moves rows across a
+        literal position in both directions. A branch restarts and says so (`restarted`) when the position
+        is gone, which means the caller must replace what it holds rather than append to it.
+      parameters:
+        - { $ref: "#/components/parameters/spaceId" }
+        - { name: parent, in: query, required: false, schema: { type: string }, description: "The parent page id; absent or `root` means the space's top level." }
+        - { $ref: "#/components/parameters/cursor" }
+        - { $ref: "#/components/parameters/limit" }
+      responses: { "200": { description: One page of the branch }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+
+  /spaces/{spaceId}/pages/{pageId}/path:
+    get:
+      operationId: getSpacePagePath
+      tags: [spaces]
+      summary: Where a page's row sits in the tree — one level per ancestor, root-first
+      description: >-
+        The paint fetches the branch of every ancestor, but each comes back as its first
+        window, so a page past the window's end is not in the tree at all when the reader lands on a
+        link to it. Reading the branch until the row turns up would be unbounded, and the cost would
+        fall on whoever was merely sent the link, so this answers which window instead: for each
+        level, the branch to fetch and the cursor that puts the row inside it (`null` means the first
+        window, which the paint already has). The rank is counted over the same unfiltered ordering
+        the branch route pages over, so the cursor may name a row the caller cannot view — the same
+        thing `nextCursor` has always done, and for the same reason. The walk reuses the ancestor
+        depth cap and a scan budget; when it runs out the answer says `exhausted` and stops rather
+        than pointing at a window that does not hold the row. Every refusal — absent, trashed,
+        another space's, not viewable — is one identical 404.
+      parameters:
+        - { $ref: "#/components/parameters/spaceId" }
+        - { name: pageId, in: path, required: true, schema: { type: string }, description: "The page whose row the caller wants to reach." }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "The window size the caller will fetch with; the cursors are only correct for this size." }
+      responses: { "200": { description: "One level per ancestor (root-first) and whether the walk was exhausted" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+
+  /spaces/{spaceId}/pages/ancestors:
+    post:
+      operationId: getSpacePageAncestors
+      tags: [spaces]
+      summary: Batched ancestor titles for a set of pages (root-first breadcrumb), one round trip
+      description: >-
+        Answers "what breadcrumb goes above this card" for many page ids at once — the assistant
+        panel's page cards are the intended caller, batching one request per distinct space rather
+        than one per card. Different question from `/path` above (a sidebar tree-window position with
+        no titles): this returns titles, never a cursor. An origin id the caller may not view is
+        OMITTED from the response entirely — not merely truncated — the same existence-hiding rule
+        every other listing in this API follows; an origin the caller CAN view but whose ancestor
+        chain is not entirely visible answers with the longest root-first prefix that is (a share_link
+        can grant a descendant without granting its ancestors). Members only.
+      parameters:
+        - { $ref: "#/components/parameters/spaceId" }
+      requestBody: { content: { application/json: { schema: { type: object, properties: { ids: { type: array, items: { type: string }, description: "Page ids to resolve, max 50." } } } } } }
+      responses: { "200": { description: "{ ancestors: { [pageId]: [{ id, title }] } } — one entry per viewable, existing origin id" }, "401": { description: Missing or invalid credentials }, default: { $ref: "#/components/responses/Error" } }
+
+  /spaces/{spaceId}/pages/tree-placeholders:
+    get:
+      operationId: listSpaceTreePlaceholders
+      tags: [spaces]
+      summary: The tree's placeholder rows — where something granted sits under something invisible
+      description: >-
+        A member can hold `view` on a page whose ancestor they cannot see; the tree still
+        has to offer a way down to it without naming what is denied. This answers placeholder rows —
+        one fixed, unnamed label each, carrying an opaque token and the visible pages granted beneath
+        it — resolved off the first-paint path so the sidebar never waits on it. The
+        walk is budget-bounded; exhausting the budget shortens the answer, never fails it. Members
+        only: a guest's share link scopes what they see by itself, so a caller without a member
+        session is refused.
+      parameters:
+        - { $ref: "#/components/parameters/spaceId" }
+      responses: { "200": { description: Placeholder rows (possibly empty) }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+
+  /spaces/{spaceId}/pages/{pageId}/attachments/presign:
+    post:
+      operationId: createAttachmentPresign
+      tags: [spaces]
+      summary: Presign a browser/direct upload (PUT the file to the returned URL, then confirm)
+      parameters:
+        - { $ref: "#/components/parameters/spaceId" }
+        - { $ref: "#/components/parameters/pageId" }
+      requestBody: { content: { application/json: { schema: { type: object, required: [filename, contentType], properties: { filename: { type: string }, contentType: { type: string } } } } } }
+      responses: { "201": { description: "{ id, uploadUrl, … }" }, "400": { description: Malformed request body }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /pages/{pageId}/attachments/presign:
+    post:
+      operationId: createPageAttachmentPresign
+      tags: [pages]
+      summary: Presign a direct upload, addressed by page only (the form an edit-link guest can call without knowing the space)
+      parameters:
+        - { $ref: "#/components/parameters/pageId" }
+      requestBody: { content: { application/json: { schema: { type: object, required: [filename, contentType], properties: { filename: { type: string }, contentType: { type: string } } } } } }
+      responses: { "201": { description: "{ id, uploadUrl, … }" }, "400": { description: Malformed request body }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /spaces/{spaceId}/pages/{pageId}/attachments:
+    get:
+      operationId: listPageAttachments
+      tags: [spaces]
+      summary: List the page's attachments
+      parameters:
+        - { $ref: "#/components/parameters/spaceId" }
+        - { $ref: "#/components/parameters/pageId" }
+      responses: { "200": { description: Attachments }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /attachments/{id}/confirm:
+    post:
+      operationId: createAttachmentConfirm
+      tags: [attachments]
+      summary: Confirm a completed upload
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      responses: { "200": { description: Confirmed }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /attachments/{id}/download:
+    get:
+      operationId: listAttachmentDownload
+      tags: [attachments]
+      summary: Download (redirects/streams; page-view gated)
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      responses: { "200": { description: File }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /attachments/{id}/inline:
+    get:
+      operationId: listAttachmentInline
+      tags: [attachments]
+      summary: Inline view variant (page-view gated)
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      responses: { "200": { description: File }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /attachments/{id}:
+    delete:
+      operationId: deleteAttachment
+      tags: [attachments]
+      summary: Delete an attachment
+      description: >-
+        Removes the attachment at once: it is no longer listed or served, and a second delete (or a download of it) is a 404. The stored file is erased from storage within at most 14 days.
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      responses: { "204": { description: Deleted }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  # ── Spaces ───────────────────────────────────────────────────────────────
+  /spaces:
+    get:
+      operationId: listSpaces
+      tags: [spaces]
+      summary: List spaces the caller can view (with their capability) — paged, filterable by name
+      description: >-
+        A keyset page ({ spaces, nextCursor }); walk nextCursor for the roster, including
+        over empty pages (authorization filters after the SQL). `q` filters by name SERVER-side, so a
+        picker's filter matches every space the caller may see; a cursor is bound to the q that minted
+        it — a cursor from a different q or order restarts from the top and the response says so (`restarted`). No total
+        is reported, deliberately: a count over the filtered walk would leak unauthorized density (the
+        search route's precedent).
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string }, description: "Case-insensitive name substring filter." }
+        - { $ref: "#/components/parameters/cursor" }
+        - { $ref: "#/components/parameters/limit" }
+        - { name: order, in: query, required: false, schema: { type: string, enum: [created, name] }, description: "`name` walks a (lower(name), id) keyset — the browse order; default is created." }
+      responses: { "200": { description: "{ spaces, nextCursor }", content: { application/json: { schema: { type: object, properties: { spaces: { type: array, items: { $ref: "#/components/schemas/Space" } }, nextCursor: { type: [string, "null"], description: "Opaque; hand it back as `cursor` for the next page. null = no more." } } } } } }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+    post:
+      operationId: createSpace
+      tags: [spaces]
+      summary: Create a space
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } } } }
+      responses: { "201": { description: Created }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /spaces/resolve:
+    post:
+      operationId: resolveSpaces
+      tags: [spaces]
+      summary: Resolve spaces by id, in one batch — the id-holding surfaces' path
+      description: >-
+        Body { ids } (1..100). Answers every requested id, uniformly: a space the caller cannot
+        view and a space that does not exist are both null — byte-identical, never an existence
+        oracle. Resolved entries carry the same shape (capability, deleteMode, homePageId, icon) as
+        the listing. An authorization-infrastructure error rejects the whole request rather than
+        silently omitting entries a client would read as "deleted".
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [ids], properties: { ids: { type: array, items: { type: string }, minItems: 1, maxItems: 100 } } } } } }
+      responses: { "200": { description: "{ spaces: { [id]: Space | null } }" }, "400": { description: "ids missing, empty or over the cap" }, "401": { description: Missing or invalid credentials }, default: { $ref: "#/components/responses/Error" } }
+  /spaces/{spaceId}:
+    patch:
+      operationId: updateSpace
+      tags: [spaces]
+      summary: Rename / update a space
+      parameters: [ { $ref: "#/components/parameters/spaceId" } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { name: { type: string } } } } } }
+      responses: { "200": { description: Updated }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+    delete:
+      operationId: deleteSpace
+      tags: [spaces]
+      summary: Delete a space
+      parameters: [ { $ref: "#/components/parameters/spaceId" } ]
+      responses: { "204": { description: Deleted }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /spaces/{spaceId}/home:
+    post:
+      operationId: createSpaceHome
+      tags: [spaces]
+      summary: Create the space home page and point the space at it
+      description: "Creates a regular page titled after the space and sets spaces.home_page_id atomically. Gate: space edit. 409 when a home already exists."
+      parameters: [ { $ref: "#/components/parameters/spaceId" } ]
+      responses: { "201": { description: "{ id }" }, "403": { description: Not edit-capable }, "409": { description: A home already exists }, "401": { description: Missing or invalid credentials }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /spaces/{spaceId}/info:
+    get:
+      operationId: listSpaceInfo
+      tags: [spaces]
+      summary: Minimal space info for a viewer
+      parameters: [ { $ref: "#/components/parameters/spaceId" } ]
+      responses: { "200": { description: "{ name, iconImageUrl, homePageId }" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /spaces/{spaceId}/trash:
+    get:
+      operationId: listSpaceTrash
+      tags: [spaces]
+      summary: List the space's trash (roots only)
+      description: Each entry is a trashed root with its descendant count. Only entries the caller can manage are listed (others are silently absent). Member-only.
+      parameters: [ { $ref: "#/components/parameters/spaceId" } ]
+      responses: { "200": { description: "[{ id, title, deletedAt, deletedBy, descendants }]" }, "404": { description: Space not viewable or absent (uniform) }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, default: { $ref: "#/components/responses/Error" } }
+  /spaces/{spaceId}/delete-mode:
+    get:
+      operationId: listSpaceDeleteMode
+      tags: [spaces]
+      summary: Read the space's delete_mode override (manage-gated)
+      parameters: [ { $ref: "#/components/parameters/spaceId" } ]
+      responses: { "200": { description: "{ deleteMode: 'trash_only'|'both'|'direct_only'|null, tenantDefault, resolved }" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+    put:
+      operationId: setSpaceDeleteMode
+      tags: [spaces]
+      summary: Set the space's delete_mode override (null inherits the tenant default; manage-gated)
+      description: "The deletion-pathway policy. It only chooses reversibility (trash vs direct) — who may delete is unchanged in every mode."
+      parameters: [ { $ref: "#/components/parameters/spaceId" } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [deleteMode], properties: { deleteMode: { type: [string, "null"], enum: [trash_only, both, direct_only, null], description: "null inherits the workspace default." } } } } } }
+      responses: { "200": { description: "{ deleteMode }" }, "400": { description: Unknown mode }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /spaces/{spaceId}/export:
+    get:
+      operationId: listSpaceExport
+      tags: [spaces]
+      summary: Export the space as a Markdown ZIP
+      parameters: [ { $ref: "#/components/parameters/spaceId" } ]
+      responses: { "200": { description: ZIP }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /spaces/{spaceId}/import:
+    post:
+      operationId: createSpaceImport
+      tags: [spaces]
+      summary: "Import Markdown content into a space (ZIP / files). Publishes what it creates unless the body sets publish=false, which lands drafts instead"
+      description: >-
+        The single-request form of an import: the zip travels base64-encoded in the JSON body (`zipBase64`). The server accepts a body of up to 280 MiB, but a front end usually
+        caps a request body long before that (Cloudflare's Free plan: 100 MB), which with base64's one-third overhead leaves roughly 75 MiB of zip. An archive of at most
+        IMPORT_SYNC_MAX_NODES pages is imported inside the request itself, so a proxy that gives up after its own time limit (Cloudflare: 100 seconds, HTTP 524) can report a failure
+        for an import that went on to finish — and retrying it imports the archive a second time. For anything large, or anything that must not be imported twice, use
+        `POST /spaces/{spaceId}/imports/uploads`, PUT the zip to the destination it returns, then `POST /spaces/{spaceId}/imports/{importId}/confirm`: no request-size cap, and the
+        import always runs as a background job (poll `GET /spaces/{spaceId}/imports/{importId}`).
+      parameters: [ { $ref: "#/components/parameters/spaceId" } ]
+      responses: { "200": { description: "Imported synchronously (small archive) — body is the fidelity report" }, "201": { description: Imported pages }, "202": { description: "Too large for one request (over IMPORT_SYNC_MAX_NODES nodes) — queued as a job. Body: { importId, status, nodesTotal }; poll GET /spaces/{spaceId}/imports/{importId}" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, "409": { description: "An import is already running for this space (one at a time)" }, "413": { description: Archive exceeds a size cap }, default: { $ref: "#/components/responses/Error" } }
+  /spaces/{spaceId}/imports/uploads:
+    post:
+      operationId: createSpaceImportUpload
+      tags: [spaces]
+      summary: "Issue a destination for an import archive — the browser PUTs the zip there directly, then confirms (no base64 request body, no front-end body cap)"
+      parameters: [ { $ref: "#/components/parameters/spaceId" } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sizeBytes], properties: { sizeBytes: { type: integer, description: "Exact byte length of the zip; signed into the destination, so storage refuses any other length" }, parentPageId: { type: [string, "null"] }, publish: { type: boolean } } } } } }
+      responses: { "201": { description: "Destination issued. Body: { importId, uploadUrl, expiresAt } — PUT the zip to uploadUrl with Content-Type application/zip, then POST /spaces/{spaceId}/imports/{importId}/confirm" }, "400": { description: sizeBytes is not a positive integer }, "401": { description: Missing or invalid credentials }, "403": { description: "Not permitted to import into this space (needs space edit)" }, "404": { description: Not viewable or absent (uniform — existence hiding) }, "413": { description: "sizeBytes exceeds the archive ceiling (IMPORT_MAX_ARCHIVE_BYTES)" }, "429": { description: "Too many upload destinations issued to this member this hour (IMPORT_UPLOAD_ISSUE_MAX)" }, default: { $ref: "#/components/responses/Error" } }
+  /spaces/{spaceId}/imports/{importId}/confirm:
+    post:
+      operationId: confirmSpaceImportUpload
+      tags: [spaces]
+      summary: "Confirm an uploaded import archive: re-checks space edit, reads the stored object's real size, and queues the background job"
+      parameters: [ { $ref: "#/components/parameters/spaceId" }, { name: importId, in: path, required: true, schema: { type: string } } ]
+      responses: { "202": { description: "Queued. Body: { importId, status: queued }; poll GET /spaces/{spaceId}/imports/{importId}" }, "400": { description: "The stored archive is not the declared size" }, "401": { description: Missing or invalid credentials }, "403": { description: "Not permitted to import into this space (checked again at confirm)" }, "404": { description: "The space is not viewable or absent, or there is no such upload for this member and space, or it lapsed (uniform — existence hiding)" }, "409": { description: "Either the archive has not been uploaded yet, or an import is already running for this space (then the body names it: { running })" }, "413": { description: The stored archive exceeds the ceiling }, default: { $ref: "#/components/responses/Error" } }
+  /spaces/{spaceId}/imports/{importId}:
+    get:
+      operationId: getSpaceImport
+      tags: [spaces]
+      summary: Progress and fidelity report of a queued import
+      parameters: [ { $ref: "#/components/parameters/spaceId" }, { name: importId, in: path, required: true, schema: { type: string } } ]
+      responses: { "200": { description: "Status. Body: { id, status: awaiting_upload|queued|running|done|failed, nodesTotal, nodesDone, report, error }" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /export:
+    get:
+      operationId: listExport
+      tags: [export]
+      summary: Export the whole tenant as a Markdown ZIP (admin)
+      responses: { "200": { description: ZIP }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  # ── Sharing & permissions (page/space grants, share links) ──────────────
+  /pages/{pageId}/access:
+    get: { operationId: listPageAccess, tags: [pages], summary: List the page's grants, parameters: [ { $ref: "#/components/parameters/pageId" }, { $ref: "#/components/parameters/cursor" } ], responses: { "200": { description: Grants }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+    post: { operationId: createPageAccess, tags: [pages], summary: Grant a capability, parameters: [ { $ref: "#/components/parameters/pageId" } ], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [relation], properties: { grantee: { type: string, description: "A member subject; or send groupName." }, groupName: { type: string }, relation: { type: string } } } } } }, responses: { "200": { description: Granted }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+    delete: { operationId: deletePageAccess, tags: [pages], summary: Revoke a grant, parameters: [ { $ref: "#/components/parameters/pageId" } ], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [relation], properties: { grantee: { type: string }, groupName: { type: string }, relation: { type: string } } } } } }, responses: { "200": { description: "Revoked. Body: { removed, stillCovered: [{ capability, via? }] } — stillCovered lists capabilities another assignment still grants after this removal; `via` names it only for a caller who may read role definitions (page manage)" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, "409": { description: "Nothing would change — another assignment grants the same capability. Body: { code: still_covered, coveredBy: [] }" } , default: { $ref: "#/components/responses/Error" } }  }
+  /pages/{pageId}/share-links:
+    get: { operationId: listPageShareLinks, tags: [pages], summary: "List the page's share links ({ links, nextCursor })", parameters: [ { $ref: "#/components/parameters/pageId" }, { $ref: "#/components/parameters/limit" }, { $ref: "#/components/parameters/cursor" } ], responses: { "200": { description: Links }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /share-links:
+    post:
+      operationId: createShareLink
+      tags: [share-links]
+      summary: Create a share link for a page or a space (one link, one resource)
+      description: "The one create route for both kinds; there is no per-resource POST and no tenant-wide list. A page link is `view` or `edit`; a space link is `view`, or `edit` where the plan allows it (402 otherwise). Share links are a plan feature (402 without it). The caller must be able to share the resource and may not issue a link above their own level."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resource, capability]
+              properties:
+                resource:
+                  type: object
+                  required: [type, id]
+                  properties: { type: { type: string, enum: [page, space] }, id: { type: string } }
+                capability: { type: string, enum: [view, edit] }
+                expiresInSeconds: { type: [integer, "null"], description: "Lifetime from now; null never expires. Must be positive and at most 365 days; otherwise 400 (`share_expiry_past`, `share_expiry_too_far`, `share_expiry_invalid`), never clamped." }
+                expiresAt: { type: [string, "null"], format: date-time, description: "An absolute expiry (ISO 8601), the same bounds as `expiresInSeconds`. Wins when both are sent." }
+                password: { type: [string, "null"], description: "Optional password for the link; set at creation only." }
+      responses: { "201": { description: Created }, "400": { description: "Unsupported resource type or capability, or an expiry that is in the past, malformed or more than 365 days away" }, "401": { description: Missing or invalid credentials }, "402": { description: "The plan has no share links (or no space edit links)" }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /share-links/{id}:
+    delete: { operationId: deleteShareLink, tags: [share-links], summary: Revoke a share link (one tuple delete — immediate), parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "204": { description: Revoked }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /spaces/{spaceId}/share-links:
+    get: { operationId: listSpaceShareLinks, tags: [spaces], summary: "List the space's share links ({ links, nextCursor })", parameters: [ { $ref: "#/components/parameters/spaceId" }, { $ref: "#/components/parameters/limit" }, { $ref: "#/components/parameters/cursor" } ], responses: { "200": { description: Links }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  # ── Templates ────────────────────────────────────────────────────────────
+  /templates:
+    get: { operationId: listTemplates, tags: [templates], summary: List templates visible to the caller, responses: { "200": { description: Templates }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+    post: { operationId: createTemplate, tags: [templates], summary: Save a page as a template, requestBody: { required: true, content: { application/json: { schema: { type: object, required: [fromPageId, scope], properties: { fromPageId: { type: string }, name: { type: string }, scope: { type: string, enum: [personal, space, tenant] }, spaceId: { type: [string, "null"], description: "Required for the space scope." } } } } } }, responses: { "201": { description: Created }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /templates/{id}:
+    get: { operationId: getTemplate, tags: [templates], summary: Get a template, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "200": { description: Template }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+    patch: { operationId: updateTemplate, tags: [templates], summary: Update a template, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { name: { type: string } } } } } }, responses: { "200": { description: Updated }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+    delete: { operationId: deleteTemplate, tags: [templates], summary: Delete a template, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "204": { description: Deleted }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  # ── Personal state (watches, pins, notifications, feed) ─────────────────
+  /members/identities:
+    # Display identity for members who set a display name or avatar. An absent entry does not reveal
+    # whether the id is a member. Member-only; never returns email or role.
+    post:
+      operationId: createMemberIdentity
+      tags: [members]
+      summary: Resolve author subs to display identity (customized members only)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { subs: { type: array, maxItems: 200, items: { type: string } } }, required: [subs] } } } }
+      responses: { "200": { description: "identities keyed by sub (displayName, hasAvatar)" }, "400": { description: Malformed request body }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /members/card/{id}:
+    # The member card a body mention links to. Member-only; display name and whether there
+    # is an avatar, nothing else. Uniform 404 for another tenant's id, a removed or suspended member, or junk.
+    get:
+      operationId: getMemberCard
+      tags: [members]
+      summary: A member's card (display name, avatar) by opaque member id
+      parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses: { "200": { description: "{ id, sub, displayName, hasAvatar }" }, "401": { description: Missing or invalid credentials }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /members/status:
+    # Which of these member ids are live members of this tenant, and (with pageId) which of
+    # them can view that page — the editor's mention chips and its "not notified" hint. The caller must be able
+    # to view the page, else a uniform 404.
+    post:
+      operationId: createMemberStatus
+      tags: [members]
+      summary: Resolve mentioned member ids (live, and who can view a page)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { ids: { type: array, maxItems: 200, items: { type: string } }, pageId: { type: string } }, required: [ids] } } } }
+      responses: { "200": { description: "{ live: string[], canView?: string[] }" }, "400": { description: Malformed request body }, "401": { description: Missing or invalid credentials }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /watches:
+    get: { operationId: listWatches, tags: [watches], summary: List the caller's watches, responses: { "200": { description: Watches }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+    post: { operationId: createWatche, tags: [watches], summary: Watch a page/space, requestBody: { required: true, content: { application/json: { schema: { type: object, required: [resourceType, resourceId], properties: { resourceType: { type: string, enum: [page, space, subtree] }, resourceId: { type: string } } } } } }, responses: { "201": { description: Watching }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /watches/{id}:
+    patch: { operationId: updateWatche, tags: [watches], summary: Update a watch, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { muted: { type: boolean }, eventMask: { type: array, items: { type: string } } } } } } }, responses: { "200": { description: Updated }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+    delete: { operationId: deleteWatche, tags: [watches], summary: Unwatch, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "204": { description: Removed }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /pins:
+    get: { operationId: listPins, tags: [pins], summary: List the caller's pins, responses: { "200": { description: Pins }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+    post: { operationId: createPin, tags: [pins], summary: Pin a page/space, requestBody: { required: true, content: { application/json: { schema: { type: object, required: [resourceType, resourceId], properties: { resourceType: { type: string, enum: [space, page] }, resourceId: { type: string } } } } } }, responses: { "201": { description: Pinned }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /pins/{id}:
+    delete: { operationId: deletePin, tags: [pins], summary: Unpin, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "204": { description: Removed }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /pins/reorder:
+    patch: { operationId: updatePinReorder, tags: [pins], summary: Reorder pins, requestBody: { required: true, content: { application/json: { schema: { type: object, required: [resourceType, orderedIds], properties: { resourceType: { type: string, enum: [space, page] }, orderedIds: { type: array, items: { type: string } } } } } } }, responses: { "200": { description: Reordered }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /notifications:
+    get: { operationId: listNotifications, tags: [notifications], summary: List notifications, parameters: [ { $ref: "#/components/parameters/limit" }, { $ref: "#/components/parameters/cursor" } ], responses: { "200": { description: "{ items, nextCursor } — items are notifications, newest first" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /notifications/unread-count:
+    get: { operationId: listNotificationUnreadCount, tags: [notifications], summary: Unread count, responses: { "200": { description: "{ count }" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /notifications/{id}/read:
+    post: { operationId: createNotificationRead, tags: [notifications], summary: Mark one read, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "200": { description: Read }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /notifications/read-all:
+    post: { operationId: createNotificationReadAll, tags: [notifications], summary: Mark all read, responses: { "200": { description: Read }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /feed:
+    get:
+      operationId: listFeed
+      tags: [discovery]
+      summary: The tenant activity feed (every event view-authorized for the caller)
+      parameters: [ { name: unpatrolled, in: query, schema: { type: boolean } }, { name: spaceId, in: query, schema: { type: string } }, { $ref: "#/components/parameters/limit" }, { $ref: "#/components/parameters/cursor" } ]
+      responses: { "200": { description: "{ items, nextCursor } — `cursor` replaces the old `before`" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /spaces/{spaceId}/patrol:
+    get:
+      operationId: listSpacePatrol
+      tags: [discovery]
+      summary: The space moderation queue — abuse refusals and anonymous/share-link activity (space moderate)
+      parameters: [ { name: spaceId, in: path, required: true, schema: { type: string } }, { name: unpatrolled, in: query, schema: { type: boolean } }, { $ref: "#/components/parameters/limit" }, { $ref: "#/components/parameters/cursor" } ]
+      responses: { "200": { description: "{ items, nextCursor }" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /review-queue:
+    get:
+      operationId: listReviewQueue
+      tags: [discovery]
+      summary: The moderator review queue across every space the caller moderates (space moderate; a named space the caller does not moderate is 403)
+      parameters: [ { name: spaceId, in: query, schema: { type: string } }, { name: type, in: query, schema: { type: string, enum: [refused, rate_limited, anonymous] } }, { name: status, in: query, schema: { type: string, enum: [pending, reviewed, all] } }, { $ref: "#/components/parameters/limit" }, { $ref: "#/components/parameters/cursor" } ]
+      responses: { "200": { description: "{ items, nextCursor }" }, "400": { description: Unknown filter value }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) }, default: { $ref: "#/components/responses/Error" } }
+  /review-queue/count:
+    get: { operationId: getReviewQueueCount, tags: [discovery], summary: "Pending items the caller can act on (view-gated, capped at 100) and the spaces they moderate", responses: { "200": { description: "{ count, spaces }" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /feed/{eventId}/patrol:
+    post: { operationId: createFeedPatrol, tags: [discovery], summary: Mark an event patrolled (manage/moderate), parameters: [ { name: eventId, in: path, required: true, schema: { type: string } } ], responses: { "200": { description: Marked }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+    delete: { operationId: deleteFeedPatrol, tags: [discovery], summary: Unmark, parameters: [ { name: eventId, in: path, required: true, schema: { type: string } } ], responses: { "204": { description: Unmarked }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  # ── Account/tenant meta ──────────────────────────────────────────────────
+  /api-keys:
+    get: { operationId: listApiKeys, tags: [api-keys], summary: List every API key in the tenant (administrators only), responses: { "200": { description: Keys }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+    post:
+      operationId: createApiKey
+      tags: [api-keys]
+      summary: Create an API key (scope read/write; the secret is returned exactly once)
+      description: "Needs the plan's API access: on a plan without it the answer is 403 `api_not_entitled` with `upgrade: true`. The tenant can cap the scope (403 `scope_capped`) and the lifetime (403 `expiry_capped`), and restrict who may issue (403 `api_key_issue`). The key is `wks_<8 characters>_<32 characters>`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                scope: { type: string, enum: [read, write], default: write }
+                expiresInDays: { type: [integer, "null"], minimum: 1, description: "null never expires, unless the workspace caps the lifetime." }
+      responses: { "201": { description: "The key's summary plus `plaintext`, shown once" }, "400": { description: "`invalid_expiry`" }, "401": { description: Missing or invalid credentials }, "403": { description: "`api_not_entitled`, `api_key_issue`, `scope_capped` or `expiry_capped`" }, default: { $ref: "#/components/responses/Error" } }
+  /api-keys/mine:
+    get: { operationId: listMyApiKeys, tags: [api-keys], summary: List the caller's own API keys, responses: { "200": { description: Keys }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /api-keys/policy:
+    get: { operationId: getMyApiKeyPolicy, tags: [api-keys], summary: "Whether the caller may issue a key here, and the tenant's scope and lifetime ceilings (advisory — issuing is gated server-side regardless)", responses: { "200": { description: "{ canIssue, maxScope, maxAgeDays }" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /api-keys/{id}:
+    delete: { operationId: deleteApiKey, tags: [api-keys], summary: Revoke one of your own API keys (404 for another member's key), parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "204": { description: Revoked }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /webhooks:
+    get: { operationId: listWebhooks, tags: [webhooks], summary: List the tenant's webhook endpoints (administrators only), parameters: [ { $ref: "#/components/parameters/limit" }, { $ref: "#/components/parameters/cursor" } ], responses: { "200": { description: "{ webhooks, nextCursor }", content: { application/json: { schema: { type: object, properties: { webhooks: { type: array, items: { $ref: "#/components/schemas/Webhook" } }, nextCursor: { type: [string, "null"] } } } } } }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+    post: { operationId: createWebhook, tags: [webhooks], summary: Add a webhook endpoint (https only; the signing secret is returned exactly once), responses: { "201": { description: "{ id, secret }" }, "400": { description: Not an https URL }, "402": { description: The plan has no webhooks }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /webhooks/{id}:
+    patch:
+      operationId: setWebhookActive
+      tags: [webhooks]
+      summary: Turn a webhook endpoint on or off (administrators only)
+      description: >
+        The one on/off switch. `{ "active": false }` stops deliveries from that moment and cancels the queued and retrying ones;
+        an attempt already in flight may still arrive once. Events that happen while it is off are not sent to it, and nothing is
+        replayed when it is turned on again with `{ "active": true }`. Turning it on needs the webhooks entitlement and resets the
+        failure count. The body must be exactly `{ "active": boolean }`.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [active], additionalProperties: false, properties: { active: { type: boolean } } }
+      responses:
+        "200": { description: The endpoint as listed, content: { application/json: { schema: { $ref: "#/components/schemas/Webhook" } } } }
+        "400": { description: "The body is not exactly { active: boolean }" }
+        "402": { description: "Turning it on needs the webhooks entitlement" }
+        "401": { description: Missing or invalid credentials }
+        "403": { description: Permitted to see the resource but not to perform this action }
+        "404": { description: "Not viewable or absent (uniform, existence hiding; this includes another tenant id)" }
+        default: { $ref: "#/components/responses/Error" }
+    delete: { operationId: deleteWebhook, tags: [webhooks], summary: Delete a webhook endpoint and its queued deliveries, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "204": { description: Deleted }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /entitlements:
+    get: { operationId: listEntitlements, tags: [entitlements], summary: The tenant's resolved entitlements (plan limits/features), responses: { "200": { description: Entitlements }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /members:
+    get: { operationId: listMembers, tags: [members], summary: List tenant members, parameters: [ { name: q, in: query, schema: { type: string } }, { $ref: "#/components/parameters/limit" }, { $ref: "#/components/parameters/cursor" } ], responses: { "200": { description: "{ members, nextCursor }" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }
+  /members/invites:
+    # Pending invitations (administrators only). The link is returned once, at creation or re-issue; only its hash is stored.
+    get:
+      operationId: listMemberInvites
+      tags: [members]
+      summary: List pending invitations (administrators only)
+      description: "Newest first. Each entry carries `id`, `email`, `role`, `invitedBy`, `expiresAt`, `createdAt`, `lastEmailedAt`, `mailUndeliverable` and `codeLocked` (the link's wrong-code budget is spent, so its password door stays closed until a reissue). The link itself is never listed."
+      parameters: [ { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500 } }, { name: cursor, in: query, schema: { type: string } } ]
+      responses: { "200": { description: "{ invites, nextCursor }" }, "401": { description: Missing or invalid credentials }, "403": { description: Not an administrator }, default: { $ref: "#/components/responses/Error" } }
+    post:
+      operationId: createMemberInvite
+      tags: [members]
+      summary: Invite someone to the workspace (administrators only)
+      description: "An invitation carries an address (optional) and a role, not a sign-in method; the invited person picks one of the enabled methods when they accept. Issuing does not stop at the seat cap: `seatWarning` says the workspace is over-issuing. Sending the mail is best effort, so the link is always returned and `emailed` reports whether it went out. With an address, the mail is written in the workspace's default language; without one, in the inviter's mail language, then the `language` sent here (the language the app is showing), then the language the app last showed the inviter."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string, description: "Optional. Required (`invite_email_required`) when password sign-in is the only way in, because the address becomes the sign-in name." }
+                role: { type: string, default: member, description: "A built-in role." }
+                roleId: { type: [string, "null"], description: "A custom role to assign instead." }
+                kind: { type: string, enum: [oidc, local], default: oidc, description: "`local` creates a password identity." }
+                language: { type: string, enum: [en, ja, de, fr, es, it, nl, pt-BR, ru, uk, zh-Hans, ko], description: "The language the app is showing the inviter. Used for the mail only when the workspace has no default language and the inviter has not chosen a mail language." }
+      responses:
+        "201": { description: "{ inviteUrl, emailed, seatWarning, addressMismatch? } — `inviteUrl` is null when the deployment has no public address", content: { application/json: { schema: { type: object, properties: { inviteUrl: { type: [string, "null"] }, emailed: { type: boolean }, seatWarning: { type: boolean }, addressMismatch: { type: object } }, required: [inviteUrl, emailed, seatWarning] } } } }
+        "400": { description: "`invalid_role`-style refusals, `invite_email_invalid` (malformed address), `invite_email_required` (password sign-in is on and only the missing address keeps that door shut), or `no_way_in` (no sign-in method could take the invitation)" }
+        "401": { description: Missing or invalid credentials }
+        "403": { description: Not an administrator }
+        "429": { description: "`invite_rate_limited` — the hourly mail budget is spent; carries Retry-After; nothing is written" }
+        default: { $ref: "#/components/responses/Error" }
+  /members/invites/{id}:
+    delete:
+      operationId: deleteMemberInvite
+      tags: [members]
+      summary: Revoke a pending invitation (administrators only)
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      responses: { "204": { description: Revoked }, "401": { description: Missing or invalid credentials }, "403": { description: Not an administrator }, "404": { description: Invitation not found or not pending }, default: { $ref: "#/components/responses/Error" } }
+  /members/invites/{id}/reissue:
+    post:
+      operationId: reissueMemberInvite
+      tags: [members]
+      summary: Hand a pending invitation over again with a new link (administrators only)
+      description: "Mints a new link and revokes the old one. With `email: true` the new link is also mailed (to the invitation's address) and still returned, so a failed send never leaves the administrator without a copy. A call that sends no mail is not counted against the hourly budget."
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: boolean, description: "Also send the new link by mail." }
+                language: { type: string, enum: [en, ja, de, fr, es, it, nl, pt-BR, ru, uk, zh-Hans, ko], description: "The language the app is showing the administrator; used the same way as on create." }
+      responses:
+        "200": { description: "{ inviteUrl, emailed, previousLinkRevoked: true, expiresAt }", content: { application/json: { schema: { type: object, properties: { inviteUrl: { type: [string, "null"] }, emailed: { type: boolean }, previousLinkRevoked: { type: boolean }, expiresAt: { type: string, format: date-time } }, required: [inviteUrl, emailed, previousLinkRevoked, expiresAt] } } } }
+        "401": { description: Missing or invalid credentials }
+        "403": { description: Not an administrator }
+        "404": { description: Invitation not found or not pending }
+        "429": { description: "`invite_rate_limited` — only when `email: true`; the old link is not replaced" }
+        default: { $ref: "#/components/responses/Error" }
+  /members/invite-link:
+    # One reusable workspace invite link. Joins as member only; never buys a seat.
+    get:
+      operationId: getInviteLink
+      tags: [members]
+      summary: The workspace invite link, who joined through it, and which doors can take it (administrators only)
+      description: "`link` is null when there is none; otherwise `url`, `state` (live, expired, used_up), `expiresAt`, `maxUses`, `useCount`, `allowedDomains`, `seatRefusals`, `lastSeatRefusalAt`. `joins` lists the newest 50 people who joined through any of the workspace's links. `doors` says whether the password door can take a link (it needs mail) and how many identity-provider connections are enabled. `choices` carries the allowed expiry days and limits. `scimManaged` is true while SCIM provisioning is on (no link is created, used or approved); `pendingRequests` counts the join requests waiting."
+      responses: { "200": { description: "{ link, joins, doors, choices }" }, "401": { description: Missing or invalid credentials }, "403": { description: Not an administrator }, default: { $ref: "#/components/responses/Error" } }
+    post:
+      operationId: createInviteLink
+      tags: [members]
+      summary: Create the invite link, or replace the live one (administrators only)
+      description: "A replaced link stops working in the same transaction; settings not given carry over from it. Defaults: 30 days, no use limit, no domain list."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expiresInDays: { type: [integer, "null"], enum: [1, 7, 30, 90, null], description: "Days from now; null = never expires." }
+                maxUses: { type: [integer, "null"], minimum: 1, maximum: 10000, description: "null = no limit. Existing members are not counted." }
+                allowedDomains: { type: array, maxItems: 20, items: { type: string }, description: "Only verified addresses at these domains (exact match) may join; empty = any verified address." }
+                requireApproval: { type: boolean, description: "Joins wait for an administrator's approval (default false). Turning it off leaves waiting requests pending and approvable." }
+      responses:
+        "201": { description: "{ link, regenerated }" }
+        "400": { description: "`invalid_expiry`, `invalid_max_uses`, `invalid_domain`, `too_many_domains`, `invalid_require_approval`, or `no_way_in` (no sign-in method could take a link)" }
+        "409": { description: "`scim_managed` — SCIM provisioning is on, so invite links are off" }
+        "401": { description: Missing or invalid credentials }
+        "403": { description: Not an administrator }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateInviteLink
+      tags: [members]
+      summary: Change the live invite link's settings (administrators only)
+      description: "A given `expiresInDays` counts from now; omitted fields are unchanged."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expiresInDays: { type: [integer, "null"], enum: [1, 7, 30, 90, null], description: "Days from now; null = never expires." }
+                maxUses: { type: [integer, "null"], minimum: 1, maximum: 10000, description: "null = no limit. Existing members are not counted." }
+                allowedDomains: { type: array, maxItems: 20, items: { type: string }, description: "Only verified addresses at these domains (exact match) may join; empty = any verified address." }
+                requireApproval: { type: boolean, description: "Joins wait for an administrator's approval (default false). Turning it off leaves waiting requests pending and approvable." }
+      responses:
+        "200": { description: "{ link }" }
+        "400": { description: "`invalid_expiry`, `invalid_max_uses`, `invalid_domain` or `too_many_domains`" }
+        "401": { description: Missing or invalid credentials }
+        "403": { description: Not an administrator }
+        "404": { description: No live invite link }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: disableInviteLink
+      tags: [members]
+      summary: Turn off the invite link (administrators only)
+      description: "The link stops working at once; creating a link again mints a new token."
+      responses: { "204": { description: Turned off }, "401": { description: Missing or invalid credentials }, "403": { description: Not an administrator }, "404": { description: No live invite link }, default: { $ref: "#/components/responses/Error" } }
+  /members/invite-link/requests:
+    get:
+      operationId: listInviteLinkRequests
+      tags: [members]
+      summary: Join requests waiting for approval (administrators only)
+      description: "Requests made through an invite link with `requireApproval` on, oldest first, at most 100, with `total`. Each carries `id`, `email` (verified), `name`, `requestedAt`, `expiresAt` (30 days), `viaCurrentLink`, and `lastRefusal` (`seat_limit` when an approval found no free seat). A requester is not a member and has no access. Lapsed requests are not listed."
+      responses: { "200": { description: "{ requests, total }" }, "401": { description: Missing or invalid credentials }, "403": { description: Not an administrator }, default: { $ref: "#/components/responses/Error" } }
+  /members/invite-link/requests/{id}/approve:
+    post:
+      operationId: approveInviteLinkRequest
+      tags: [members]
+      summary: Approve a join request (administrators only)
+      description: "Makes the requester a member (never an administrator). Never buys a seat: a full paid workspace answers 402 and the request keeps waiting with `lastRefusal: seat_limit`. A request stays approvable after its link was replaced, turned off or switched to no approval."
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      responses:
+        "200": { description: "{ sub }" }
+        "401": { description: Missing or invalid credentials }
+        "402": { description: "`seat_limit` — no free seat; the request keeps waiting" }
+        "403": { description: Not an administrator }
+        "404": { description: "`request_not_found` — no pending request (decided, lapsed, or another workspace's)" }
+        "409": { description: "`identifier_taken` or `address_taken` — the address already belongs to someone here; `scim_managed` — SCIM provisioning is on" }
+        default: { $ref: "#/components/responses/Error" }
+  /members/invite-link/requests/{id}/deny:
+    post:
+      operationId: denyInviteLinkRequest
+      tags: [members]
+      summary: Deny a join request (administrators only)
+      description: "Final for this request; the requester is told by mail. They may ask again through the link."
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      responses: { "204": { description: Denied }, "401": { description: Missing or invalid credentials }, "403": { description: Not an administrator }, "404": { description: "`request_not_found`" }, default: { $ref: "#/components/responses/Error" } }
+  /me/settings:
+    get:
+      operationId: getMySettings
+      tags: [members]
+      summary: The caller's own account settings
+      description: "Editor preferences, notification and mail preferences, and language. `language` is the member's own mail-language choice (null = unset). `uiLanguage` is the language the app last showed this member in, as the app reported it: an observation, not a choice. Mail uses `language`, then the workspace default, then `uiLanguage`, then English."
+      responses:
+        "200": { description: The settings, content: { application/json: { schema: { $ref: "#/components/schemas/AccountSettings" } } } }
+        "401": { description: Missing or invalid credentials }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateMySettings
+      tags: [members]
+      summary: Change the caller's own account settings
+      description: "Every field is optional; only the ones sent change. An explicit `language: null` clears the mail-language override. `uiLanguage` is written by the app when what it shows differs from what it reads here."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                displayNameOverride: { type: [string, "null"] }
+                editorKeymap: { type: string }
+                editorDisplayMode: { type: string }
+                editorHideMarks: { type: boolean }
+                editorVimClipboard: { type: string }
+                keybindings: { type: object, additionalProperties: { type: string } }
+                editorChrome: { type: [object, "null"] }
+                onboardingCompleted: { type: boolean }
+                notificationsEnabled: { type: boolean }
+                defaultEventMask: { type: array, items: { type: string } }
+                emailImmediate: { type: boolean }
+                emailDigest: { type: boolean }
+                autoWatch: { type: boolean }
+                language: { type: [string, "null"], enum: [en, ja, de, fr, es, it, nl, pt-BR, ru, uk, zh-Hans, ko, null], description: "Mail language override; null clears it." }
+                uiLanguage: { type: string, enum: [en, ja, de, fr, es, it, nl, pt-BR, ru, uk, zh-Hans, ko], description: "The language the app is showing; not nullable." }
+      responses:
+        "200": { description: The settings after the change, content: { application/json: { schema: { $ref: "#/components/schemas/AccountSettings" } } } }
+        "400": { description: "A value is not valid (for example an unknown `language` or `uiLanguage`)" }
+        "401": { description: Missing or invalid credentials }
+        default: { $ref: "#/components/responses/Error" }
+  /extensions:
+    get:
+      operationId: listExtensions
+      tags: [extensions]
+      summary: Extensions that may run in the editor for this workspace
+      description: "What the editor needs to know about each installed extension that is allowed to run: no code and no grant details. `frameOrigin` is the separate user-content origin the sandbox frame is served from."
+      responses:
+        "200": { description: "{ disabledBundled, frameOrigin, installed }", content: { application/json: { schema: { type: object, properties: { disabledBundled: { type: array, items: { type: string } }, frameOrigin: { type: string }, installed: { type: array, items: { type: object, properties: { installId: { type: string, format: uuid }, id: { type: string }, version: { type: string }, name: { type: string }, macros: { type: array, items: { type: object } }, importers: { type: array, items: { type: object } } } } } }, required: [disabledBundled, frameOrigin, installed] } } } }
+        "401": { description: Missing or invalid credentials }
+        default: { $ref: "#/components/responses/Error" }
+  /extensions/{installId}/code:
+    get:
+      operationId: getExtensionCode
+      tags: [extensions]
+      summary: The signed code of one installed extension
+      description: "Served with `Cache-Control: no-store`. The stored bytes are checked against the digest recorded at install, so a package that no longer matches answers 404 like an absent one."
+      parameters: [ { name: installId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        "200": { description: "{ installId, version, code }", content: { application/json: { schema: { type: object, properties: { installId: { type: string }, version: { type: string }, code: { type: string } }, required: [installId, version, code] } } } }
+        "401": { description: Missing or invalid credentials }
+        "404": { description: "Unknown or malformed install id, not allowed to run, or the stored package no longer matches its recorded hash" }
+        default: { $ref: "#/components/responses/Error" }
+  /members/{sub}/password-setup:
+    # An admin adds password sign-in for an existing member by minting a setup link; the member
+    # chooses the password. Unlike a password invite, membership, seat and grants are untouched.
+    post:
+      operationId: enableMemberPassword
+      tags: [members]
+      summary: Give an existing member a password entrance (admin only)
+      parameters:
+        - { name: sub, in: path, required: true, schema: { type: string } }
+      responses:
+        "201": { description: "{ setupUrl, email }" }
+        "400": { description: "`password_setup_unavailable` — password sign-in is off for this tenant, the member has no address, or already has a password. `deployment_has_no_address` — this deployment has no verified custom domain and no WKS_PUBLIC_BASE_URL configured, so no link can be built; set one and retry." }
+        "401": { description: Missing or invalid credentials }
+        "403": { description: Permitted to see the resource but not to perform this action }
+        "404": { description: Not viewable or absent (uniform — existence hiding) }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: removeMemberPassword
+      tags: [members]
+      summary: Remove a member's password entrance (admin only)
+      description: "Deletes the member's stored password so it stops opening anything. Refused with 409 `last_way_in` when it is the only way the member can sign in (suspend them instead), and with 409 `sso_exemption_required` when removing it would leave the workspace requiring SSO with no exempt administrator. A member with no password is 404 `no_password_entrance`."
+      parameters:
+        - { name: sub, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: "{ removed: true }" }
+        "401": { description: Missing or invalid credentials }
+        "403": { description: Permitted to see the resource but not to perform this action }
+        "404": { description: "Not viewable or absent (uniform), or the member has no password entrance (`no_password_entrance`)" }
+        "409": { description: "`last_way_in` or `sso_exemption_required`" }
+        default: { $ref: "#/components/responses/Error" }
+  /members/{sub}/factors:
+    # An admin clears a member's second factors so they can enrol again after losing the device.
+    # Returns no link or token, since that would bypass the second factor; the member signs in normally
+    # and enrols again. Sessions end too, as the lost device may be in someone else's hands.
+    delete:
+      operationId: resetMemberFactors
+      tags: [members]
+      summary: Clear a member's second factors so they can enrol again (admin only)
+      parameters:
+        - { name: sub, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: "{ removed } — the count, and nothing else" }
+        "401": { description: Missing or invalid credentials }
+        "403": { description: Permitted to see the resource but not to perform this action }
+        "404": { description: Not viewable or absent (uniform — existence hiding) }
+        "409": { description: "Aimed at yourself (`reset_self`) — your own factor proves itself first" }
+        default: { $ref: "#/components/responses/Error" }
+  /members/{sub}/suspend:
+    # An admin suspends a member. Sign-in is blocked, tenant and group grants are removed, API keys
+    # are revoked and sessions end. The row, the external id and the seat remain.
+    post:
+      operationId: suspendMember
+      tags: [members]
+      summary: Suspend a member (admin only)
+      parameters:
+        - { name: sub, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: "{ suspended, alreadySuspended }" }
+        "401": { description: Missing or invalid credentials }
+        "403": { description: Permitted to see the resource but not to perform this action }
+        "404": { description: Not viewable or absent (uniform — existence hiding) }
+        "409": { description: "The last admin (`last_admin`), or yourself (`self_suspend`)" }
+        default: { $ref: "#/components/responses/Error" }
+  /members/{sub}/reactivate:
+    # Only an admin suspension can be undone here: a directory removal is reversed in the directory and
+    # a plan freeze by upgrading. Group-granted roles are restored by the identity provider, not here.
+    post:
+      operationId: reactivateMember
+      tags: [members]
+      summary: Bring a suspended member back (admin only)
+      parameters:
+        - { name: sub, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: "{ reactivated }" }
+        "401": { description: Missing or invalid credentials }
+        "403": { description: Permitted to see the resource but not to perform this action }
+        "404": { description: Not viewable or absent (uniform — existence hiding) }
+        "409": { description: "Not this console's suspension (`not_your_suspension`), or no free seat (`seat_limit`)" }
+        default: { $ref: "#/components/responses/Error" }
+  /embed/providers:
+    get: { operationId: listEmbedProviders, tags: [embed], summary: The tenant's external-embed host allowlist, responses: { "200": { description: "{ providers }" }, "401": { description: Missing or invalid credentials }, "403": { description: Permitted to see the resource but not to perform this action }, "404": { description: Not viewable or absent (uniform — existence hiding) } , default: { $ref: "#/components/responses/Error" } }  }

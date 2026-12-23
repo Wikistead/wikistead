@@ -1,0 +1,102 @@
+// Japanese descriptions for docs/generated/webhook-events.ja.md, using the product's Japanese
+// terms (apps/web ja.json). Keyed like EVENT_CATALOG, so a missing entry is a compile error;
+// the generator also rejects entries without Japanese text.
+
+import type { DomainEvent } from './index.js'
+
+export const EVENT_CATALOG_JA: Record<DomainEvent['type'], string> = {
+  // Pages
+  'page.created': 'ページが作成されました。',
+  'page.renamed': 'ページのタイトルが変更されました。',
+  'page.moved': 'ページが別の親ページまたは別のスペースに移動されました。',
+  'page.deleted': 'ページが完全に削除されました（ゴミ箱から完全削除されたか、保持期間の経過により削除されました）。',
+  'page.trashed': 'ページ（と配下のページ）がゴミ箱に移動されました。',
+  'page.trash_restored': 'ページ（と配下のページ）がゴミ箱から元に戻されました。',
+  'page.restored': 'ページが過去のバージョンから復元されました。',
+  'page.published': 'ページの下書きが反映され、新しいバージョンができました。',
+  'page.access_granted': 'ページへのアクセス権が付与されました。',
+  'page.access_revoked': 'ページへのアクセス権が取り消されました。',
+  'page.access_restricted': 'ある人がページを開けないようにブロックされました。ブロックは、ページ自体で与えたアクセス権を含め、ほかのどのアクセス権よりも強く効きます。ブロックされても編集できるのは、管理権限かモデレート権限がある人だけです。',
+  'page.access_unrestricted': 'ページへのアクセスのブロックが解除されました。',
+  'page.made_private': 'ページが非公開になりました。ページに名前が挙がっている人だけが開けるようになり、スペースからのアクセス権の継承は止まり、公開リンクも使えなくなります。',
+  'page.made_non_private': 'ページの非公開が解除され、スペースからアクセス権を継承する状態に戻りました。',
+  'page.made_public': '反映済みのページを、リンクを知っている人なら誰でもサインインなしで開けるようになりました。検索エンジンには、インデックスしないよう伝えています。',
+  'page.made_non_public': 'ページが誰にでも開ける状態ではなくなりました。サインインしないとリンクは開けません。',
+  'page.frozen': 'ページが凍結され、編集できなくなりました。レベルが full のときは、管理権限もモデレート権限もない人は全員が編集できなくなり、guests のときは共有リンクのゲストだけが編集できなくなります。',
+  'page.unfrozen': 'ページの凍結が解除され、再び編集できるようになりました。',
+  // Spaces
+  'space.created': 'スペースが作成されました。',
+  'space.updated': 'スペースが更新されました。',
+  'vendor.access': '運用者が、このワークスペースに緊急用のアクセスを使いました（アクセス透明性のために記録します）。',
+  'space.deleted': 'スペースが削除されました。',
+  'space.access_granted': 'スペースへのアクセス権が付与されました。',
+  'space.access_revoked': 'スペースへのアクセス権が取り消されました。',
+  'space.branding_updated': 'スペースのアクセントカラーが変更されました。',
+  'space.made_public': 'スペースを、リンクを知っている人なら誰でもサインインなしで開けるようになりました。検索エンジンには、インデックスしないよう伝えています。',
+  'space.made_non_public': 'スペースが誰にでも開ける状態ではなくなりました。サインインしないとリンクは開けません。',
+  // Tenant
+  'tenant.branding_updated': 'ワークスペースのアクセントカラー、ロゴ、テーマのいずれかが変更されました。',
+  'tenant.removal_requested': '管理者がワークスペースの削除を予約しました。復元されるか削除されるまで、ワークスペースは閲覧専用になります。',
+  'tenant.removal_cancelled': '管理者が、削除を予約していたワークスペースを元に戻しました。',
+  'tenant.embed_providers_updated': '管理者が、ページに埋め込める外部サイトの許可リストを変更しました。',
+  'tenant.oidc_updated': 'ワークスペース独自の OIDC サインイン設定が変更されました。',
+  'tenant.login_methods_updated': '管理者が、ワークスペースで使えるサインイン方法を変更しました。',
+  'tenant.oidc_recovered': '運用者が、サインインできなくなったワークスペースの OIDC をオフにしました。',
+  'tenant.login_methods_recovered': '運用者が、サインインできなくなったワークスペースのサインイン方法を、製品の外から設定し直しました。そのために必要なら、オフだった方法をオンに戻しています。',
+  'tenant.saml_recovered': '運用者が、サインインできなくなったワークスペースの SAML をオフにしました。',
+  'tenant.custom_domain_added': 'カスタムドメインが追加されました（確認待ち）。',
+  'tenant.custom_domain_verified': 'カスタムドメインの DNS による所有確認が通り、確認済みになりました。',
+  'tenant.custom_domain_removed': 'カスタムドメインが削除され、ワークスペースの配信に使われなくなりました。',
+  'tenant.custom_domain_unverified': '確認済みだったカスタムドメインの所有を確認できなくなり、確認待ちに戻りました。再び確認できるまでは、リンクにワークスペース本来のアドレスが使われます。',
+  'tenant.saml_updated': 'ワークスペースの SAML シングルサインオン設定が変更されました。',
+  'tenant.plan_changed': 'ワークスペースのプランが変更されました。',
+  'tenant.ai_toggled': '管理者が、ワークスペースの AI 機能をオンまたはオフにしました。',
+  'tenant.extension_changed': '管理者が拡張機能を入れた・更新した・オン／オフを切り替えた・削除しました。使ってよい機能と通信してよい相手も記録します。',
+  'tenant.ai_provider_configured': '管理者が、ワークスペース独自の AI プロバイダーのキーを設定（または差し替え）しました。',
+  'usage.threshold_crossed': '利用量が警告のしきい値を超えました。リクエストを止める上限には、まだ達していません。通知モジュールを登録すると、管理者に通知できます。',
+  // Orphan drafts (admin recovery)
+  'orphan_draft.enumerated': '管理者が、孤立した下書き（作成者がいなくなった非公開の下書き）の一覧を開きました。',
+  'orphan_draft.claimed': '管理者が、孤立した下書きに一時的なアクセス権を取得しました。この取得は記録されます。',
+  'orphan_draft.reassigned': '孤立した下書きが、有効なメンバーに引き継がれました。',
+  'orphan_draft.claim_expired': '孤立した下書きの一時的なアクセス権が、誰にも引き継がれないまま期限切れになりました。',
+  'orphan_draft.removal_count_viewed': '管理者が、メンバーの削除を確認する画面で、そのメンバーの下書きのうち新しい所有者が必要になる件数を確認しました（件数のみで、タイトルは含みません）。',
+  // SCIM
+  'scim_token.created': 'SCIM プロビジョニング用のトークンが発行されました。',
+  'scim_token.revoked': 'SCIM プロビジョニング用のトークンが失効しました。',
+  // Attachments
+  'attachment.confirmed': 'アップロードされた添付ファイルが確定しました（ストレージ使用量に加算されます）。',
+  'attachment.deleted': '添付ファイルが削除されました。',
+  // Share links
+  'share_link.revoked': '匿名の共有リンクが取り消されました。',
+  // API keys
+  'api_key.created': 'API キーが発行されました。',
+  'api_key.revoked': 'API キーが失効しました。Webhook のペイロードには、キーの所有者の ID（ownerId、メンバーの sub）が含まれます。表示名は送信されません。',
+  // Auth
+  'auth.success': 'リクエストの認証が成功しました（API キー、ゲスト、開発用の認証を含みます）。サインインのたびではなく、リクエストごとに 1 回出ます。Webhook には送られません。',
+  'auth.failed': 'サインインの試行が失敗しました。',
+  // Members / invites
+  'member.added': 'メンバーがワークスペースに追加されました。',
+  'member.role_changed': 'メンバーのロールが変更されました。',
+  'member.removed': 'メンバーがワークスペースから削除されました。',
+  'member.locked': 'ある識別子で、パスワードによるサインインの連続した失敗が上限に達しました。以後、その識別子のパスワードによるサインインは、以前にサインインしたことのある送信元からだけ受け付けます。そうしたサインインか、パスワードの再設定で元に戻ります。',
+  'member.password_changed': 'メンバーが自分のパスワードを変更しました（ほかのセッションはサインアウトされました）。',
+  'member.suspended': '管理者がメンバーを停止しました。サインインはできなくなり、アクセス権は取り消され、API キーは失効し、セッションは終了します。メンバーとしての登録と席は残ります。',
+  'member.reactivated': '管理者が、停止していたメンバーを元に戻しました。グループ経由で付与されていたロールは復元されません。ID ディレクトリが改めて付与します。',
+  'member.password_enabled': '管理者が、パスワードのなかった既存のメンバーに、サインイン用のパスワードを設定しました。',
+  'member.factor_enrolled': 'メンバーが、自分のアカウントに 2 要素認証を追加しました。認証アプリかパスキーかは、ここには含まれません。',
+  'member.factor_removed': 'メンバーが、自分のアカウントから 2 要素認証を削除しました。削除する前に、本人がその認証を使えることを確かめています。',
+  'member.factors_reset': 'メンバーが登録し直せるように、2 要素認証がすべて消去され、セッションも終了しました。`reason` は誰が行ったかを示します。管理者の場合は `admin`（全セッションが終了）、メンバー本人がセキュリティ設定から行った場合は `self`（ほかのセッションがすべて終了）です。',
+  'member.recovery_codes_minted': 'メンバーが、自分のアカウントのリカバリーコードを生成しました。件数は記録されます。コード自体は一度だけ表示され、ほかの場所には送信されません。',
+  'member.recovery_code_used': 'メンバーが、2 要素認証の代わりにリカバリーコード 1 つでサインインしました。そのコードは使えなくなりますが、ほかのコードと 2 要素認証はそのままです。`remaining` は残りのコード数です。',
+  'member.recovery_codes_revoked': 'リカバリーコードが使えなくなりました。コードの作り直し（`re-mint`）、管理者による 2 要素認証と合わせた消去（`admin_reset`）、メンバー本人による 2 要素認証のリセット（`self_reset`）のいずれかです。',
+  'tenant.second_factor_policy_changed': 'ワークスペースが、求める 2 要素認証の種類を変更しました。選べるのは、オフ、パスキーまたは認証アプリ、パスキーのみ、認証アプリのみです。',
+  'member.password_removed': '管理者が、メンバーのパスワードによるサインインを削除しました。そのメンバーのセッションも終了しました。',
+  'member.password_reset_requested': 'メンバーのパスワード再設定リンクが要求されました。',
+  'member.password_reset_completed': 'メンバーがパスワードの再設定を完了しました（すべてのセッションがサインアウトされました）。',
+  'member.signed_in': 'メンバーがサインインしました。対象は、ローカルアカウントでのサインイン（2 要素認証ありを含みます）、OIDC や SAML の連携でのサインイン、Wikistead アカウントでのサインイン（2 要素認証なしは `account`、ありは `account+factor`）、運用者が緊急時に招待を受け入れて入った場合です。`door` にはどの経路で入ったかが入り、運用者本人が誰かは入りません。Webhook に送られます。',
+  'invite.created': 'メンバーの招待が作成されました。',
+  'invite.revoked': 'メンバーの招待が取り消されました。',
+  'invite.reissued': '保留中の招待に新しいリンクが発行され、以前のリンクは使えなくなりました。',
+  // Comments
+  'comment.created': 'ページにコメントが付きました。',
+}

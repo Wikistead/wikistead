@@ -1,0 +1,13 @@
+/* The public reader body is the CM6 read view (mountPublishedView), with the same `.cm-lp-*`
+ * baseTheme as the in-app editor. So there are no bare-tag prose rules here: they would either not
+ * match CM output or conflict with baseTheme (e.g. `table { width:100% }` against `.cm-lp-table`). Only
+ * layout lives here.
+ *
+ * The body owns the scrolling (its `.cm-scroller` virtualises), so the title band can overlay the
+ * content (cleared by `.lp-editor-host .cm-content { padding-top: var(--wks-band-h) }` in tokens.css).
+ * The CM editor and host fill the box so the scroller works. */
+.wks-public [data-testid="public-body"],
+.wks-public [data-testid="public-body"] .lp-editor-host,
+.wks-public [data-testid="public-body"] .cm-editor { height: 100%; }
+
+/* The frontmatter chip-row rules live in styles/prose.css. */

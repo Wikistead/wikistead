@@ -1,0 +1,144 @@
+# Wikistead production reverse proxy for a non-Kubernetes self-host.
+#
+# The browser only talks to this origin: /api and /collab are proxied here so the session cookie
+# and the collab WebSocket share it. Do not expose server:4000 or collab:4100 directly. Caddy
+# obtains TLS certificates via ACME (HTTP-01) for the host below.
+#
+# Configure via env (defaults in braces) or edit inline:
+#   SITE_HOST        public host, e.g. app.wikistead.com
+#   SERVER_UPSTREAM  BFF/API service           {server:4000}
+#   COLLAB_UPSTREAM  Hocuspocus collab service {collab:4100}
+#   WEB_UPSTREAM     static SPA service        {web:80}
+
+# Caddy logs requests it could not proxy, with the client address, headers and full URI. Strip the
+# client, headers, the query string (it carries reset, invitation and sign-in tokens) and anything
+# after /share/ (a share link's id is the credential), as apps/web/nginx.conf does. An access log
+# added with `log` inside a site block needs this `format` repeated there.
+{
+	log default {
+		format filter {
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			request>headers delete
+			request>uri regexp `(?i)^(?:[^?]*%(?:2f|[46][1-9a-f]|[57][0-9a]).*|([^?]*?/(?:share|share-links)/+)[^/?].*)$|\?.*$` `${1}[masked]`
+		}
+	}
+}
+
+{$SITE_HOST:app.wikistead.com} {
+	encode zstd gzip
+
+	# Security headers. HSTS is safe because Caddy serves HTTPS only. Do not add X-Robots-Tag
+	# here: the app sets it per public page, and setting it here would deindex the whole app.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# Append to the header. Setting the field would replace the CSP the app already sends
+		# (per-tenant frame-src on /pub, the no-execute CSP on byte-serving routes, `frame-ancestors
+		# 'none'` on the OAuth consent page). Multiple CSP headers intersect, so this only adds a
+		# baseline that no other site may frame this origin.
+		+Content-Security-Policy "frame-ancestors 'self'"
+		-Server
+	}
+
+	# ── The origin route table ────────────────────────────────────────────────
+	# Checked against infra/routes/origin-routes.mjs by scripts/check-origin-routes.mjs. A path
+	# added here without a row there, or the reverse, fails the build.
+
+	# API (BFF). handle_path strips the prefix: the client sends /api/spaces and the server
+	# serves /spaces.
+	handle_path /api/* {
+		reverse_proxy {$SERVER_UPSTREAM:server:4000}
+	}
+
+	# Sign-in start, the IdP callback and the SAML ACS. The path is kept intact so the
+	# redirect_uri matches.
+	handle /auth/* {
+		reverse_proxy {$SERVER_UPSTREAM:server:4000}
+	}
+
+	# Public pages: the server serves the HTML shell with injected head tags.
+	handle /pub/* {
+		reverse_proxy {$SERVER_UPSTREAM:server:4000}
+	}
+
+	# Crawler files depend on the tenant's public setting, so the server answers them. The web
+	# container would return index.html with a 200.
+	handle /robots.txt {
+		reverse_proxy {$SERVER_UPSTREAM:server:4000}
+	}
+	handle /sitemap.xml {
+		reverse_proxy {$SERVER_UPSTREAM:server:4000}
+	}
+
+	# MCP endpoint, its OAuth flow, and the two discovery documents at RFC-defined paths.
+	# The metadata advertises these absolute URLs.
+	handle /mcp {
+		reverse_proxy {$SERVER_UPSTREAM:server:4000}
+	}
+	handle /mcp/oauth/* {
+		reverse_proxy {$SERVER_UPSTREAM:server:4000}
+	}
+	handle /.well-known/oauth-authorization-server {
+		reverse_proxy {$SERVER_UPSTREAM:server:4000}
+	}
+	handle /.well-known/oauth-protected-resource {
+		reverse_proxy {$SERVER_UPSTREAM:server:4000}
+	}
+
+
+	# Collab WebSocket (Hocuspocus). Long timeouts keep idle connections open, as on the
+	# ingress. Both matchers are needed: the client opens the bare /collab, which `/collab/*`
+	# does not match.
+	handle /collab {
+		reverse_proxy {$COLLAB_UPSTREAM:collab:4100} {
+			transport http {
+				read_timeout 1h
+				write_timeout 1h
+			}
+		}
+	}
+	handle /collab/* {
+		reverse_proxy {$COLLAB_UPSTREAM:collab:4100} {
+			transport http {
+				read_timeout 1h
+				write_timeout 1h
+			}
+		}
+	}
+
+	# Static SPA. Fingerprinted assets are cached as immutable. The HTML shell is revalidated
+	# so a deploy takes effect immediately.
+	handle {
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		reverse_proxy {$WEB_UPSTREAM:web:80}
+	}
+}
+
+# ── Attachments ────────────────────────────────────────────────────
+# Presigned attachment URLs need a host of their own: SigV4 signs the path and Host header, so a
+# path on the site above (or any rewrite) would make every upload fail with 403. Declared as a
+# sibling host in infra/routes/origin-routes.mjs. The server signs with the same name
+# (S3_PUBLIC_ENDPOINT), and the compose proxy has a network alias for it.
+s3.{$SITE_HOST:app.wikistead.com} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+	# No path rewriting: the path is part of the signature.
+	reverse_proxy {$S3_UPSTREAM:seaweedfs:8333}
+}
+
+# ── Per-tenant subdomains ────────────────────────────────────────────────────
+# Tenant subdomains route to the same services, and the server resolves the tenant from the Host
+# header. Wildcard TLS needs a DNS-01 provider module (a custom Caddy build). List explicit
+# tenant hosts here or use a wildcard certificate. Example:
+#
+# *.wikistead.com {
+# 	import same_origin_routes   # (factor the handle blocks above into a snippet to reuse)
+# }

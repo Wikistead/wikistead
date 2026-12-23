@@ -1,0 +1,41 @@
+{{- $full := include "wikistead.fullname" . -}}
+{{- if .Values.hooks.migrate }}
+{{/*
+Migrations, run from the server image, which ships the SQL.
+*/}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $full }}-migrate
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  backoffLimit: {{ .Values.hooks.backoffLimit }}
+  template:
+    metadata: { labels: { app: {{ $full }}-migrate } }
+    spec:
+      restartPolicy: Never
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: migrate
+          image: {{ include "wikistead.image" (list .Values.server .) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["node", "dist/migrate.js"]
+          envFrom:
+            - configMapRef: { name: {{ $full }}-config }
+            - secretRef: { name: {{ .Values.secrets.existingSecret }} }
+            # the migration runner creates or verifies the runtime role and owns every table, so it holds the
+            # admin credential. The serving pods do not.
+            - secretRef: { name: {{ include "wikistead.adminSecret" . }} }
+          {{- if .Values.openfga.enabled }}
+          # The same datastore URI OpenFGA is handed, so the role step creates (or, as a non-superuser admin, verifies)
+          # OpenFGA's own role and re-owns its database on an install whose OpenFGA ran as the superuser.
+          env:
+            {{- include "wikistead.openfgaDatastoreEnv" . | nindent 12 }}
+          {{- end }}
+{{- end }}

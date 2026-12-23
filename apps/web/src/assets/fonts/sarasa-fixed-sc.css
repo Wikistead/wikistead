@@ -1,0 +1,22 @@
+/* Sarasa Fixed SC (OFL-1.1): self-hosted vim-mono body font for zh-Hans.
+ * Vendored woff2 subset: GB2312 hanzi (the full 6,763-character standard) +
+ * kana + Latin/Greek/Cyrillic/punctuation (Iosevka-based, monospace at exactly half the CJK advance,
+ * closing the leak a chain-order fix alone could not). Full-width glyphs measure exactly 2x half-width
+ * (verified against the built artifact), so vim's column grid holds for the user's own script.
+ * Subset built with fonttools/pyftsubset from Sarasa-Gothic v1.0.41 (unhinted release). Hinting mainly
+ * serves legacy low-DPI rendering, and this product's byte budget does not have room for both.
+ * Source + license: https://github.com/be5invis/Sarasa-Gothic (SIL OFL 1.1). See LICENSE-SarasaGothic.txt. */
+@font-face {
+  font-family: "Sarasa Fixed SC";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./sarasa-fixed-sc-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Sarasa Fixed SC";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./sarasa-fixed-sc-Bold.woff2") format("woff2");
+}

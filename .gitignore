@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.turbo/
+*.log
+.env
+.env.local
+.env.e2e.local
+.env.server-test.local
+.DS_Store
+coverage/
+test-results/
+playwright-report/
+.playwright/
+.venv-fonts/
+
+# TypeScript incremental build state.
+*.tsbuildinfo
+

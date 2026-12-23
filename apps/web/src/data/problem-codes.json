@@ -1,0 +1,591 @@
+{
+  "_comment": "The table from a server problem code (apps/server/src/problem.ts) to the sentence the web shows. Read by data/problem-message.ts. `messages`: code -> i18n key with a specific sentence. `status`: the sentence for a status when the code says nothing more. `generic`: codes deliberately left to the status sentence, each with its reason. `screen`: codes a named screen words itself. `dynamic`: server sites whose code is not a literal, keyed `file :: expression`, with the codes they can carry.",
+  "status": {
+    "400": "errors.badRequest",
+    "401": "errors.signedOut",
+    "402": "errors.planLimit",
+    "403": "errors.forbidden",
+    "404": "errors.notFound",
+    "409": "errors.conflict",
+    "413": "errors.tooLarge",
+    "422": "errors.badRequest",
+    "423": "errors.workspaceFrozen",
+    "429": "errors.rateLimited",
+    "5xx": "errors.serverFault",
+    "network": "errors.network",
+    "generic": "errors.generic"
+  },
+  "messages": {
+    "page_creation_policy": "errors.pageCreationPolicy",
+    "storage_quota": "errors.storageQuota",
+    "seat_limit": "errors.seatLimit",
+    "upgrade_required": "errors.upgradeRequired",
+    "ai_not_entitled": "errors.aiNotEntitled",
+    "api_not_entitled": "errors.apiNotEntitled",
+    "custom_domain_not_entitled": "errors.upgradeRequired",
+    "customRoles_not_entitled": "errors.upgradeRequired",
+    "saml_not_entitled": "errors.upgradeRequired",
+    "mfa_policy_not_entitled": "errors.upgradeRequired",
+    "ai_disabled": "errors.aiDisabled",
+    "ai_rate_limited": "errors.aiRateLimited",
+    "create_rate": "errors.createRate",
+    "publish_rate": "errors.publishRate",
+    "attach_rate": "errors.attachRate",
+    "search_rate": "errors.rateLimited",
+    "too_many_requests": "errors.rateLimited",
+    "mass_delete": "errors.massDelete",
+    "banned_content": "errors.bannedContent",
+    "admin_required": "errors.adminRequired",
+    "moderate_required": "errors.moderateRequired",
+    "billing_manager_required": "errors.billingManagerRequired",
+    "members_only": "errors.membersOnly",
+    "guest_scope": "errors.guestScope",
+    "edit_required": "errors.editRequired",
+    "comment_required": "errors.commentRequired",
+    "author_only": "errors.authorOnly",
+    "author_or_admin_required": "errors.authorOrAdmin",
+    "account_deletion_scheduled": "errors.accountDeletionScheduled",
+    "member_deactivated": "errors.memberDeactivated",
+    "embed_not_available": "errors.embedNotAvailable",
+    "invalid_diagram": "errors.invalidDiagram",
+    "transclude_unavailable": "errors.transcludeUnavailable",
+    "delete_subtree": "errors.deleteSubtree",
+    "delete_mode": "errors.deleteMode",
+    "expiry_capped": "errors.apiKeyExpiryCapped",
+    "share_expiry_past": "errors.shareExpiryPast",
+    "share_expiry_too_far": "errors.shareExpiryTooFar",
+    "share_expiry_invalid": "errors.shareExpiryInvalid",
+    "scope_capped": "errors.apiKeyScopeCapped",
+    "api_key_limit": "errors.apiKeyLimit",
+    "api_key_issue": "errors.apiKeyIssue",
+    "export_pending": "errors.exportPending",
+    "current_session": "errors.currentSession",
+    "self_suspend": "errors.selfSuspend",
+    "not_your_suspension": "errors.notYourSuspension",
+    "already_claimed": "errors.alreadyClaimed",
+    "domain_taken": "errors.domainTaken",
+    "invalid_domain": "errors.invalidDomain",
+    "invite_email_invalid": "errors.invalidEmail",
+    "local_login_disabled": "errors.localLoginDisabled",
+    "sso_required": "errors.ssoRequired",
+    "identity_taken": "errors.identityTaken",
+    "managed_by_directory": "errors.managedByDirectory",
+    "no_email_on_record": "errors.noEmailOnRecord",
+    "reauth_available": "errors.reauthAvailable",
+    "password_setup_unavailable": "errors.passwordSetupUnavailable",
+    "operator_managed": "errors.operatorManaged",
+    "label_required": "errors.labelRequired",
+    "factor_label_required": "errors.labelRequired",
+    "factor_code_replayed": "errors.factorCodeReplayed",
+    "factor_required": "errors.factorRequired",
+    "factor_kind_not_accepted": "errors.factorKindNotAccepted",
+    "factor_not_pending": "errors.factorNotPending",
+    "invalid_credentials": "errors.invalidCredentials",
+    "image_too_large": "errors.imageTooLarge",
+    "unsupported_image": "errors.unsupportedImage",
+    "custom_endpoint_disabled": "errors.aiCustomEndpointDisabled",
+    "base_url_required": "errors.aiBaseUrlRequired",
+    "base_url_invalid": "errors.aiBaseUrlInvalid",
+    "api_key_required": "errors.aiApiKeyRequired",
+    "api_key_too_long": "errors.aiApiKeyTooLong",
+    "model_required": "errors.aiModelRequired",
+    "model_invalid": "errors.aiModelInvalid",
+    "ai_not_configured": "errors.aiNotConfigured",
+    "ai_allowance_reached": "errors.aiAllowanceReached",
+    "ai_provider_upstream_error": "errors.aiUpstream",
+    "webhook_url_invalid": "errors.webhookUrlInvalid",
+    "webhook_url_not_https": "errors.webhookUrlNotHttps",
+    "webhooks_not_entitled": "errors.upgradeRequired",
+    "already_installed": "errors.extensionAlreadyInstalled",
+    "macro_name_taken": "errors.extensionMacroNameTaken",
+    "extension_limit": "errors.extensionLimit",
+    "extension_mismatch": "errors.extensionMismatch",
+    "same_version": "errors.extensionSameVersion",
+    "package_revoked": "errors.extensionRevoked",
+    "package_malformed": "errors.extensionPackageInvalid",
+    "package_unsigned": "errors.extensionPackageInvalid",
+    "package_bad_signature": "errors.extensionPackageInvalid",
+    "manifest_invalid": "errors.extensionPackageInvalid",
+    "package_untrusted_key": "errors.extensionUntrusted",
+    "package_too_large": "errors.extensionPackageTooLarge",
+    "title_too_long": "errors.nameTooLong"
+  },
+  "screen": {
+    "above_ceiling": {
+      "file": "apps/web/src/settings/AdminRetentionTab.tsx"
+    },
+    "no_days_axis": {
+      "file": "apps/web/src/settings/AdminRetentionTab.tsx"
+    },
+    "not_integer": {
+      "file": "apps/web/src/settings/AdminRetentionTab.tsx"
+    },
+    "address_proof_unavailable": {
+      "file": "apps/web/src/app/SetPasswordForm.tsx"
+    },
+    "identifier_taken": {
+      "file": "apps/web/src/app/SetPasswordForm.tsx"
+    },
+    "invalid_email": {
+      "file": "apps/web/src/app/SetPasswordForm.tsx"
+    },
+    "invite_link_domain": {
+      "file": "apps/web/src/app/SetPasswordForm.tsx"
+    },
+    "invalid_domain": {
+      "file": "apps/web/src/settings/InviteLinkDialog.tsx"
+    },
+    "too_many_domains": {
+      "file": "apps/web/src/settings/InviteLinkDialog.tsx"
+    },
+    "invalid_max_uses": {
+      "file": "apps/web/src/settings/InviteLinkDialog.tsx"
+    },
+    "scim_managed": {
+      "file": "apps/web/src/settings/InviteLinkDialog.tsx"
+    },
+    "address_verification_required": {
+      "file": "apps/web/src/app/SetPasswordForm.tsx"
+    },
+    "code_locked": {
+      "file": "apps/web/src/app/SetPasswordForm.tsx"
+    },
+    "code_rate_limited": {
+      "file": "apps/web/src/app/SetPasswordForm.tsx"
+    },
+    "invalid_code": {
+      "file": "apps/web/src/app/SetPasswordForm.tsx"
+    },
+    "weak_password": {
+      "file": "apps/web/src/app/SetPasswordForm.tsx"
+    },
+    "breached_password": {
+      "file": "apps/web/src/app/SetPasswordForm.tsx"
+    },
+    "seat_purchase_failed": {
+      "file": "apps/web/src/app/SetPasswordForm.tsx"
+    },
+    "address_taken": {
+      "file": "apps/web/src/app/LoginScreen.tsx"
+    },
+    "unsupported_type": {
+      "file": "apps/web/src/settings/SpaceImportTab.tsx"
+    },
+    "legacy_doc": {
+      "file": "apps/web/src/settings/SpaceImportTab.tsx"
+    },
+    "file_too_large": {
+      "file": "apps/web/src/settings/SpaceImportTab.tsx"
+    },
+    "docx_unreadable": {
+      "file": "apps/web/src/settings/SpaceImportTab.tsx"
+    },
+    "conversion_timed_out": {
+      "file": "apps/web/src/settings/SpaceImportTab.tsx"
+    },
+    "not_utf8": {
+      "file": "apps/web/src/settings/SpaceImportTab.tsx"
+    },
+    "email_required": {
+      "file": "apps/web/src/app/LoginScreen.tsx"
+    },
+    "invite_email_mismatch": {
+      "file": "apps/web/src/app/LoginScreen.tsx"
+    },
+    "invite_email_unverified": {
+      "file": "apps/web/src/app/LoginScreen.tsx"
+    },
+    "not_member": {
+      "file": "apps/web/src/app/LoginScreen.tsx"
+    },
+    "already_member": {
+      "file": "apps/web/src/settings/InviteDialog.tsx"
+    },
+    "no_way_in": {
+      "file": "apps/web/src/settings/InviteDialog.tsx"
+    },
+    "invite_email_required": {
+      "file": "apps/web/src/settings/InviteDialog.tsx"
+    },
+    "invite_rate_limited": {
+      "file": "apps/web/src/settings/InviteDialog.tsx"
+    },
+    "bad_setup_token": {
+      "file": "apps/web/src/app/SetupScreen.tsx"
+    },
+    "invalid_field": {
+      "file": "apps/web/src/app/SetupScreen.tsx"
+    },
+    "setup_in_progress": {
+      "file": "apps/web/src/app/SetupScreen.tsx"
+    },
+    "capability_not_assignable_at_scope": {
+      "file": "apps/web/src/settings/AdminRolesTab.tsx"
+    },
+    "role_has_holders": {
+      "file": "apps/web/src/settings/AdminRolesTab.tsx"
+    },
+    "role_name_reserved": {
+      "file": "apps/web/src/settings/AdminRolesTab.tsx"
+    },
+    "role_name_taken": {
+      "file": "apps/web/src/settings/AdminRolesTab.tsx"
+    },
+    "confirm_mismatch": {
+      "file": "apps/web/src/settings/DeleteAccountSection.tsx"
+    },
+    "deletion_already_scheduled": {
+      "file": "apps/web/src/settings/DeleteAccountSection.tsx"
+    },
+    "too_many_links": {
+      "file": "apps/web/src/settings/DeleteAccountSection.tsx"
+    },
+    "sole_admin": {
+      "file": "apps/web/src/settings/LeaveWorkspaceSection.tsx"
+    },
+    "sole_member": {
+      "file": "apps/web/src/settings/LeaveWorkspaceSection.tsx"
+    },
+    "confirm_required": {
+      "file": "apps/web/src/settings/role-change-refusal.ts"
+    },
+    "last_admin": {
+      "file": "apps/web/src/settings/role-change-refusal.ts"
+    },
+    "member_suspended": {
+      "file": "apps/web/src/settings/role-change-refusal.ts"
+    },
+    "login_lockout": {
+      "file": "apps/web/src/settings/AdminSignInMethodsSection.tsx"
+    },
+    "locked": {
+      "file": "apps/web/src/settings/AdminSignInMethodsSection.tsx"
+    },
+    "connection_limit_reached": {
+      "file": "apps/web/src/settings/AdminSignInMethodsSection.tsx"
+    },
+    "members_stranded": {
+      "file": "apps/web/src/settings/AdminSignInMethodsSection.tsx"
+    },
+    "oidc_unreachable": {
+      "file": "apps/web/src/settings/AdminSignInMethodsSection.tsx"
+    },
+    "own_idp_required": {
+      "file": "apps/web/src/settings/AdminSignInMethodsSection.tsx"
+    },
+    "sso_exemption_required": {
+      "file": "apps/web/src/settings/AdminSignInMethodsSection.tsx"
+    },
+    "dns_unresolved": {
+      "file": "apps/web/src/settings/AdminSamlSection.tsx"
+    },
+    "invalid_url": {
+      "file": "apps/web/src/settings/AdminSamlSection.tsx"
+    },
+    "scheme_blocked": {
+      "file": "apps/web/src/settings/AdminSamlSection.tsx"
+    },
+    "ssrf_blocked": {
+      "file": "apps/web/src/settings/AdminSamlSection.tsx"
+    },
+    "factor_code_invalid": {
+      "file": "apps/web/src/app/FactorStep.tsx"
+    },
+    "factor_limit_reached": {
+      "file": "apps/web/src/settings/SecondFactorPanel.tsx"
+    },
+    "last_admin_factor": {
+      "file": "apps/web/src/settings/SecondFactorPanel.tsx"
+    },
+    "passkey_invalid": {
+      "file": "apps/web/src/settings/factor-removal-failure.ts"
+    },
+    "factor_locked": {
+      "file": "apps/web/src/settings/DataExportPanel.tsx"
+    },
+    "last_way_in": {
+      "file": "apps/web/src/settings/ConnectionsLinkPanel.tsx"
+    },
+    "reset_self": {
+      "file": "apps/web/src/settings/MemberIdentityLinksSection.tsx"
+    },
+    "deployment_has_no_address": {
+      "file": "apps/web/src/settings/MembersPage.tsx"
+    },
+    "not_verified": {
+      "file": "apps/web/src/settings/AdminDomainsTab.tsx"
+    },
+    "passkey_stance_blocks_move": {
+      "file": "apps/web/src/settings/AdminDomainsTab.tsx"
+    },
+    "passkeys_would_be_lost": {
+      "file": "apps/web/src/settings/AdminDomainsTab.tsx"
+    },
+    "recovery_disabled": {
+      "file": "apps/web/src/settings/RecoveryCodesPanel.tsx"
+    },
+    "recovery_no_factors": {
+      "file": "apps/web/src/settings/RecoveryCodesPanel.tsx"
+    },
+    "removal_already_scheduled": {
+      "file": "apps/web/src/settings/AdminWorkspaceTab.tsx"
+    },
+    "removal_needs_operator": {
+      "file": "apps/web/src/settings/AdminWorkspaceTab.tsx"
+    },
+    "still_covered": {
+      "file": "apps/web/src/settings/revoke-feedback.ts"
+    },
+    "space_creator": {
+      "file": "apps/web/src/sidebar/Sidebar.tsx"
+    },
+    "pin_limit": {
+      "file": "apps/web/src/sidebar/Sidebar.tsx"
+    },
+    "task_burst": {
+      "file": "apps/web/src/app/routes.tsx"
+    },
+    "task_not_stored": {
+      "file": "apps/web/src/app/routes.tsx"
+    },
+    "no-baseline": {
+      "file": "apps/web/src/review/ReviewQueue.tsx"
+    },
+    "no-revisions": {
+      "file": "apps/web/src/review/ReviewQueue.tsx"
+    },
+    "not-a-run": {
+      "file": "apps/web/src/review/ReviewQueue.tsx"
+    },
+    "not-latest": {
+      "file": "apps/web/src/review/ReviewQueue.tsx"
+    },
+    "sessions_would_be_lost": {
+      "file": "apps/web/src/settings/AdminDomainsTab.tsx"
+    }
+  },
+  "generic": {
+    "invalid_require_approval": "the invite link dialog sends this setting from a switch (always true or false), so only a hand-made request reaches it; the bad-request sentence is the truthful answer",
+    "invalid_expiry": "the API key expiry is a fixed choice in the UI",
+    "workspace_access_level": "the space ladder offers only view, comment and edit on the workspace rung, so only a hand-made request reaches it; the bad-request sentence is the truthful answer",
+    "personal_space_access_fixed": "a personal space shows its first rung fixed and offers no other, so only a hand-made request reaches it; the conflict sentence is the truthful answer",
+    "task_draft_dirty": "onToggleTask in app/routes.tsx answers every 409 on a checkbox toggle with its own draft-changes sentence",
+    "deletion_not_scheduled": "only reachable by racing a cancel from another tab; the conflict sentence asks to reload",
+    "removal_not_scheduled": "only reachable by racing a cancel from another tab; the conflict sentence asks to reload",
+    "slug_conflict": "a race against another workspace claiming the same address at the same moment; the conflict sentence asks to retry",
+    "supersession_collision": "an operator-level re-key edge in the sign-in methods admin; the conflict sentence is accurate and the server logs the collision",
+    "managed_connection": "the sign-in methods tab never offers this edit on a managed connection; only a hand-built request reaches it",
+    "issuer_mismatch": "an operator-level re-key edge in the sign-in methods admin; the conflict sentence is accurate",
+    "client_id_mismatch": "an operator-level re-key edge in the sign-in methods admin; the conflict sentence is accurate",
+    "no_subject_prefix": "an operator-level re-key edge in the sign-in methods admin; the conflict sentence is accurate",
+    "admin_factor_required": "the second-factor stance options are greyed out by the GET that reports the same refusal before the write",
+    "admin_passkey_floor": "the second-factor stance options are greyed out by the GET that reports the same refusal before the write",
+    "admin_totp_floor": "the second-factor stance options are greyed out by the GET that reports the same refusal before the write",
+    "stance_unreachable": "the second-factor stance options are greyed out by the GET that reports the same refusal before the write",
+    "last_direct_admin": "role-change-refusal.ts reads the floor's refusal under last_admin; this sibling only differs in the wording of the server's own sentence",
+    "manager_replacement_requires_confirmation": "the space access dialog asks to confirm before it sends the replacement, so the unconfirmed write is never sent from the UI",
+    "invalid_cursor": "a cursor the client minted from the previous page; only a stale or tampered cursor reaches it, and the list reloads",
+    "invalid_policy": "the enrolment policy is a fixed choice in the UI",
+    "invalid_guest_limit": "the guest limit inputs carry their own min and max",
+    "invalid_max_age": "the API key age input carries its own min and max",
+    "invalid_parameter": "built by the client, never typed by a person",
+    "too_many_ids": "built by the client, never typed by a person",
+    "body_required": "built by the client, never typed by a person",
+    "not_a_member": "the member pickers list members only",
+    "session_required": "the web UI always holds a browser session",
+    "bad_stance": "the second-factor stance is a fixed choice in the UI",
+    "factor_wrong_proof": "the factor removal dialog picks the proof from the factor's own kind",
+    "cross_origin_refused": "the web UI is same-origin by construction; only a forged cross-site request reaches it",
+    "forbidden_origin": "an MCP transport refusal, read by an MCP client and never by the web UI",
+    "narrowed_key": "an API key refusal; the web UI uses a session, not a key",
+    "session_only": "an API key refusal; the web UI uses a session, not a key",
+    "api_key_read_only": "an API key refusal; the web UI uses a session, not a key",
+    "invalid_provider": "the AI provider is a fixed choice in AdminAiTab",
+    "base_url_not_allowed": "AdminAiTab only sends a base URL for the provider that takes one",
+    "api_key_null": "AdminAiTab never sends a null key; clearing goes through its remove button",
+    "api_key_invalid": "AdminAiTab always sends the key as text",
+    "reauth_required": "an account-issuer page answer, worded by the issuer's own pages, not the web app",
+    "authz_store_error": "a server fault (5xx) in disguise; the server-fault sentence is the honest one",
+    "bundled": "the extensions screen offers no uninstall for a bundled extension, only its switch, so only a hand-made request reaches it; the conflict sentence is the truthful answer",
+    "enabled_required": "the extension switch always sends true or false, so only a hand-made request reaches it; the bad-request sentence is the truthful answer",
+    "grant_required": "the extensions screen approves with the exact ask and text hash its preview returned, so only a hand-made request or a package changed between preview and install reaches it; the bad-request sentence asks the admin to try again",
+    "has_children": "only the MCP trash_page tool asks for onlyIfAlone and words its own answer; the web trash action never sends it",
+    "unpublished_changes": "only the MCP restore_version tool asks for keepDraft and words its own answer; the web restore never sends it",
+    "invalid_theme": "the theme picker always sends an object of preset keys, so only a hand-made request reaches it; the bad-request sentence is the truthful answer"
+  },
+  "dynamic": {
+    "apps/server/src/app.ts :: typeof thrownCode === 'string' && thrownCode !== '' ? thrownCode : defaultProblemCode(status)": {
+      "codes": [],
+      "why": "the error handler forwards a thrown error's own code; every thrown code is read at its throw site"
+    },
+    "apps/server/src/auth/connection-rekey.ts :: code": {
+      "status": 409,
+      "codes": [
+        "issuer_mismatch",
+        "client_id_mismatch",
+        "no_subject_prefix"
+      ],
+      "why": "rekeyError(code, ...) call sites in the same file"
+    },
+    "apps/server/src/auth/invite-links.ts :: code": {
+      "status": 400,
+      "codes": [
+        "invalid_expiry",
+        "invalid_max_uses",
+        "invalid_domain",
+        "too_many_domains",
+        "invalid_require_approval",
+        "invite_email_unverified",
+        "invite_link_domain"
+      ],
+      "why": "invalid(code, ...) and refuse(code, ...) call sites in the same file"
+    },
+    "apps/server/src/routes/invite-links.ts :: res.reason": {
+      "status": 409,
+      "codes": [
+        "identifier_taken",
+        "address_taken"
+      ],
+      "why": "approveInviteLinkRequest's ApproveRefusal past the not_found / expired arm above it in the same handler (InviteLinkRequests.tsx words both)"
+    },
+    "apps/server/src/routes/invite-links.ts :: err.code ?? 'bad_request'": {
+      "status": 400,
+      "codes": [
+        "invalid_expiry",
+        "invalid_max_uses",
+        "invalid_domain",
+        "too_many_domains",
+        "invalid_require_approval",
+        "bad_request"
+      ],
+      "why": "forwards the code parseInviteLinkSettings throws (invalid(...) in auth/invite-links.ts); bad_request for anything else"
+    },
+    "apps/server/src/routes/share-links.ts :: code": {
+      "status": 400,
+      "codes": [
+        "share_expiry_past",
+        "share_expiry_too_far",
+        "share_expiry_invalid"
+      ],
+      "why": "expiryError(code, ...) call sites in resolveShareExpiry, same file"
+    },
+    "apps/server/src/entitlement-ux.ts :: `${feature}_not_entitled`": {
+      "codes": [],
+      "why": "every entitlementDenied('<feature>') call site is read as <feature>_not_entitled"
+    },
+    "apps/server/src/problem.ts :: codeFromLegacyError(detail, status)": {
+      "codes": [],
+      "why": "problemFromLegacy() call sites are read at their own site"
+    },
+    "apps/server/src/problem.ts :: input.code ?? 'rate_limited'": {
+      "codes": [],
+      "why": "tooManyRequests() call sites are read at their own site"
+    },
+    "apps/server/src/routes/admin-ai-provider.ts :: modelRes.code": {
+      "status": 400,
+      "codes": [
+        "model_required",
+        "model_invalid"
+      ],
+      "why": "validModel() in the same file"
+    },
+    "apps/server/src/routes/admin-connections.ts :: e.code": {
+      "status": 409,
+      "codes": [
+        "supersession_collision"
+      ],
+      "why": "SupersessionCollisionError's own code"
+    },
+    "apps/server/src/routes/admin-login-methods.ts :: refusal.code": {
+      "status": 409,
+      "codes": [
+        "admin_factor_required",
+        "admin_passkey_floor",
+        "admin_totp_floor",
+        "stance_unreachable"
+      ],
+      "why": "stanceRefusal()'s codes"
+    },
+    "apps/server/src/routes/members.ts :: refusal.code": {
+      "status": 409,
+      "codes": [
+        "last_admin",
+        "last_direct_admin"
+      ],
+      "why": "lastAdminRefusal()'s codes"
+    },
+    "apps/server/src/routes/members.ts :: err.code": {
+      "status": 409,
+      "codes": [
+        "last_admin"
+      ],
+      "why": "LastAdminSuspensionError's own code"
+    },
+    "apps/server/src/routes/members.ts :: err.code ?? 'bad_request'": {
+      "status": 400,
+      "codes": [
+        "local_login_disabled",
+        "sso_required",
+        "already_member"
+      ],
+      "why": "createInvite()'s 400 refusals"
+    },
+    "apps/server/src/routes/pages.ts :: reason": {
+      "status": 422,
+      "codes": [
+        "mass_delete",
+        "banned_content"
+      ],
+      "why": "the abuse filter's verdict (abuse-filter.ts AbuseVerdict)"
+    },
+    "apps/server/src/routes/revisions.ts :: e.reason": {
+      "status": 409,
+      "codes": [
+        "no-revisions",
+        "not-latest",
+        "not-a-run",
+        "no-baseline"
+      ],
+      "why": "revertRun()'s reasons in the same file"
+    },
+    "apps/server/src/routes/spaces.ts :: MANAGER_REPLACEMENT_CODE": {
+      "status": 409,
+      "codes": [
+        "manager_replacement_requires_confirmation"
+      ],
+      "why": "the constant in the same file"
+    },
+    "apps/server/src/routes/spaces.ts :: e.code": {
+      "status": 400,
+      "codes": [
+        "unsupported_type",
+        "legacy_doc",
+        "file_too_large",
+        "docx_unreadable",
+        "conversion_timed_out",
+        "not_utf8"
+      ],
+      "why": "importFileProblem(): ImportFileError's own code (apps/server/src/import/file-import.ts); file_too_large is sent as 413, the others as 400"
+    },
+    "apps/server/src/routes/extensions.ts :: checked.code": {
+      "codes": [
+        "package_malformed",
+        "package_too_large",
+        "manifest_invalid",
+        "package_unsigned",
+        "package_untrusted_key",
+        "package_revoked",
+        "package_bad_signature"
+      ],
+      "why": "checkPackage() refusals in apps/server/src/extensions/install.ts: its own three codes and package_<reason> for every verifyExtensionPackage reason other than malformed, which it answers first"
+    },
+    "apps/server/src/display-name.ts :: `${what}_too_long`": {
+      "status": 400,
+      "codes": [
+        "title_too_long",
+        "name_too_long"
+      ],
+      "why": "displayName(raw, what) is called with 'title' or 'name' only"
+    }
+  }
+}

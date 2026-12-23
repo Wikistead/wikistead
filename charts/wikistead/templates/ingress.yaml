@@ -1,0 +1,152 @@
+{{- if .Values.ingress.enabled }}
+{{/*
+Two Ingress objects: the api object carries `rewrite-target: /$1`, and a rewrite annotation applies
+to the whole Ingress, so `/auth` and the other routes cannot share it. The path list follows
+`infra/routes/origin-routes.mjs`; `lint:origin-routes` checks it.
+*/}}
+{{- $full := include "wikistead.fullname" . -}}
+{{- $snippet := `more_set_headers "X-Content-Type-Options: nosniff";
+more_set_headers "Referrer-Policy: strict-origin-when-cross-origin";
+` -}}
+{{- /*
+Set HSTS here rather than relying on the controller's defaults. Only when TLS is on: HSTS on a host
+without https locks browsers out, and the server cannot undo it.
+*/ -}}
+{{- if .Values.ingress.tls.enabled }}
+{{- $snippet = printf "%smore_set_headers \"Strict-Transport-Security: max-age=31536000; includeSubDomains\";\n" $snippet -}}
+{{- end }}
+{{- /*
+`add_header`, not `more_set_headers`: this snippet applies to all three objects, and the public page
+shell and the inline attachment proxy send their own stricter Content-Security-Policy.
+`more_set_headers` would replace it; `add_header` adds a second header, and browsers intersect
+multiple CSP headers, so this can only narrow a route's policy. The Caddy edge does the same.
+*/ -}}
+{{- $snippet = printf "%sadd_header \"Content-Security-Policy\" \"frame-ancestors 'self'\" always;\n" $snippet -}}
+{{- $hosts := list .Values.host -}}
+{{- if .Values.ingress.wildcardHost }}{{- $hosts = append $hosts (printf "*.%s" .Values.host) }}{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $full }}
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+  annotations:
+    {{- if and .Values.ingress.tls.enabled .Values.ingress.tls.clusterIssuer }}
+    cert-manager.io/cluster-issuer: {{ .Values.ingress.tls.clusterIssuer | quote }}
+    {{- end }}
+    # The collaboration socket is long-lived, and the defaults would cut it every minute.
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/affinity: "cookie"
+    nginx.ingress.kubernetes.io/affinity-mode: "persistent"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/use-forwarded-headers: "true"
+    nginx.ingress.kubernetes.io/ssl-redirect: {{ .Values.ingress.tls.enabled | quote }}
+    {{- if .Values.ingress.securityHeaderSnippet }}
+    # Some controllers reject any Ingress with a snippet. Turn this off there and set the headers
+    # in the controller's configuration instead.
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+{{ $snippet | indent 6 }}
+    {{- end }}
+    {{- with .Values.ingress.annotations }}{{- toYaml . | nindent 4 }}{{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tls.enabled }}
+  tls:
+    - hosts: {{- toYaml $hosts | nindent 8 }}
+      secretName: {{ .Values.ingress.tls.secretName }}
+  {{- end }}
+  rules:
+    {{- range $h := $hosts }}
+    - host: {{ $h | quote }}
+      http:
+        paths:
+          - { path: /collab, pathType: Prefix, backend: { service: { name: {{ $full }}-collab, port: { number: 4100 } } } }
+          - { path: /auth, pathType: Prefix, backend: { service: { name: {{ $full }}-server, port: { number: 4000 } } } }
+          - { path: /pub, pathType: Prefix, backend: { service: { name: {{ $full }}-server, port: { number: 4000 } } } }
+          - { path: /robots.txt, pathType: Exact, backend: { service: { name: {{ $full }}-server, port: { number: 4000 } } } }
+          - { path: /sitemap.xml, pathType: Exact, backend: { service: { name: {{ $full }}-server, port: { number: 4000 } } } }
+          - { path: /mcp, pathType: Exact, backend: { service: { name: {{ $full }}-server, port: { number: 4000 } } } }
+          - { path: /mcp/oauth, pathType: Prefix, backend: { service: { name: {{ $full }}-server, port: { number: 4000 } } } }
+          - { path: /.well-known/oauth-authorization-server, pathType: Exact, backend: { service: { name: {{ $full }}-server, port: { number: 4000 } } } }
+          - { path: /.well-known/oauth-protected-resource, pathType: Exact, backend: { service: { name: {{ $full }}-server, port: { number: 4000 } } } }
+          - { path: /, pathType: Prefix, backend: { service: { name: {{ $full }}-web, port: { number: 80 } } } }
+    {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $full }}-api
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+  annotations:
+    {{- if and .Values.ingress.tls.enabled .Values.ingress.tls.clusterIssuer }}
+    cert-manager.io/cluster-issuer: {{ .Values.ingress.tls.clusterIssuer | quote }}
+    {{- end }}
+    nginx.ingress.kubernetes.io/ssl-redirect: {{ .Values.ingress.tls.enabled | quote }}
+    nginx.ingress.kubernetes.io/use-forwarded-headers: "true"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    # The reason this object exists at all: `/api/x` reaches the server as `/x`.
+    nginx.ingress.kubernetes.io/rewrite-target: /$1
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    {{- if .Values.ingress.securityHeaderSnippet }}
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+{{ $snippet | indent 6 }}
+    {{- end }}
+    {{- with .Values.ingress.annotations }}{{- toYaml . | nindent 4 }}{{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tls.enabled }}
+  tls:
+    - hosts: {{- toYaml $hosts | nindent 8 }}
+      secretName: {{ .Values.ingress.tls.secretName }}
+  {{- end }}
+  rules:
+    {{- range $h := $hosts }}
+    - host: {{ $h | quote }}
+      http:
+        paths:
+          - { path: /api/(.*), pathType: ImplementationSpecific, backend: { service: { name: {{ $full }}-server, port: { number: 4000 } } } }
+    {{- end }}
+{{- $s3pub := include "wikistead.s3PublicHost" . }}
+{{- if $s3pub }}
+---
+{{/*
+The attachment host, a separate object. Presigned URLs sign the host and path, so it cannot be a
+path on the app or carry the api object's rewrite. Declared in SIBLING_HOSTS in
+infra/routes/origin-routes.mjs.
+*/}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $full }}-s3
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+  annotations:
+    {{- if and .Values.ingress.tls.enabled .Values.ingress.tls.clusterIssuer }}
+    cert-manager.io/cluster-issuer: {{ .Values.ingress.tls.clusterIssuer | quote }}
+    {{- end }}
+    nginx.ingress.kubernetes.io/ssl-redirect: {{ .Values.ingress.tls.enabled | quote }}
+    # Whole-object uploads: no edge body cap (the app's caps decide) and no spooling.
+    nginx.ingress.kubernetes.io/proxy-body-size: "0"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    {{- if .Values.ingress.securityHeaderSnippet }}
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+{{ $snippet | indent 6 }}
+    {{- end }}
+    {{- with .Values.ingress.annotations }}{{- toYaml . | nindent 4 }}{{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tls.enabled }}
+  tls:
+    - hosts: [{{ $s3pub | quote }}]
+      secretName: {{ .Values.ingress.tls.secretName }}-s3
+  {{- end }}
+  rules:
+    - host: {{ $s3pub | quote }}
+      http:
+        paths:
+          # No rewrite, no sub-path: the path is part of the signature.
+          - { path: /, pathType: Prefix, backend: { service: { name: {{ $full }}-seaweedfs, port: { number: 9000 } } } }
+{{- end }}
+{{- end }}

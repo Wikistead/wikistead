@@ -1,0 +1,55 @@
+{{- if .Values.revisionsGc.enabled }}
+{{/*
+Daily revision cleanup (`revisions:gc --prune-retention`): deletes revisions past a workspace's
+retention limit, queues their stored copies for cleanup, then sweeps orphaned copies. On by default,
+since retention settings have no effect until this runs. It runs the server image's compiled script
+with the server's configuration plus the admin Secret, because the orphan pass reads every tenant's
+rows and needs a connection that bypasses row-level security.
+
+Exits non-zero when any workspace failed, so failures show up as failed Jobs.
+`concurrencyPolicy: Forbid` keeps two runs from racing over the same rows.
+*/}}
+{{- $full := include "wikistead.fullname" . -}}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $full }}-revisions-gc
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.revisionsGc.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      # Clear a finished run after a day. A failed Job otherwise lingers and keeps KubeJobFailed firing.
+      ttlSecondsAfterFinished: 86400
+      backoffLimit: 1
+      template:
+        metadata: { labels: { app: {{ $full }}-revisions-gc } }
+        spec:
+          restartPolicy: Never
+          {{- with .Values.image.pullSecrets }}
+          imagePullSecrets: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          containers:
+            - name: revisions-gc
+              image: {{ include "wikistead.image" (list .Values.server .) }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command: ["node", "dist/scripts/revisions-gc.js", "--prune-retention"]
+              envFrom:
+                - configMapRef: { name: {{ $full }}-config }
+                - secretRef: { name: {{ .Values.secrets.existingSecret }} }
+                # The orphan pass needs DATABASE_ADMIN_URL to read every tenant's rows (bypassing RLS);
+                # DATABASE_URL is still used for the tenant registry.
+                - secretRef: { name: {{ include "wikistead.adminSecret" . }} }
+              # envFrom drops keys that are not valid variable names (the hyphenated ones), so the two
+              # object-store credentials the script needs are mapped by name, exactly as the server does.
+              env:
+                - { name: S3_ACCESS_KEY, valueFrom: { secretKeyRef: { name: {{ .Values.secrets.existingSecret }}, key: s3-access-key } } }
+                - { name: S3_SECRET_KEY, valueFrom: { secretKeyRef: { name: {{ .Values.secrets.existingSecret }}, key: s3-secret-key } } }
+                {{- with .Values.extraEnv }}{{- toYaml . | nindent 16 }}{{- end }}
+              {{- with .Values.revisionsGc.resources }}
+              resources: {{- toYaml . | nindent 16 }}
+              {{- end }}
+{{- end }}

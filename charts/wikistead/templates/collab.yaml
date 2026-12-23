@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "wikistead.fullname" . }}-collab
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.collab.replicas }}
+  selector: { matchLabels: { app: {{ include "wikistead.fullname" . }}-collab } }
+  template:
+    metadata:
+      labels:
+        app: {{ include "wikistead.fullname" . }}-collab
+        {{- include "wikistead.labels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "wikistead.envChecksum" . | sha256sum }}
+    spec:
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: collab
+          image: {{ include "wikistead.image" (list .Values.collab .) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ containerPort: 4100 }]
+          # Config via envFrom, secrets one by one. Anonymous guests reach this pod over share-link
+          # WebSockets, so it gets only the two secrets it reads and never the search key or storage
+          # credentials. Do not add a `secretRef` here.
+          envFrom:
+            - configMapRef: { name: {{ include "wikistead.fullname" . }}-config }
+          env:
+            - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: {{ .Values.secrets.existingSecret }}, key: DATABASE_URL } } }
+            - { name: GUEST_TOKEN_SECRET, valueFrom: { secretKeyRef: { name: {{ .Values.secrets.existingSecret }}, key: guest-token-secret } } }
+            {{- with .Values.extraEnv }}{{- toYaml . | nindent 12 }}{{- end }}
+          {{- with .Values.collab.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- with .Values.collab.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.collab.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.collab.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "wikistead.fullname" . }}-collab
+  labels: {{- include "wikistead.labels" . | nindent 4 }}
+spec:
+  # A document's clients have to land on the same replica: the CRDT room lives in that process.
+  sessionAffinity: ClientIP
+  selector: { app: {{ include "wikistead.fullname" . }}-collab }
+  ports: [{ port: 4100, targetPort: 4100 }]

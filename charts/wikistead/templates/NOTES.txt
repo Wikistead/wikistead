@@ -1,0 +1,90 @@
+Wikistead {{ .Chart.AppVersion }} is installing into {{ .Release.Namespace }}.
+
+{{- if not .Values.singleTenant.enabled }}
+Your first administrator is NOT the first person to sign in. Nobody can sign in yet — run this once,
+and open the invite link it prints. It starts a one-off pod that carries the database's admin credential;
+the serving pods deliberately do not have it, so `kubectl exec` into the server cannot do this any more:
+
+  kubectl -n {{ .Release.Namespace }} run local-admin --rm -i --restart=Never --image={{ include "wikistead.image" (list .Values.server .) }} --overrides='{"spec":{ {{- if .Values.image.pullSecrets }}"imagePullSecrets":{{ toJson .Values.image.pullSecrets }},{{ end -}}"containers":[{"name":"local-admin","image":"{{ include "wikistead.image" (list .Values.server .) }}","command":["node","dist/scripts/local-admin.js","<workspace-slug>","you@example.com","--create"{{ if not .Values.workspaceHostTemplate }},"--origin={{ ternary "https" "http" .Values.ingress.tls.enabled }}://{{ .Values.host }}"{{ end }}],"envFrom":[{"configMapRef":{"name":"{{ include "wikistead.fullname" . }}-config"}},{"secretRef":{"name":"{{ .Values.secrets.existingSecret }}"}},{"secretRef":{"name":"{{ include "wikistead.adminSecret" . }}"}}]}]}}'
+
+A workspace's slug is the first label of the host it answers on. With host {{ .Values.host }}, the
+slug `acme` means `acme.{{ .Values.host }}` — so the slug is chosen with DNS in mind, not afterwards.
+{{- if .Values.workspaceHostTemplate }}
+No --origin above: with `workspaceHostTemplate` set, the command builds the invite link from it
+automatically (https://{slug}.{{ .Values.host }}) — passing --origin here would override that with
+this deployment's own host, which no workspace answers on, and the invite 404s.
+{{- end }}
+
+{{- if not .Values.workspaceHostTemplate }}
+
+`workspaceHostTemplate` is unset, so the server has no shape for a workspace's own address (the
+command above passes --origin for that reason). To host workspaces on their own subdomains, set it to the
+shape your wildcard serves — for this install, https://{slug}.{{ .Values.host }} — and turn
+`ingress.wildcardHost` on. It only shapes addresses: this chart has no self-serve sign-up, and every
+workspace is created with the command above. Existing workspaces, sign-in and custom domains are unaffected.
+{{- end }}
+{{- else }}
+This install serves one workspace at {{ ternary "https" "http" .Values.ingress.tls.enabled }}://{{ .Values.host }}. Finish setup in the browser:
+
+  1. Read the one-time setup token from the server log:
+
+       kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "wikistead.fullname" . }}-server | grep "setup token"
+
+  2. Open {{ ternary "https" "http" .Values.ingress.tls.enabled }}://{{ .Values.host }}/setup, enter the token, name the workspace and create the
+     first administrator. The page closes for good once setup is complete.
+
+No browser at hand? The operator command still works (it addresses the invite from `host` automatically):
+
+  kubectl -n {{ .Release.Namespace }} run local-admin --rm -i --restart=Never --image={{ include "wikistead.image" (list .Values.server .) }} --overrides='{"spec":{ {{- if .Values.image.pullSecrets }}"imagePullSecrets":{{ toJson .Values.image.pullSecrets }},{{ end -}}"containers":[{"name":"local-admin","image":"{{ include "wikistead.image" (list .Values.server .) }}","command":["node","dist/scripts/local-admin.js","{{ .Values.singleTenant.slug | default "default" }}","you@example.com","--create"],"envFrom":[{"configMapRef":{"name":"{{ include "wikistead.fullname" . }}-config"}},{"secretRef":{"name":"{{ .Values.secrets.existingSecret }}"}},{"secretRef":{"name":"{{ include "wikistead.adminSecret" . }}"}}]}]}}'
+{{- end }}
+{{- if not .Values.ingress.tls.enabled }}
+
+TLS is off. Guest tokens and session cookies travel in the clear over plain HTTP.
+{{- end }}
+{{- if .Values.secrets.generate }}
+
+Credentials were generated into two secrets and are kept across upgrades: `{{ .Values.secrets.existingSecret }}` (what the
+serving pods read) and `{{ include "wikistead.adminSecret" . }}` (the database's admin credential, which they do not). They
+are NOT in your backup unless you put them there:
+
+  kubectl -n {{ .Release.Namespace }} get secret {{ .Values.secrets.existingSecret }} {{ include "wikistead.adminSecret" . }} -o yaml
+{{- else }}
+
+You supply two secrets: `{{ .Values.secrets.existingSecret }}` (DATABASE_URL as the restricted `app` role, `app-db-password`, and the
+other runtime keys — and NO DATABASE_ADMIN_URL) and `{{ include "wikistead.adminSecret" . }}` (DATABASE_ADMIN_URL and
+`postgres-password`). The serving pods read only the first.
+{{- end }}
+{{- if not .Values.postgres.enabled }}
+
+You run your own Postgres (`postgres.enabled: false`), so the chart cannot create the application's database role on a fresh
+volume the way the bundled one does. The migration hook creates it — as a superuser — or, when DATABASE_ADMIN_URL is a role that
+is not a superuser, only checks that it exists. Until the hook has run, `server` and `collab` cannot log in and will restart;
+that is expected on a first install. To create the role yourself first:
+
+  CREATE ROLE app WITH LOGIN PASSWORD '<the password in DATABASE_URL>' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS NOINHERIT;
+
+OpenFGA connects as a role of its own that owns the `openfga` database and nothing else. When `openfga.datastoreUri` points at
+the same server, the hook creates that role and database too (as a superuser), or checks them; to make them yourself:
+
+  CREATE ROLE openfga WITH LOGIN PASSWORD '<openfga-db-password>' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS NOINHERIT;
+  CREATE DATABASE openfga OWNER openfga;
+
+DATABASE_ADMIN_URL must be a superuser, or a role that holds BOTH BYPASSRLS and CREATEROLE — a managed service's default master
+user often lacks one of them, and the migration refuses (naming which) rather than run as something weaker.
+{{- end }}
+
+Upgrading an install that was made before the application's database role was separated: the server and collab refuse to start
+when DATABASE_URL is a superuser, a BYPASSRLS role, or a role that owns tables — the old bundled Postgres made the application
+role the cluster's superuser. The pods that refuse leave the old ones serving. The way forward is to recreate the database and
+restore into it; see "Moving an existing install to the restricted database role" in the self-hosting guide.
+
+Upgrading an install whose OpenFGA connected as the bootstrap superuser: OpenFGA now connects as its own `openfga` role. The
+migration hook creates that role and hands it the `openfga` database and everything in it; until the hook has run, the new OpenFGA
+pod restarts while the old one keeps serving. {{ if not .Values.secrets.generate }}You manage the Secrets yourself, so create
+`{{ include "wikistead.openfgaSecret" . }}` (key `openfga-db-password`, alphanumeric) before upgrading.{{ end }}
+{{- if and .Values.postgres.enabled (eq .Release.Namespace "default") }}
+
+The bundled Postgres is a single replica with no backup — the manifests it came from call themselves
+dev-convenience. Point `postgres.externalUrl` at something you already run before this holds anything
+you would miss.
+{{- end }}

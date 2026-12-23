@@ -1,0 +1,421 @@
+import { parser, Strikethrough, Table, TaskList } from "@lezer/markdown";
+import { directiveExtension, parseDirectiveOpen, resolveDirectiveRanges, type ResolvedDirective } from "./directive-parser.js";
+import { highlightExtension } from "./highlight-ext.js";
+import { cjkFriendlyEmphasisExtension } from "./cjk-emphasis-ext.js";
+import { footnoteExtension } from "./footnote-ext.js";
+import { safeHref } from "./url-safety.js";
+import { findMathSpans } from "./math.js";
+import { HEADINGS, footnoteRefLabel } from "./md-nodes.js";
+
+// Shared markdown tree walk for the DOM renderer (apps/web md-render.ts) and the HTML renderer
+// (render.ts). The walker never builds markup. It only calls the sink's open/close/text/leaf hooks,
+// and `text` is always inert (textContent or escaped). Per-sink differences such as macro dispatch
+// live behind the `fence` / `directive` hooks.
+
+export const mdParser = parser.configure([directiveExtension, Strikethrough, Table, TaskList, highlightExtension, footnoteExtension, cjkFriendlyEmphasisExtension]);
+export type MdNode = ReturnType<typeof mdParser.parse>["topNode"];
+
+// A body mention is a link to exactly `/members/<uuid>`: no query, fragment or trailing slash.
+// Anything else under /members is an ordinary link.
+const MEMBER_MENTION_HREF = /^\/members\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+export function memberMentionId(href: string): string | null {
+  const m = MEMBER_MENTION_HREF.exec(href.trim());
+  return m ? m[1]!.toLowerCase() : null;
+}
+
+// Container roles are emitted via open/close and leaf roles via leaf().
+export type MdOpenRole =
+  | "h1" | "h2" | "h3" | "h4" | "h5" | "h6"
+  | "p" | "blockquote" | "ul" | "ol" | "li"
+  | "em" | "strong" | "s" | "mark"
+  | "table" | "thead" | "tbody" | "tr" | "th" | "td"
+  | "link" | "attachmentRef" | "mention"
+  | "footnoteSection" | "footnoteList" | "footnoteItem";
+export type MdLeafRole = "hr" | "br" | "inlineCode" | "literalBlock" | "footnoteRef" | "footnoteBack" | "taskMarker" | "math";
+export interface MdRoleData {
+  href?: string | null;      // link (null = scheme-rejected → non-link)
+  memberId?: string;         // mention
+  n?: number | null;         // footnoteRef / footnoteItem / footnoteBack number
+  checked?: boolean;         // taskMarker
+  tex?: string;              // math
+  display?: boolean;         // math: $$block$$ vs $inline$
+  unreferenced?: boolean;    // footnoteItem
+  text?: string;             // inlineCode / literalBlock
+}
+
+export interface MdSink {
+  open(role: MdOpenRole, data?: MdRoleData): void;
+  close(role: MdOpenRole): void;
+  text(s: string): void; // must stay inert (textContent / escaped)
+  leaf(role: MdLeafRole, data?: MdRoleData): void;
+  // Called between two block-level siblings and before the footnote section.
+  blockGap(): void;
+  // `![alt](wks-attachment:<id>)`. Returns true if the sink drew it. Otherwise the source is emitted
+  // as inert text.
+  attachmentImage?(args: { id: string; alt: string }): boolean;
+  fence(args: { blockName: "FencedCode" | "CodeBlock"; info: string | null; body: string; nodeFrom: number }): void;
+  directive(args: {
+    name: string | null; label: string | null; attrs: Record<string, string> | null; full: string; body: string;
+    nodeFrom: number; bodyStartRel: number;
+    // True when resolveDirectiveRanges matched this directive, so its range is authoritative.
+    // False falls back to walking the lezer node's children.
+    resolved: boolean;
+    walkChildren: () => void;
+  }): void;
+  // Called right after `fence` / `directive` with the fence language or directive name, so a sink can
+  // tag the element it just produced.
+  stamp?(el: { kind: "fence" | "directive"; name: string | null }): void;
+}
+
+// Mark/structural nodes whose own text must not be emitted.
+export const MARKS = new Set([
+  "EmphasisMark", "CodeMark", "LinkMark", "HeaderMark", "QuoteMark", "ListMark",
+  "DirectiveMark", "URL", "CodeInfo", "LinkTitle",
+  "StrikethroughMark", "HighlightMark", "FootnoteDefMark",
+]);
+
+const INLINE_WRAP: Record<string, MdOpenRole> = { Emphasis: "em", StrongEmphasis: "strong", Strikethrough: "s", Highlight: "mark" };
+
+export const txt = (src: string, n: MdNode): string => src.slice(n.from, n.to);
+
+// lezer closes an outer `:::` early at a nested directive's close, so `:::` ranges come from
+// resolveDirectiveRanges instead. Small per-source cache.
+const rdCache = new Map<string, ResolvedDirective[]>();
+export function resolvedFor(src: string): ResolvedDirective[] {
+  let r = rdCache.get(src);
+  if (!r) { r = resolveDirectiveRanges(src); if (rdCache.size > 64) rdCache.clear(); rdCache.set(src, r); }
+  return r;
+}
+function consumedEnd(node: MdNode, src: string): number {
+  if (node.name !== "Directive") return node.to;
+  const rd = resolvedFor(src).find((d) => d.from === node.from);
+  return rd ? rd.to : node.to;
+}
+export function directiveBody(full: string): string {
+  const lines = full.split("\n").slice(1);
+  if (lines.length && /^\s*:::+\s*$/.test(lines[lines.length - 1]!)) lines.pop();
+  return lines.join("\n");
+}
+export function stripMarks(node: MdNode, src: string, mark: string): string {
+  let out = "", pos = node.from;
+  for (let c = node.firstChild; c; c = c.nextSibling) {
+    if (c.name === mark) { if (c.from > pos) out += src.slice(pos, c.from); pos = c.to; }
+  }
+  out += src.slice(pos, node.to);
+  return out;
+}
+
+// Footnotes are numbered by first reference, and the first of duplicate definitions wins. Footnotes
+// inside a `:::` directive are skipped and render literally in place.
+export interface FootnoteData { numbers: Map<string, number>; defs: Map<string, MdNode>; order: string[]; unreferenced: string[] }
+export function collectFootnotes(tree: MdNode, src: string): FootnoteData {
+  const refOrder: string[] = [];
+  const defs = new Map<string, MdNode>();
+  const dirs = resolvedFor(src);
+  const insideMacro = (pos: number): boolean => dirs.some((d) => pos > d.from && pos < d.to);
+  tree.cursor().iterate((n) => {
+    if (n.name === "FootnoteRef") {
+      if (insideMacro(n.from)) return;
+      const label = footnoteRefLabel(src, n.from, n.to);
+      if (label) refOrder.push(label);
+    } else if (n.name === "FootnoteDef") {
+      if (insideMacro(n.from)) return;
+      const m = /^\[\^([^\]\s]+)\]:/.exec(src.slice(n.from, n.to));
+      const label = m?.[1];
+      if (label && !defs.has(label)) defs.set(label, n.node);
+    }
+  });
+  const numbers = new Map<string, number>();
+  const order: string[] = [];
+  for (const label of refOrder) {
+    if (defs.has(label) && !numbers.has(label)) { numbers.set(label, numbers.size + 1); order.push(label); }
+  }
+  const unreferenced = [...defs.keys()].filter((l) => !numbers.has(l));
+  return { numbers, defs, order, unreferenced };
+}
+
+// fnNumbers is null for nested bodies, which render footnotes literally.
+interface WalkState { src: string; sink: MdSink; fnNumbers: Map<string, number> | null; pendingBr?: boolean }
+
+// Splits `$…$` / `$$…$$` out of prose as `math` leaves, so both sinks agree on the delimiter rules.
+function emitProse(st: WalkState, s: string): void {
+  const spans = findMathSpans(s);
+  if (spans.length === 0) { emitTextLines(st, s); return }
+  let at = 0;
+  for (const m of spans) {
+    if (m.from > at) emitTextLines(st, s.slice(at, m.from));
+    st.sink.leaf("math", { tex: m.tex, display: m.display });
+    at = m.to;
+  }
+  if (at < s.length) emitTextLines(st, s.slice(at));
+}
+
+// Soft breaks render as <br> (GFM `breaks: true`), matching what the editor shows. Leading
+// whitespace on the continuation is dropped. In a quote it is the space after `>`.
+function emitTextLines(st: WalkState, s: string): void {
+  const lines = s.split(/\r?\n/);
+  lines.forEach((line, i) => {
+    if (i > 0) { st.pendingBr = true; line = line.replace(/^[ \t]+/, ""); }
+    if (line) { flushBr(st); st.sink.text(line); }
+  });
+}
+
+// Emitted lazily so a block's trailing newline does not leave a dangling <br>.
+function flushBr(st: WalkState): void {
+  if (!st.pendingBr) return;
+  st.pendingBr = false;
+  st.sink.leaf("br");
+}
+
+function walkInlineChildren(st: WalkState, parent: MdNode): void {
+  st.pendingBr = false; // a break never crosses a block boundary
+  let pos = parent.from;
+  let first = true; // trim the space after an opening mark ("# ", "- ", "> ")
+  const pushText = (s: string) => {
+    const v = first ? s.replace(/^[ \t]+/, "") : s;
+    if (!v) return;
+    emitTextLines(st, v);
+    // After a newline the next run starts a new line, so trim it too (the space after `>` in a quote).
+    first = /\r?\n[ \t]*$/.test(s);
+    if (!first) first = false;
+  };
+  // Find math over the node's whole source. Searching per child would break up TeX, because the parser
+  // splits text at every backslash `Escape`. Child nodes inside a span belong to the span.
+  const spans = findMathSpans(st.src.slice(parent.from, parent.to))
+    .map((m) => ({ ...m, from: m.from + parent.from, to: m.to + parent.from }));
+  const spanAt = (i: number) => spans.find((sp) => i >= sp.from && i < sp.to);
+  // Emit source[pos, end) as prose, breaking out any math span it crosses.
+  const flushTo = (end: number) => {
+    while (pos < end) {
+      const here = spanAt(pos);
+      if (here) {
+        if (pos === here.from) { st.sink.leaf("math", { tex: here.tex, display: here.display }); first = false; }
+        pos = Math.min(here.to, end);
+        continue;
+      }
+      const next = spans.find((sp) => sp.from > pos && sp.from < end);
+      const stop = next ? next.from : end;
+      pushText(st.src.slice(pos, stop));
+      pos = stop;
+    }
+  };
+  for (let c = parent.firstChild; c; c = c.nextSibling) {
+    if (c.from > pos) flushTo(c.from);
+    if (spanAt(c.from)) { pos = Math.max(pos, c.to); continue }
+    if (!MARKS.has(c.name)) { walkInlineNode(st, c); first = false; }
+    pos = c.to;
+  }
+  if (pos < parent.to) flushTo(parent.to);
+}
+
+function walkInlineNode(st: WalkState, node: MdNode): void {
+  flushBr(st);
+  const wrap = INLINE_WRAP[node.name];
+  if (wrap) { st.sink.open(wrap); walkInlineChildren(st, node); st.sink.close(wrap); return; }
+  switch (node.name) {
+    case "FootnoteRef": {
+      const n = st.fnNumbers?.get(footnoteRefLabel(st.src, node.from, node.to)) ?? null;
+      st.sink.leaf("footnoteRef", { n });
+      return;
+    }
+    case "InlineCode": st.sink.leaf("inlineCode", { text: stripMarks(node, st.src, "CodeMark") }); return;
+    case "Link": {
+      const urlNode = node.getChild("URL");
+      const rawHref = urlNode ? txt(st.src, urlNode) : "";
+      // `wks-attachment:` is an internal scheme and must never be emitted as an anchor.
+      if (/^\s*wks-attachment:/i.test(rawHref)) {
+        st.sink.open("attachmentRef");
+        st.sink.text("📎 ");
+        walkInlineChildren(st, node);
+        st.sink.close("attachmentRef");
+        return;
+      }
+      // A `/members/<uuid>` link is a mention. Its target is member-only, so static surfaces render
+      // the text without an href.
+      const memberId = memberMentionId(rawHref);
+      if (memberId) {
+        st.sink.open("mention", { memberId });
+        walkInlineChildren(st, node);
+        st.sink.close("mention");
+        return;
+      }
+      const href = safeHref(rawHref) || null;
+      st.sink.open("link", { href });
+      walkInlineChildren(st, node);
+      st.sink.close("link");
+      return;
+    }
+    case "TaskMarker": st.sink.leaf("taskMarker", { checked: /x/i.test(txt(st.src, node)) }); return;
+    case "HardBreak": st.sink.leaf("br"); return;
+    case "Image": {
+      const ref = attachmentImageRef(st.src, node);
+      if (ref && st.sink.attachmentImage?.(ref)) return;
+      emitProse(st, txt(st.src, node));
+      return;
+    }
+    // Inline HTML and anything else is emitted as inert text.
+    default: emitProse(st, txt(st.src, node));
+  }
+}
+
+function walkBlock(st: WalkState, node: MdNode): number | void {
+  const { sink, src } = st;
+  const heading = HEADINGS[node.name] as MdOpenRole | undefined;
+  if (heading) { sink.open(heading); walkInlineChildren(st, node); sink.close(heading); return; }
+  switch (node.name) {
+    // Top-level definitions go to the footnote section. In nested bodies they render literally.
+    case "FootnoteDef": {
+      if (st.fnNumbers == null) sink.leaf("literalBlock", { text: txt(src, node) });
+      return;
+    }
+    case "Paragraph": sink.open("p"); walkInlineChildren(st, node); sink.close("p"); return;
+    case "Blockquote": sink.open("blockquote"); walkBlockChildren(st, node); sink.close("blockquote"); return;
+    case "BulletList": sink.open("ul"); walkBlockChildren(st, node); sink.close("ul"); return;
+    case "OrderedList": sink.open("ol"); walkBlockChildren(st, node); sink.close("ol"); return;
+    case "ListItem": sink.open("li"); walkBlockChildren(st, node); sink.close("li"); return;
+    // A task item has no Paragraph child, so walk it as inline content.
+    case "Task": walkInlineChildren(st, node); return;
+    case "FencedCode": case "CodeBlock": {
+      const t = node.getChild("CodeText");
+      const info = node.name === "FencedCode" ? node.getChild("CodeInfo") : null;
+      const lang = info ? txt(src, info).trim().split(/\s+/)[0] ?? null : null;
+      sink.fence({ blockName: node.name, info: info ? txt(src, info) : null, body: t ? txt(src, t) : "", nodeFrom: node.from });
+      sink.stamp?.({ kind: "fence", name: lang });
+      return;
+    }
+    case "HorizontalRule": sink.leaf("hr"); return;
+    case "Table": {
+      sink.open("table");
+      let tbodyOpen = false;
+      let width: number | null = null;
+      for (let row = node.firstChild; row; row = row.nextSibling) {
+        const isHeader = row.name === "TableHeader";
+        if (!isHeader && row.name !== "TableRow") continue; // skip TableDelimiter
+        if (isHeader) {
+          if (tbodyOpen) { sink.close("tbody"); tbodyOpen = false; }
+          sink.open("thead");
+        } else if (!tbodyOpen) { sink.open("tbody"); tbodyOpen = true; }
+        sink.open("tr");
+        // lezer emits no TableCell for an empty cell, so slot cells by delimiter. Body rows are padded
+        // or truncated to the header width, as in GFM.
+        const slots = tableRowSlots(row);
+        if (width === null) width = slots.length;
+        const role: MdOpenRole = isHeader ? "th" : "td";
+        for (let i = 0; i < width; i++) {
+          const cell = slots[i] ?? null;
+          sink.open(role); if (cell) walkInlineChildren(st, cell); sink.close(role);
+        }
+        sink.close("tr");
+        if (isHeader) sink.close("thead");
+      }
+      if (tbodyOpen) sink.close("tbody");
+      sink.close("table");
+      return;
+    }
+    case "Directive": {
+      const rd = resolvedFor(src).find((d) => d.from === node.from);
+      const end = rd ? rd.to : node.to;
+      const full = src.slice(node.from, end);
+      const nl = full.indexOf("\n");
+      const parsed = parseDirectiveOpen(nl === -1 ? full : full.slice(0, nl));
+      sink.directive({
+        name: parsed?.name ?? null,
+        label: parsed?.label ?? null,
+        attrs: parsed?.attrs ?? null,
+        full,
+        body: directiveBody(full),
+        nodeFrom: node.from,
+        bodyStartRel: nl === -1 ? full.length : nl + 1,
+        resolved: !!rd,
+        walkChildren: () => walkBlockChildren(st, node),
+      });
+      sink.stamp?.({ kind: "directive", name: parsed?.name ?? null });
+      return end;
+    }
+    // Unknown blocks, including HTMLBlock, render as literal text.
+    default: sink.leaf("literalBlock", { text: txt(src, node) });
+  }
+}
+
+function walkBlockChildren(st: WalkState, parent: MdNode): void {
+  let skipUntil = -1; // siblings that belong to a directive's corrected range
+  let emitted = false;
+  for (let c = parent.firstChild; c; c = c.nextSibling) {
+    if (MARKS.has(c.name)) continue;
+    if (c.from < skipUntil) continue;
+    if (emitted) st.sink.blockGap();
+    const consumed = walkBlock(st, c);
+    emitted = true;
+    if (typeof consumed === "number" && consumed > skipUntil) skipUntil = consumed;
+  }
+}
+
+function emitFootnoteSection(st: WalkState, fn: FootnoteData): void {
+  const { sink } = st;
+  sink.open("footnoteSection");
+  sink.leaf("hr");
+  sink.open("footnoteList");
+  const item = (n: number | null, def: MdNode, unreferenced: boolean) => {
+    sink.open("footnoteItem", { n, unreferenced });
+    walkInlineChildren(st, def);
+    if (n != null) { sink.text(" "); sink.leaf("footnoteBack", { n }); }
+    sink.close("footnoteItem");
+  };
+  for (const label of fn.order) { const def = fn.defs.get(label); if (def) item(fn.numbers.get(label)!, def, false); }
+  for (const label of fn.unreferenced) item(null, fn.defs.get(label)!, true);
+  sink.close("footnoteList");
+  sink.close("footnoteSection");
+}
+
+// topLevel collects footnotes into an end-of-document section. Nested macro bodies pass false.
+export function walkMarkdown(src: string, sink: MdSink, opts: { topLevel: boolean }): void {
+  const tree = mdParser.parse(src);
+  const fn = opts.topLevel ? collectFootnotes(tree.topNode, src) : null;
+  const st: WalkState = { src, sink, fnNumbers: fn ? fn.numbers : null };
+  walkBlockChildren(st, tree.topNode);
+  if (fn && (fn.order.length > 0 || fn.unreferenced.length > 0)) {
+    sink.blockGap();
+    emitFootnoteSection(st, fn);
+  }
+}
+
+// Walks the inline content of the first paragraph. Returns false if there is none.
+export function walkInlineMarkdown(text: string, sink: MdSink): boolean {
+  const tree = mdParser.parse(text);
+  let para: MdNode | null = null;
+  for (let c = tree.topNode.firstChild; c; c = c.nextSibling) { if (c.name === "Paragraph") { para = c; break; } }
+  if (!para) return false;
+  walkInlineChildren({ src: text, sink, fnNumbers: null }, para);
+  return true;
+}
+
+// Cells by position: each `|` closes a slot, and a slot without a TableCell is empty. Leading and
+// trailing pipes do not open a cell.
+function tableRowSlots(row: MdNode): (MdNode | null)[] {
+  const slots: (MdNode | null)[] = [];
+  let current: MdNode | null = null;
+  let first: MdNode | null = null;
+  let last: MdNode | null = null;
+  for (let kid = row.firstChild; kid; kid = kid.nextSibling) {
+    if (kid.name !== "TableDelimiter" && kid.name !== "TableCell") continue;
+    first ??= kid;
+    last = kid;
+    if (kid.name === "TableCell") current = kid;
+    else { slots.push(current); current = null; }
+  }
+  slots.push(current);
+  if (first?.name === "TableDelimiter") slots.shift();
+  if (last?.name === "TableDelimiter") slots.pop();
+  return slots;
+}
+
+// `![alt](wks-attachment:<id>[?query])` → id and alt, or null for any other image.
+function attachmentImageRef(src: string, node: MdNode): { id: string; alt: string } | null {
+  const url = node.getChild("URL");
+  if (!url) return null;
+  const m = /^\s*wks-attachment:([^?\s]+)/i.exec(txt(src, url));
+  if (!m) return null;
+  const close = node.getChildren("LinkMark").find((mark) => txt(src, mark) === "]");
+  const alt = close ? src.slice(node.from + 2, close.from) : "";
+  return { id: m[1]!, alt };
+}

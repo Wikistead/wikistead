@@ -1,0 +1,101 @@
+// @vitest-environment happy-dom
+import { describe, it, expect } from "vitest";
+import { renderMarkdownToDom } from "./md-render";
+import { renderMarkdownToHtml, builtinMacroRegistry } from "@wikistead/macro-render";
+
+// Snapshot tests of the DOM and SafeHtml sinks over a corpus covering every construct the walker
+// handles. Fence macros are left out (mermaid renders asynchronously). See md-render.test.ts.
+const CORPUS = `---
+tags: [alpha, "beta gamma"]
+---
+
+# H1 title
+
+## H2 with **bold** and \`code\`
+
+###### H6 small
+
+para with **strong**, _em_, ~~strike~~, ==mark==, \`inline\`, a [safe link](https://example.com/x?a=1),
+an [unsafe link](javascript:alert(1)), an [attachment](wks-attachment:abc-123), and a footnote[^one].
+line one\\
+line two
+
+> quoted **deep**
+>
+> - inside list
+
+- bullet a
+- bullet b
+  1. nested one
+  2. nested two
+
+---
+
+| Head A | Head B |
+| ------ | ------ |
+| cell *i* | cell [l](https://e.com) |
+| <b>raw</b> | plain |
+
+\`\`\`
+plain fence <not a tag>
+\`\`\`
+
+\`\`\`ts title="app.ts"
+const x: number = 1;
+\`\`\`
+
+\`\`\`unknownlang
+who knows
+\`\`\`
+
+:::unknowndir[Label]
+inner **body** text
+:::
+
+:::note[Heads up]
+callout body with \`code\` and a nested footnote[^inner]
+
+[^inner]: nested def stays literal
+:::
+
+<div>html block stays literal</div>
+
+<script>alert("xss")</script>
+
+text with inline <img src=x onerror=alert(1)> html
+
+[^one]: the first note with **bold**
+[^one]: duplicate def — first wins
+[^orphan]: never referenced
+undefined ref here[^ghost]
+`;
+
+describe("golden corpus (byte-stable rendering)", () => {
+  it("DOM sink golden", () => {
+    const d = document.createElement("div");
+    d.appendChild(renderMarkdownToDom(CORPUS));
+    expect(d.innerHTML).toMatchSnapshot();
+  });
+
+  it("SafeHtml sink golden (no registry, plain markdown)", () => {
+    expect(renderMarkdownToHtml(CORPUS).value).toMatchSnapshot();
+  });
+
+  // Only the DOM sink wraps tables in a horizontal scroll box. Export keeps a plain <table>.
+  it("SafeHtml sink golden (builtin registry, directive dispatch incl. callout/details)", () => {
+    const src = `:::note[Hi]\nnested **body**\n:::\n\n:::details[More]\nhidden\n:::\n\n:::columns\n:::column\nleft\n:::\n:::column\nright\n:::\n::::\n`;
+    expect(renderMarkdownToHtml(src, builtinMacroRegistry()).value).toMatchSnapshot();
+  });
+
+  it("DOM sink golden (nested/tagged render, baseOffset threads source anchors)", () => {
+    const d = document.createElement("div");
+    d.appendChild(renderMarkdownToDom("para **x**\n\n:::unknowndir\ninner\n:::\n", 100));
+    expect(d.innerHTML).toMatchSnapshot();
+  });
+
+  it("DOM sink golden (static mode, macro chips, no live dispatch)", () => {
+    const d = document.createElement("div");
+    d.appendChild(renderMarkdownToDom("before\n\n```mermaid\nflowchart TD\n```\n\nafter\n", undefined, { staticMacros: true }));
+    expect(d.innerHTML).toMatchSnapshot();
+  });
+});

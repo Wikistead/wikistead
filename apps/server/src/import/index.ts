@@ -1,0 +1,860 @@
+// Content import: turns an export ZIP (ours, or a third-party one) into a tree of pages in a space.
+// Each source format is parsed into a format-neutral IR; one shared materializer creates the pages.
+//
+// The archive is untrusted. Unzip aborts mid-inflation when a size cap is hit, entry names are only
+// tree labels (never write paths), and bodies are stored as Markdown and sanitized at render time.
+import { Unzip, UnzipInflate, strFromU8, strToU8 } from 'fflate'
+import * as Y from 'yjs'
+import type { OpenFgaClient } from '@openfga/sdk'
+import { resolveEntitlements, decideAllowance } from '@wikistead/entitlements'
+import { extractHeadingsFromMarkdown } from '@wikistead/macro-render'
+import type { TenantDb } from '../db/index.js'
+import type { StorageDriver } from '../storage/index.js'
+import type { SearchDriver } from '../search/index.js'
+import { makeS3Key } from '../storage/driver.js'
+import { sniffInlineKind } from '../routes/attachments.js'
+import { createPage, publishPage, deletePage } from '../routes/pages.js'
+import { noteNameOf, rewriteWikilinks, detectVaultDegradations, canvasDegradations, walkNodes, vaultAttachments, convertVaultCallouts, isExcalidrawNote, convertExcalidrawNote } from './obsidian.js'
+import { looksLikeNotionExport, splitNotionName, parseCsv, csvToMarkdownTable, databaseDegradation, rewriteNotionLinks } from './notion.js'
+import { looksLikeConfluenceExport, confluenceHtmlToMarkdown } from './confluence.js'
+import { looksLikeDocmostExport, parseDocmostManifest, collapseEmptySegments, splitDocmostTitle, rewriteDocmostLinks, absolutizeAttachmentRefs, docmostKey, iconDegradation, DOCMOST_MANIFEST } from './docmost.js'
+import type { DocmostLinkMaps } from './docmost.js'
+import { looksLikeOutlineExport, rewriteOutlineLinks, outlineKey, outlineDocIdOf, outlineLinkTargets, safeDecodeOnce } from './outline.js'
+import type { OutlineLinkMaps } from './outline.js'
+
+// Zip-bomb caps: generous for a real workspace export, but they bound worst-case memory.
+export const IMPORT_MAX_TOTAL_BYTES = 200 * 1024 * 1024 // total inflated across all entries
+export const IMPORT_MAX_ENTRY_BYTES = 50 * 1024 * 1024 // any single inflated entry
+export const IMPORT_MAX_ENTRIES = 5000
+
+export class ImportTooLargeError extends Error {
+  constructor(message = 'import archive exceeds a size limit') { super(message); this.name = 'ImportTooLargeError' }
+}
+export class ImportInvalidError extends Error {
+  constructor(message = 'invalid import archive') { super(message); this.name = 'ImportInvalidError' }
+}
+
+// fflate's UnzipInflate is synchronous, so ondata fires during push(). A cap trips as soon as an entry
+// or the running total exceeds it, and the error is thrown after push() returns. Only stored/deflate
+// entries are supported.
+export interface UnzipCaps { maxTotalBytes: number; maxEntryBytes: number; maxEntries: number }
+const DEFAULT_CAPS: UnzipCaps = { maxTotalBytes: IMPORT_MAX_TOTAL_BYTES, maxEntryBytes: IMPORT_MAX_ENTRY_BYTES, maxEntries: IMPORT_MAX_ENTRIES }
+
+export function streamingUnzip(archive: Uint8Array, caps: UnzipCaps = DEFAULT_CAPS): Record<string, Uint8Array> {
+  const files: Record<string, Uint8Array> = {}
+  let total = 0
+  let count = 0
+  let capErr: Error | null = null
+
+  const uz = new Unzip((file) => {
+    if (capErr) return
+    if (++count > caps.maxEntries) { capErr = new ImportTooLargeError('too many archive entries'); return }
+    const chunks: Uint8Array[] = []
+    let entrySize = 0
+    file.ondata = (err, chunk, final) => {
+      if (capErr) return
+      if (err) { capErr = err; return }
+      entrySize += chunk.length
+      total += chunk.length
+      if (entrySize > caps.maxEntryBytes || total > caps.maxTotalBytes) {
+        capErr = new ImportTooLargeError()
+        try { file.terminate() } catch { /* stream already ended */ }
+        return
+      }
+      chunks.push(chunk)
+      if (final) {
+        const out = new Uint8Array(entrySize)
+        let o = 0
+        for (const c of chunks) { out.set(c, o); o += c.length }
+        files[file.name] = out
+      }
+    }
+    // Only inflate the entries we can handle. file.start() throws for an unregistered compression method.
+    try { file.start() } catch (e) { capErr = e as Error }
+  })
+  uz.register(UnzipInflate)
+  try { uz.push(archive, true) } catch (e) { if (!capErr) capErr = e as Error }
+  if (capErr) throw capErr
+  return files
+}
+
+// ── Intermediate representation (format-neutral) ─────────────────────────────
+export interface ImportAttachment { relPath: string; name: string; bytes: Uint8Array; mime: string }
+export interface ImportNode {
+  dir: string
+  title: string
+  markdown: string
+  published: boolean
+  oldId: string | null // from manifest, used to remap /p/<oldId> cross-links
+  attachments: ImportAttachment[]
+  children: ImportNode[]
+  // The key this source uses for the node in its own links (Obsidian: note name). Only used to
+  // build the link map during one import and never persisted as an id.
+  sourceRef?: string
+  /** The 32-hex id a Notion export puts in every filename: the key its links point at. */
+  notionHex?: string | null
+  /** True when this node came from an Obsidian Excalidraw note (`*.excalidraw.md`). */
+  excalidrawNote?: boolean
+  /** The `slugId` a Docmost manifest gives this page, which its full-URL links point at. */
+  docmostSlug?: string | null
+  /** The Outline document id this node came from, for links written as `/doc/<slug>-<id>`. */
+  outlineDocId?: string | null
+  // Metadata an adapter carries over, serialised as YAML front matter (where tags already live).
+  frontmatter?: Record<string, unknown>
+  // The archive-root `_home.md`. Becomes the space home only if the space has none. An empty title
+  // resolves to the space's name at materialize time.
+  isHome?: boolean
+}
+export interface ExportManifest {
+  formatVersion: number
+  pages: { oldId: string; dir: string; title: string; published: boolean }[]
+}
+export interface ImportIR {
+  roots: ImportNode[]
+  hasManifest: boolean // false → plain-folder best-effort (dir-name titles, no oldId cross-link remap)
+}
+
+const EXT_MIME: Record<string, string> = {
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
+  svg: 'image/svg+xml', pdf: 'application/pdf', md: 'text/markdown', txt: 'text/plain',
+}
+function mimeFromName(name: string): string {
+  const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase()
+  return (ext && EXT_MIME[ext]) || 'application/octet-stream'
+}
+function baseName(path: string): string { return path.slice(path.lastIndexOf('/') + 1) }
+function dirTitle(dir: string): string { return baseName(dir).replace(/-\d+$/, '') || 'Untitled' }
+
+// Build the IR from the unzipped entries and the optional manifest. The export writes `<dir>/index.md`
+// per page with attachments under `<dir>/images/`, and the manifest maps dir → {oldId, title, published}.
+// A page's parent is the page whose dir is its longest strict prefix.
+export function buildIR(files: Record<string, Uint8Array>): ImportIR {
+  let manifest: ExportManifest | null = null
+  if (files['manifest.json']) {
+    try {
+      const parsed = JSON.parse(strFromU8(files['manifest.json'])) as ExportManifest
+      if (parsed && Array.isArray(parsed.pages)) manifest = parsed
+    } catch { /* malformed manifest → best-effort folder import */ }
+  }
+  const byDir = new Map<string, { oldId: string; title: string; published: boolean }>()
+  for (const p of manifest?.pages ?? []) if (typeof p.dir === 'string') byDir.set(p.dir, p)
+
+  // Every `<dir>/index.md` is a page, and so is a bare `<name>.md` (a ZIP of loose notes).
+  // `<dir>/index.md` wins over a sibling `<dir>.md`. A `.md` inside an attachment folder stays an
+  // attachment. The root `_home.md` is handled separately below.
+  const pageDirs: string[] = []
+  const bodyByDir = new Map<string, string>()
+  const bareBodies = new Map<string, string>()
+  for (const [name, bytes] of Object.entries(files)) {
+    if (name === 'manifest.json') continue
+    if (name.endsWith('/index.md')) {
+      const dir = name.slice(0, -'/index.md'.length)
+      pageDirs.push(dir)
+      bodyByDir.set(dir, strFromU8(bytes))
+    } else if (name === 'index.md') {
+      pageDirs.push('')
+      bodyByDir.set('', strFromU8(bytes))
+    } else if (name.endsWith('.md') && name !== '_home.md' && !/(^|\/)(images|_home_images)\/[^/]+$/.test(name)) {
+      bareBodies.set(name.slice(0, -'.md'.length), strFromU8(bytes))
+    }
+  }
+  for (const [dir, body] of bareBodies) {
+    if (bodyByDir.has(dir)) continue // index.md precedence
+    pageDirs.push(dir)
+    bodyByDir.set(dir, body)
+  }
+  const pageDirSet = new Set(pageDirs)
+
+  // A node's own attachments = files directly under `<dir>/images/` (not a descendant page's images).
+  function attachmentsFor(dir: string): ImportAttachment[] {
+    const prefix = dir ? `${dir}/images/` : 'images/'
+    const out: ImportAttachment[] = []
+    for (const [name, bytes] of Object.entries(files)) {
+      if (!name.startsWith(prefix)) continue
+      const rest = name.slice(prefix.length)
+      if (rest.includes('/') || rest === '') continue // only direct children of images/
+      out.push({ relPath: `images/${rest}`, name: rest, bytes, mime: mimeFromName(rest) })
+    }
+    return out
+  }
+
+  const nodeByDir = new Map<string, ImportNode>()
+  for (const dir of pageDirs) {
+    const meta = byDir.get(dir)
+    const markdown = bodyByDir.get(dir) ?? ''
+    nodeByDir.set(dir, {
+      dir,
+      title: meta?.title ?? dirTitle(dir),
+      markdown,
+      published: meta ? meta.published : markdown.trim().length > 0,
+      oldId: meta?.oldId ?? null,
+      attachments: attachmentsFor(dir),
+      children: [],
+    })
+  }
+
+  // The longest page-dir strict prefix is the parent. No match means a root page.
+  function parentDirOf(dir: string): string | null {
+    let best: string | null = null
+    for (const cand of pageDirSet) {
+      if (cand === dir) continue
+      if (dir.startsWith(`${cand}/`) && (best == null || cand.length > best.length)) best = cand
+    }
+    return best
+  }
+  const roots: ImportNode[] = []
+  for (const dir of pageDirs) {
+    const node = nodeByDir.get(dir)!
+    const parent = parentDirOf(dir)
+    if (parent != null && nodeByDir.has(parent)) nodeByDir.get(parent)!.children.push(node)
+    else roots.push(node)
+  }
+  // The exporter writes the space home as `_home.md` with images under `_home_images/`.
+  if (files['_home.md']) {
+    const meta = byDir.get('_home')
+    const markdown = strFromU8(files['_home.md']!)
+    const homeAtts: ImportAttachment[] = []
+    for (const [name, bytes] of Object.entries(files)) {
+      if (!name.startsWith('_home_images/')) continue
+      const rest = name.slice('_home_images/'.length)
+      if (rest.includes('/') || rest === '') continue
+      homeAtts.push({ relPath: `_home_images/${rest}`, name: rest, bytes, mime: mimeFromName(rest) })
+    }
+    roots.unshift({
+      dir: '_home',
+      title: meta?.title ?? '',
+      markdown,
+      published: meta ? meta.published : markdown.trim().length > 0,
+      oldId: meta?.oldId ?? null,
+      attachments: homeAtts,
+      children: [],
+      isHome: true,
+    })
+  }
+  return { roots, hasManifest: manifest != null }
+}
+
+// ── Materializer ─────────────────────────────────────────────────────────────
+// What an adapter could not represent. Each degradation carries a code and params so the UI can
+// translate it. `what` is the English text for API consumers and the UI fallback. The
+// `degradation-i18n` test checks every code has wording in both locales.
+export const DEGRADATION_CODES = [
+  'embedSizeDropped', 'noteEmbedBecameLink', 'blockRefDropped', 'headingAnchorDropped',
+  'calloutTypeMapped', 'calloutExpanded', 'dataviewKeptAsSource', 'obsidianCommentKept',
+  'inlineDataviewKept', 'rawHtmlKept', 'blockIdLeft', 'excalidrawCompressed',
+  'excalidrawUnreadable', 'canvasNotImported', 'notionDatabaseFlattened',
+  'confluenceStorageFormat', 'confluenceMacroNoEquivalent', 'mergedCellsFlattened',
+  'emojiReplacedByName', 'linkOutsideExport', 'attachmentLinkMissing',
+  'sourcePageLinkKept', 'docmostIconDropped',
+  // A single HTML or DOCX file.
+  'htmlElementFlattened', 'remoteImageKept', 'docxImageUnsupported', 'docxContentDropped',
+] as const
+export type DegradationCode = typeof DEGRADATION_CODES[number]
+
+export interface ImportDegradation {
+  node: string // the node's title or dir
+  code: DegradationCode
+  what: string // English description, used for API output and as the UI fallback
+  detail?: string // English detail (the UI builds its wording from `params`)
+  /** the variables the wording interpolates: counts, link targets, file and macro names */
+  params?: Record<string, string | number>
+}
+
+// Imports publish by default: the read view and the export show the published version, so drafts
+// would make a successful import look empty. Shared by the sync and queued paths.
+export const IMPORT_PUBLISHES_BY_DEFAULT = true
+export const resolveImportPublish = (v: boolean | undefined): boolean => v ?? IMPORT_PUBLISHES_BY_DEFAULT
+
+export interface ImportReport {
+  degraded: ImportDegradation[]
+  pagesCreated: number
+  emptyPagesCreated: number // unpublished-source nodes created as empty drafts
+  attachmentsImported: number
+  attachmentsSkipped: { name: string; reason: string }[]
+  // Nodes (with their subtrees) skipped because the tenant was over its storage quota. Reported
+  // instead of thrown so the rest of the import is not rolled back.
+  pagesSkipped: { title: string; reason: string }[]
+  // Pages created and given a draft body, but not published because of the storage quota.
+  // They stay as drafts.
+  publishSkipped: { title: string; reason: string }[]
+  deadCrossLinks: number // /p/<oldId> whose target was outside the import (left as-is → the dead-link UI marks it)
+  published: number
+  lossyTitles: boolean // no manifest → titles came from dir names
+}
+
+const ATTACHMENT_REF = /!\[([^\]]*)\]\(([^)\s]+)\)/g
+/** The same shape without the leading `!`: a file link. */
+const FILE_LINK = /\[([^\]]*)\]\(([^)\s]+)\)/g
+/** Exports percent-encode spaces in asset paths, so the name has to be compared decoded. */
+function decodeAttUrl(u: string): string { try { return decodeURIComponent(u) } catch { return u } }
+const INTERNAL_LINK = /\/p\/([A-Za-z0-9_-]+)/g
+
+interface Created { node: ImportNode; newId: string; attByRel: Map<string, string> }
+
+// Re-upload one attachment with the storage-quota check and the content sniff a normal upload gets.
+// Returns null when the quota refuses it.
+async function importAttachment(
+  db: TenantDb,
+  storage: StorageDriver,
+  args: { tenantId: string; plan: string; pageId: string; att: ImportAttachment },
+): Promise<string | null> {
+  const quota = resolveEntitlements(args.plan).maxStorageBytes
+  if (isFinite(quota)) {
+    const [{ used }] = await db.sql<[{ used: string }]>`
+      SELECT COALESCE(SUM(size_bytes), 0)::text AS used FROM attachments WHERE tenant_id = ${args.tenantId} AND status = 'confirmed'`
+    if (!decideAllowance(Number(used), quota).allowed) return null
+  }
+  const [{ id }] = await db.sql<[{ id: string }]>`SELECT gen_random_uuid()::text AS id`
+  const s3Key = makeS3Key(args.tenantId, args.pageId, id, args.att.name)
+  await storage.putObject(s3Key, args.att.bytes, args.att.mime)
+  let inlineKind: string = 'none'
+  try { inlineKind = sniffInlineKind(args.att.bytes) } catch { /* unreadable → none */ }
+  await db.sql`
+    INSERT INTO attachments (id, tenant_id, page_id, filename, content_type, s3_key, status, size_bytes, confirmed_at, inline_kind)
+    VALUES (${id}, ${args.tenantId}, ${args.pageId}, ${args.att.name}, ${args.att.mime}, ${s3Key}, 'confirmed', ${args.att.bytes.length}, now(), ${inlineKind})`
+  return id
+}
+
+// Set a created page's draft body (the canonical Y.Text 'content') to the rewritten markdown. Publishing is a
+// separate pass (see resolveImportPublish).
+async function setDraftBody(db: TenantDb, pageId: string, markdown: string): Promise<void> {
+  const doc = new Y.Doc()
+  doc.getText('content').insert(0, markdown)
+  await db.sql`UPDATE pages SET ydoc = ${Buffer.from(Y.encodeStateAsUpdate(doc))}, updated_at = now() WHERE id = ${pageId}`
+}
+
+// Rewrite a node's body: image links → wks-attachment:<newId>, and /p/<oldId> → /p/<newId> for pages
+// in this import. Links to pages outside the import are left as-is and counted.
+function rewriteBody(
+  markdown: string,
+  attByRel: Map<string, string>,
+  pageIdMap: Map<string, string>,
+  report: ImportReport,
+  // `[[Note]]` wikilinks, resolved against maps built once all ids are known.
+  wiki?: { node: { title: string; dir: string }; hrefByName: Map<string, string>; embedByName: Map<string, string> },
+  notionHrefByHex?: ReadonlyMap<string, string>,
+  /** Every node's attachments keyed by lower-cased file name, used as the cross-page fallback. */
+  attByName?: ReadonlyMap<string, string>,
+  docmost?: DocmostLinkMaps,
+  outline?: OutlineLinkMaps,
+): string {
+  let md = markdown.replace(ATTACHMENT_REF, (m, alt: string, url: string) => {
+    // Fall back to the by-name map: exports like Confluence keep images in one shared folder, and
+    // a shared file is attached to only one page.
+    const newId = attByRel.get(url) ?? attByName?.get(decodeAttUrl(url).split('/').pop()?.toLowerCase() ?? '')
+    return newId ? `![${alt}](wks-attachment:${newId})` : m
+  })
+  // File links such as `[paper](attachments/paper.pdf)` become `wks-attachment:` links. This can only
+  // happen here, once attachment ids exist, so unresolved file links are reported here too.
+  md = md.replace(FILE_LINK, (m, text: string, url: string, offset: number) => {
+    if (offset > 0 && md[offset - 1] === '!') return m // an image: the pass above owns it
+    if (/^(https?:|mailto:|#|\/p\/|wks-attachment:)/i.test(url)) return m
+    const newId = attByRel.get(url) ?? attByName?.get(decodeAttUrl(url).split('/').pop()?.toLowerCase() ?? '')
+    if (newId) return `[${text}](wks-attachment:${newId})`
+    const file = decodeAttUrl(url).split('/').pop() ?? url
+    // Page files (.html, .md, .csv) are cross-links that a later pass resolves. They are not missing attachments.
+    if (/\.[a-z0-9]{1,8}$/i.test(file) && !/\.(html?|md|markdown|csv)$/i.test(file)) {
+      report.degraded.push({ node: wiki?.node.title ?? '', code: 'attachmentLinkMissing',
+        what: 'link to an attached file the export does not carry', detail: file, params: { file } })
+    }
+    return m
+  })
+  md = md.replace(INTERNAL_LINK, (m, oldId: string, offset: number) => {
+    // Skip `/p/<id>` inside an absolute URL: it belongs to another site (e.g. a Docmost page that
+    // was not exported) and is not a dead link of ours.
+    let start = offset
+    while (start > 0 && !/[\s()<>[\]]/.test(md[start - 1]!)) start--
+    if (md.slice(start, offset).includes('://')) return m
+    const newId = pageIdMap.get(oldId)
+    if (newId) return `/p/${newId}`
+    report.deadCrossLinks++
+    return m
+  })
+  if (notionHrefByHex && notionHrefByHex.size) {
+    const r = rewriteNotionLinks(md, notionHrefByHex)
+    md = r.markdown
+    report.deadCrossLinks += r.deadLinks
+  }
+  if (docmost) {
+    // Runs before the wikilink pass so `reportSourcePageLinks` sees the final body.
+    const r = rewriteDocmostLinks(md, wiki?.node.dir ?? '', docmost)
+    md = r.markdown
+    report.deadCrossLinks += r.deadLinks
+  }
+  if (outline) {
+    // Same ordering reason as the Docmost pass.
+    const r = rewriteOutlineLinks(md, wiki?.node.dir ?? '', outline)
+    md = r.markdown
+    report.deadCrossLinks += r.deadLinks
+  }
+  if (wiki) {
+    const r = rewriteWikilinks(md, wiki.node, { hrefByName: wiki.hrefByName, embedByName: wiki.embedByName })
+    md = r.markdown
+    report.deadCrossLinks += r.deadLinks
+    report.degraded.push(...r.degraded)
+  }
+  if (wiki) reportSourcePageLinks(md, wiki, report)
+  return md
+}
+
+// Markdown links still present after every rewrite pass.
+const REMAINING_LINK = /(!?)\[([^\]]*)\]\(([^)\s]+)\)/g
+/** Outline writes its own documents as `/doc/<slug>-<id>`. Nothing else in a Markdown export does. */
+const OUTLINE_DOC_LINK = /^\/doc\/[0-9A-Za-z-_~]+$/
+
+/**
+ * Report links to pages in the archive that no pass resolved (e.g. relative file paths or Outline
+ * `/doc/<id>` links in an archive read as a plain vault). Links to pages that are not in the
+ * archive are already counted in `deadCrossLinks`. This only reports. Rewriting is the dialects' job.
+ */
+function reportSourcePageLinks(
+  md: string,
+  wiki: { node: { title: string; dir: string }; hrefByName: Map<string, string> },
+  report: ImportReport,
+): void {
+  const seen = new Set<string>()
+  for (const m of md.matchAll(REMAINING_LINK)) {
+    if (m[1]) continue // an image: not a page link, and the attachment passes own it
+    const url = m[3]!
+    if (/^(https?:|mailto:|#|\/p\/|wks-attachment:)/i.test(url)) continue
+    const known = OUTLINE_DOC_LINK.test(url) || wiki.hrefByName.has(pageKeyOf(url, wiki.node.dir))
+    if (!known || seen.has(url)) continue
+    seen.add(url)
+    report.degraded.push({
+      node: wiki.node.title,
+      code: 'sourcePageLinkKept',
+      what: 'link to a page in the export, left as written',
+      detail: url,
+      params: { target: url },
+    })
+  }
+}
+
+/**
+ * A relative link's target as the page maps key them: archive-relative, no extension, lower-case.
+ * Decoded first, since Docmost percent-encodes non-ASCII names in both paths and links.
+ */
+function pageKeyOf(url: string, fromDir: string): string {
+  let path = url.split(/[?#]/)[0] ?? ''
+  try { path = decodeURIComponent(path) } catch { /* a stray % is not an escape, so use it as written */ }
+  path = path.replace(/\.(md|markdown|html?|csv)$/i, '').replace(/\/$/, '')
+  const base = fromDir.includes('/') ? fromDir.slice(0, fromDir.lastIndexOf('/')).split('/') : []
+  const out: string[] = path.startsWith('/') ? [] : base
+  const parts = out.concat(path.split('/'))
+  const stack: string[] = []
+  for (const part of parts) {
+    if (!part || part === '.') continue
+    if (part === '..') { stack.pop(); continue }
+    stack.push(part)
+  }
+  return stack.join('/').toLowerCase()
+}
+
+// Materialize an IR into pages in a space. Every node goes through `createPage`, so the usual `edit`
+// check and creator grant apply. New ids are always allocated, and links are remapped once all ids exist.
+// On any error, the pages created so far are deleted before the error propagates.
+export async function materializeImport(
+  deps: { db: TenantDb; fga: OpenFgaClient; storage: StorageDriver; driver: SearchDriver },
+  ir: ImportIR,
+  args: { tenantId: string; spaceId: string; userId: string; plan: string; parentPageId?: string | null; publish?: boolean; onProgress?: (done: number) => void },
+): Promise<ImportReport> {
+  const { db, fga, storage, driver } = deps
+  const report: ImportReport = {
+    degraded: [], pagesCreated: 0, emptyPagesCreated: 0, attachmentsImported: 0, attachmentsSkipped: [],
+    pagesSkipped: [], publishSkipped: [], deadCrossLinks: 0, published: 0, lossyTitles: !ir.hasManifest,
+  }
+  const created: Created[] = []
+  const pageIdMap = new Map<string, string>() // oldId → newId (cross-link remap)
+
+  try {
+    // Pass 1: create every page and re-upload its attachments.
+    async function createNode(node: ImportNode, parentId: string | null): Promise<void> {
+      // A home node with no manifest title is named after the target space.
+      let title = node.title
+      if (node.isHome && !title) {
+        const [sp] = await db.sql<[{ name: string }?]>`SELECT name FROM spaces WHERE id = ${args.spaceId}`
+        title = sp?.name ?? 'Home'
+      }
+      let page: { id: string }
+      try {
+        page = await createPage(db, fga, driver, { tenantId: args.tenantId, spaceId: args.spaceId, userId: args.userId, title, parentId, plan: args.plan })
+      } catch (e) {
+        // Over quota: skip this node and its subtree, and keep importing the rest.
+        if ((e as { code?: string }).code === 'storage_quota') {
+          report.pagesSkipped.push({ title: title || '(untitled)', reason: 'storage quota' })
+          return
+        }
+        throw e
+      }
+      // Set the home pointer only when the space has none, and only for a space-level import.
+      if (node.isHome && parentId == null) {
+        await db.sql`UPDATE spaces SET home_page_id = ${page.id} WHERE id = ${args.spaceId} AND home_page_id IS NULL`
+      }
+      report.pagesCreated++
+      if (!node.published || node.markdown.trim() === '') report.emptyPagesCreated++
+      if (node.oldId) pageIdMap.set(node.oldId, page.id)
+      const attByRel = new Map<string, string>()
+      for (const att of node.attachments) {
+        const newId = await importAttachment(db, storage, { tenantId: args.tenantId, plan: args.plan, pageId: page.id, att })
+        if (newId) { attByRel.set(att.relPath, newId); report.attachmentsImported++ }
+        else report.attachmentsSkipped.push({ name: att.name, reason: 'storage quota' })
+      }
+      created.push({ node, newId: page.id, attByRel })
+      // Progress counts pass 1, which is where nearly all the time goes.
+      args.onProgress?.(created.length)
+      for (const child of node.children) await createNode(child, page.id)
+    }
+    for (const root of ir.roots) await createNode(root, args.parentPageId ?? null)
+
+    // Wikilink maps. Note names match case-insensitively, as in Obsidian. Applied to every source.
+    // Archives without wikilinks are unaffected.
+    const hrefByName = new Map<string, string>()
+    for (const c of created) {
+      // Register both `[[Roadmap]]` and `[[Projects/Roadmap]]` forms. The basename goes first so a
+      // name collision keeps the shallower note, as Obsidian does.
+      const full = c.node.dir.toLowerCase()
+      const base = (c.node.sourceRef ?? noteNameOf(c.node.dir)).toLowerCase()
+      if (base && !hrefByName.has(base)) hrefByName.set(base, `/p/${c.newId}`)
+      if (full && !hrefByName.has(full)) hrefByName.set(full, `/p/${c.newId}`)
+    }
+    // Vaults keep attachments in one shared folder, so the embed map spans every node's attachments.
+    const embedByName = new Map<string, string>()
+    // The same index as bare ids, for the Markdown-image rewrite in rewriteBody.
+    const attByName = new Map<string, string>()
+    for (const c of created) {
+      for (const [rel, attId] of c.attByRel) {
+        const fileName = rel.slice(rel.lastIndexOf('/') + 1).toLowerCase()
+        if (fileName && !embedByName.has(fileName)) embedByName.set(fileName, `![${fileName}](wks-attachment:${attId})`)
+        if (fileName && !attByName.has(fileName)) attByName.set(fileName, attId)
+      }
+    }
+
+    // Docmost refers to a page by its archive path, or by `slugId` in a full URL.
+    const docmostHrefByPath = new Map<string, string>()
+    const docmostHrefBySlug = new Map<string, string>()
+    let isDocmost = false
+    for (const c of created) {
+      if (c.node.docmostSlug === undefined) continue
+      isDocmost = true
+      const key = docmostKey(c.node.dir)
+      if (key && !docmostHrefByPath.has(key)) docmostHrefByPath.set(key, `/p/${c.newId}`)
+      if (c.node.docmostSlug && !docmostHrefBySlug.has(c.node.docmostSlug)) {
+        docmostHrefBySlug.set(c.node.docmostSlug, `/p/${c.newId}`)
+      }
+    }
+    const docmostMaps = isDocmost ? { hrefByPath: docmostHrefByPath, hrefBySlug: docmostHrefBySlug } : undefined
+
+    // Outline refers to a page by its archive path, or by document id in an unrewritten `/doc/` URL.
+    const outlineHrefByPath = new Map<string, string>()
+    const outlineHrefByDocId = new Map<string, string>()
+    for (const c of created) {
+      const key = outlineKey(c.node.dir)
+      if (key && !outlineHrefByPath.has(key)) outlineHrefByPath.set(key, `/p/${c.newId}`)
+      const id = c.node.outlineDocId
+      if (id && !outlineHrefByDocId.has(id)) outlineHrefByDocId.set(id, `/p/${c.newId}`)
+    }
+    const outlineMaps = created.some((c) => c.node.outlineDocId !== undefined)
+      ? { hrefByPath: outlineHrefByPath, hrefByDocId: outlineHrefByDocId }
+      : undefined
+
+    // Notion's links point at the 32-hex id in a filename, so the map is keyed on that.
+    const notionHrefByHex = new Map<string, string>()
+    for (const c of created) {
+      const hex = c.node.notionHex
+      if (hex && !notionHrefByHex.has(hex)) notionHrefByHex.set(hex, `/p/${c.newId}`)
+    }
+
+    // Pass 2: rewrite each body, set the draft, and optionally publish.
+    for (const c of created) {
+      const nodeTitle = c.node.title || c.node.dir
+      report.degraded.push(...detectVaultDegradations({ title: nodeTitle, markdown: c.node.markdown }))
+      // Convert callouts before the link rewrite so links inside them get resolved too.
+      const calls = convertVaultCallouts(c.node.markdown, { title: nodeTitle })
+      c.node.markdown = calls.markdown
+      report.degraded.push(...calls.degraded)
+      // A `.excalidraw.md` note becomes a drawing.
+      if (c.node.excalidrawNote) {
+        const drawing = convertExcalidrawNote(c.node.markdown, { title: nodeTitle })
+        c.node.markdown = drawing.markdown
+        report.degraded.push(...drawing.degraded)
+      }
+      const md = rewriteBody(c.node.markdown, c.attByRel, pageIdMap, report, {
+        node: { title: c.node.title || c.node.dir, dir: c.node.dir }, hrefByName, embedByName,
+      }, notionHrefByHex, attByName, docmostMaps, outlineMaps)
+      await setDraftBody(db, c.newId, md)
+      if (args.publish && c.node.published && md.trim() !== '') {
+        try {
+          // No `mentions`: imported text is not the importer's, and re-importing an export would
+          // otherwise email everyone it mentions.
+          await publishPage(db, fga, driver, storage, { pageId: c.newId, subject: `user:${args.userId}`, createdBy: `user:${args.userId}`, plan: args.plan })
+          report.published++
+        } catch (e) {
+          // Over quota: keep the page as a draft instead of rolling back the whole import.
+          if ((e as { code?: string }).code === 'storage_quota') {
+            report.publishSkipped.push({ title: c.node.title || c.node.dir || '(untitled)', reason: 'storage quota' })
+          } else {
+            throw e
+          }
+        }
+      }
+    }
+    return report
+  } catch (e) {
+    // Roll back: delete every page created so far (rows, tuples, search index). Uploaded S3 objects
+    // are left unreferenced for GC to reclaim.
+    for (const c of created.reverse()) {
+      await deletePage(db, fga, driver, { pageId: c.newId, userId: args.userId }).catch(() => {})
+    }
+    throw e
+  }
+}
+
+/**
+ * The source formats the importer understands. The docs-coverage test reads this list, and
+ * `ImportSourceKind` is derived from it.
+ *
+ * `detect` is the archive fingerprint where one exists. `native` is recognised by its manifest, and
+ * `obsidian` is the fallback for a Markdown folder with no other fingerprint.
+ */
+export const IMPORT_ADAPTERS = [
+  { id: 'native', detect: null },
+  { id: 'obsidian', detect: null },
+  { id: 'notion', detect: (names: string[]) => looksLikeNotionExport(names) },
+  { id: 'confluence', detect: (names: string[]) => looksLikeConfluenceExport(names) },
+  { id: 'docmost', detect: (names: string[]) => looksLikeDocmostExport(names) },
+  // Outline's fingerprint needs file bodies, so prepareImport checks it directly.
+  { id: 'outline', detect: null },
+  // Single-file imports, detected by `sniffImportFile` in ./file-import.ts.
+  { id: 'file-md', detect: null },
+  { id: 'file-html', detect: null },
+  { id: 'file-docx', detect: null },
+] as const
+
+export type ImportSourceKind = (typeof IMPORT_ADAPTERS)[number]['id']
+
+/**
+ * Whether this archive matches one adapter's fingerprint. Not a first-match search: prepareImport
+ * checks fingerprints at different stages, and that order decides archives that match two.
+ */
+export function matchesAdapter(id: ImportSourceKind, fileNames: string[]): boolean {
+  return IMPORT_ADAPTERS.find((a) => a.id === id)?.detect?.(fileNames) ?? false
+}
+
+// The read-only half of an import. Cheap and side-effect free, so the route can count nodes and
+// choose between a synchronous import and a background job.
+export interface PreparedImport {
+  ir: ImportIR
+  /** The detected source format. `native` is our own export. */
+  sourceKind: ImportSourceKind
+  /** Degradations found while reading the archive, merged into the final report. */
+  extraDegradations: ImportDegradation[]
+  /** Pages this archive would create, compared against the background-job threshold. */
+  nodeCount: number
+}
+
+export function prepareImport(archive: Uint8Array): PreparedImport {
+  return prepareFiles(streamingUnzip(archive))
+}
+
+/**
+ * Prepare an import from already-inflated entries. Single-file imports pass a one-page entry map so
+ * they share the archive pipeline.
+ */
+export function prepareFiles(entries: Record<string, Uint8Array>): PreparedImport {
+  let files = entries
+  let sourceKind: PreparedImport['sourceKind'] = 'native'
+  const confluenceDegradations: ImportDegradation[] = []
+  // Confluence: convert each `.html` to a `.md` of the same name first, so the rest of the pipeline
+  // only sees Markdown and no raw HTML reaches a page body.
+  if (matchesAdapter('confluence', Object.keys(files))) {
+    sourceKind = 'confluence'
+    const converted: Record<string, Uint8Array> = {}
+    // Pages present in the archive, so links to pages outside it are not turned into wikilinks.
+    const pageNames = new Set(
+      Object.keys(files)
+        .filter((p) => /\.html?$/i.test(p))
+        .map((p) => p.replace(/\.html?$/i, '').split('/').pop()!.toLowerCase()),
+    )
+    for (const [path, bytes] of Object.entries(files)) {
+      if (!/\.html?$/i.test(path)) { converted[path] = bytes; continue }
+      const base = path.replace(/\.html?$/i, '')
+      const leaf = base.slice(base.lastIndexOf('/') + 1)
+      // Skip the export's index page, which only lists links the page tree already shows.
+      if (/^(index|main)$/i.test(leaf)) continue
+      const { markdown, degraded } = confluenceHtmlToMarkdown(strFromU8(bytes), leaf, pageNames)
+      converted[`${base}.md`] = strToU8(markdown)
+      confluenceDegradations.push(...degraded)
+    }
+    files = converted
+  }
+  // Docmost: attachment paths contain an empty segment (`Handbook//files/…`), collapsed before the
+  // tree is built.
+  const docmostDegradations: ImportDegradation[] = []
+  let docmostManifest = parseDocmostManifest('')
+  if (matchesAdapter('docmost', Object.keys(files))) {
+    sourceKind = 'docmost'
+    const manifestBytes = files[DOCMOST_MANIFEST]
+    if (manifestBytes) docmostManifest = parseDocmostManifest(strFromU8(manifestBytes))
+    files = collapseEmptySegments(files).files
+    delete files[DOCMOST_MANIFEST]
+  }
+  // Outline: its fingerprint is a link shape in the bodies, since its layout looks like a vault.
+  // Only checked when no other dialect matched.
+  if (sourceKind === 'native' && looksLikeOutlineExport(Object.keys(files), (p) => {
+    const b = files[p]
+    return b ? strFromU8(b) : ''
+  })) {
+    sourceKind = 'outline'
+  }
+  const ir = buildIR(files)
+  if (ir.roots.length === 0) throw new ImportInvalidError('archive has no importable pages')
+  const csvDegradations: ImportDegradation[] = []
+  // The note name is what `[[…]]` refers to, so it is the default sourceRef.
+  const nodes = walkNodes(ir.roots)
+  for (const node of nodes) {
+    node.sourceRef ??= noteNameOf(node.dir)
+    // Flagged here because the tree builder strips the `.excalidraw` part of the name.
+    if (isExcalidrawNote(`${node.dir}.md`) || isExcalidrawNote(`${node.dir}/index.md`)) node.excalidrawNote = true
+  }
+
+  // Outline document ids only appear in links (`/doc/<slug>-<id>`). Match each link's slug, which is
+  // also the file name, against the tree to learn each node's id.
+  if (sourceKind === 'outline') {
+    // `null` marks an Outline node with no id-based links. materializeImport keys off the field.
+    for (const n of nodes) n.outlineDocId = null
+    for (const path of Object.keys(files)) {
+      const bytes = files[path]
+      if (!bytes || !/\.(md|markdown)$/i.test(path)) continue
+      for (const target of outlineLinkTargets(strFromU8(bytes))) {
+        const docId = outlineDocIdOf(target)
+        if (!docId) continue
+        // No match means the document is outside the export.
+        const slug = safeDecodeOnce(target).replace(/^.*\/doc\//, '').replace(new RegExp(`-?${docId}.*$`), '')
+        for (const n of nodes) {
+          if (!slug) break
+          const name = outlineKey(n.dir).split('/').pop() ?? ''
+          if (name === slug.toLowerCase()) { n.outlineDocId = docId; break }
+        }
+      }
+    }
+  }
+
+  // Notion: detected by the 32-hex id suffix on file names.
+  if (matchesAdapter('notion', Object.keys(files))) {
+    sourceKind = 'notion'
+    for (const node of nodes) {
+      const { title, hex } = splitNotionName(noteNameOf(node.dir))
+      node.notionHex = hex
+      // Strip the id from the title but keep it as the link key.
+      if (hex && title) node.title = title
+    }
+    // A database (`<name> <hex>.csv` beside a folder of row pages) becomes one page with a GFM table
+    // and the rows as children. Views, filters and sorts are reported as lost. When both the view
+    // CSV and `_all.csv` exist, only `_all` (every row) is imported.
+    const csvPaths = Object.keys(files).filter((p) => /\.csv$/i.test(p))
+    const supersededByAll = new Set(
+      csvPaths.filter((p) => csvPaths.includes(p.replace(/\.csv$/i, '_all.csv'))),
+    )
+    for (const [path, bytes] of Object.entries(files)) {
+      if (!/\.csv$/i.test(path)) continue
+      if (supersededByAll.has(path)) continue
+      const base = path.replace(/(_all)?\.csv$/i, '')
+      const rows = parseCsv(strFromU8(bytes))
+      const { title, hex } = splitNotionName(base.slice(base.lastIndexOf('/') + 1))
+      const owner = nodes.find((n) => n.dir === base)
+      const table = csvToMarkdownTable(rows)
+      if (owner) {
+        // The folder is already a page: append the table to it.
+        owner.markdown = owner.markdown.trim() ? `${owner.markdown.trimEnd()}\n\n${table}\n` : `${table}\n`
+      } else {
+        ir.roots.push({
+          dir: base, title: title || base, markdown: `${table}\n`, published: true,
+          oldId: null, attachments: [], children: [], sourceRef: base, notionHex: hex,
+        })
+      }
+      csvDegradations.push(databaseDegradation(title || base, Math.max(0, rows.length - 1)))
+    }
+  }
+  if (sourceKind === 'docmost') {
+    for (const node of nodes) {
+      // The leading heading holds the full title (file names drop `/`), so use it and remove it.
+      const { title, body } = splitDocmostTitle(node.markdown)
+      if (title) { node.title = title; node.markdown = body }
+      // Make attachment refs archive-relative so attachSharedFiles can match them by path.
+      node.markdown = absolutizeAttachmentRefs(node.markdown, node.dir)
+      const meta = docmostManifest.pages.get(docmostKey(node.dir))
+      node.docmostSlug = meta?.slugId ?? null
+      // Docmost links by archive path.
+      node.sourceRef = docmostKey(node.dir)
+      if (meta?.icon) docmostDegradations.push(iconDegradation(node.title || node.dir, meta.icon))
+    }
+  }
+  // Files not already claimed by a page become shared attachments, so `![[file]]` can resolve.
+  const claimed = new Set<string>()
+  for (const node of nodes) {
+    for (const att of node.attachments) {
+      claimed.add(att.relPath)
+      claimed.add(node.dir ? `${node.dir}/${att.relPath}` : att.relPath)
+    }
+    if (node.dir) claimed.add(`${node.dir}/index.md`), claimed.add(`${node.dir}.md`)
+  }
+  const shared = vaultAttachments(files, { claimed, mimeOf: mimeFromName })
+  attachSharedFiles(nodes, ir.roots[0], shared)
+  // No manifest and no other fingerprint: treat it as a plain Markdown folder.
+  if (sourceKind === 'native' && !ir.hasManifest) sourceKind = 'obsidian'
+  return {
+    ir,
+    sourceKind,
+    // Canvas files are not imported, so report them.
+    extraDegradations: [...csvDegradations, ...confluenceDegradations, ...docmostDegradations, ...canvasDegradations(Object.keys(files))],
+    // Counted after the Notion branch, which can add a database root of its own.
+    nodeCount: walkNodes(ir.roots).length,
+  }
+}
+
+/**
+ * Attach each shared file to the first page whose body references it, so deleting one unrelated
+ * page does not delete every shared image. Other pages still resolve it by name. Unreferenced files
+ * go on the first root so they are not dropped.
+ */
+function attachSharedFiles(
+  nodes: readonly ImportNode[],
+  fallback: ImportNode | undefined,
+  shared: readonly ImportAttachment[],
+): void {
+  if (!shared.length) return
+  // Lowercase each body only once.
+  const bodies = nodes.map((n) => ({ node: n, text: n.markdown.toLowerCase() }))
+  for (const att of shared) {
+    const rel = att.relPath.toLowerCase()
+    const name = att.name.toLowerCase()
+    // Match the path first, since two folders can both hold `image.png`.
+    const owner = bodies.find((b) => b.text.includes(rel))?.node
+      ?? bodies.find((b) => b.text.includes(name))?.node
+      ?? fallback
+    owner?.attachments.push(att)
+  }
+}
+
+// The writing half, shared by the synchronous route and the background job.
+export async function runPreparedImport(
+  deps: { db: TenantDb; fga: OpenFgaClient; storage: StorageDriver; driver: SearchDriver },
+  prepared: PreparedImport,
+  args: { tenantId: string; spaceId: string; userId: string; plan: string; parentPageId?: string | null; publish?: boolean; onProgress?: (done: number) => void },
+): Promise<ImportReport> {
+  const report = await materializeImport(deps, prepared.ir, args)
+  report.degraded.push(...prepared.extraDegradations)
+  // `lossyTitles` only applies to our own export missing its manifest. Third-party exports never
+  // have one and their file names are the real titles.
+  if (prepared.sourceKind !== 'native') report.lossyTitles = false
+  return report
+}
+
+// Unzip, build the IR and materialize it.
+export async function importArchive(
+  deps: { db: TenantDb; fga: OpenFgaClient; storage: StorageDriver; driver: SearchDriver },
+  archive: Uint8Array,
+  args: { tenantId: string; spaceId: string; userId: string; plan: string; parentPageId?: string | null; publish?: boolean },
+): Promise<ImportReport> {
+  return runPreparedImport(deps, prepareImport(archive), args)
+}

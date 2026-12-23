@@ -1,0 +1,39 @@
+Wikistead — NOTICE
+
+Copyright
+---------
+Copyright (C) 2026 4nm1tsu
+
+The code in this repository is licensed under the GNU Affero General Public
+License, version 3 (see the LICENSE file).
+
+The "Wikistead" name and logo are not covered by the source code license. See
+TRADEMARKS.md.
+
+Fonts
+-----
+Every font below is licensed under the SIL Open Font License 1.1 (OFL-1.1). Each
+directory under apps/web/src/assets/fonts carries the full license with its notices.
+
+- Plus Jakarta Sans, Copyright 2020 The Plus Jakarta Sans Project Authors
+  (plus-jakarta-sans/, from @fontsource/plus-jakarta-sans).
+- Inter, Copyright 2016 The Inter Project Authors (inter/, from @fontsource/inter).
+- Noto Sans JP, Noto Sans KR and Noto Sans SC, Copyright Google Inc. (noto-sans-jp/,
+  noto-sans-kr/, noto-sans-sc/, from @fontsource).
+- Sarasa Fixed J, K and SC (Sarasa Gothic), Copyright (c) 2015-2025 Renzhi Li, with
+  portions by The Inter Project Authors, Adobe (Reserved Font Name "Source") and Google
+  (sarasa-fixed-*.woff2, LICENSE-SarasaGothic.txt). Subsets of the released fonts.
+- "Wikistead Mono" is a Modified Version of Adobe's Source Code Pro (Copyright 2023 Adobe,
+  with Reserved Font Name "Source"): an ASCII and Latin-1 subset whose primary font name was
+  changed because a Modified Version may not use a Reserved Font Name (OFL 1.1 clause 3)
+  (wikistead-mono-*.woff2, LICENSE-SourceCodePro.txt).
+- "Wikistead Sans JP" and "Wikistead Code" are Modified Versions of IBM Plex Sans JP and
+  IBM Plex Mono (Copyright (c) 2017 IBM Corp. with Reserved Font Name "Plex"): the
+  unicode-range webfont subsets published by @fontsource, with the font names changed and
+  the Mac overlap glyf flags set (wikistead-sans-jp/, wikistead-code/). They are not
+  endorsed by IBM. Originals: https://github.com/IBM/plex.
+
+Every file above has the Mac overlap glyf flags set. A subset is a Modified Version
+(OFL FAQ 2.6/2.7, https://openfontlicense.org/ofl-faq/).
+The brand kit under docs/generated/brand/fonts repeats the Sarasa and Wikistead Mono files
+with their licenses.

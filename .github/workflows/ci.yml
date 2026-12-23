@@ -1,0 +1,64 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # Full history: `lint:landed-migrations` compares this branch with the default branch.
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # No `version:`: it comes from package.json's `packageManager`, and naming both fails the action.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm typecheck
+      # Static checks. Tests run in a separate job because they need services.
+      - run: pnpm lint:origin-routes        # the edge configs must match the one origin route table
+      - run: pnpm lint:selfhost-profile     # the apps profile must be able to serve the product
+      - run: pnpm lint:no-css-modules       # styling is Tailwind, so no new CSS Modules
+      - run: pnpm lint:no-control-bytes     # a raw NUL makes git treat a source file as binary
+      - run: pnpm docs:check               # generated docs are not stale
+      - run: pnpm lint:own-version          # every file that names the release agrees with package.json
+      - run: pnpm lint:landed-migrations    # an already-applied migration file must not change shape
+      - run: pnpm lint:migration-compat     # a new migration must be readable by the previous release (expand/contract)
+      - run: pnpm lint:deploy-secrets      # no plaintext credential in deploy/ or charts/
+      - run: pnpm lint:image-pins          # no third-party image on :latest or untagged in the chart or compose bundle
+      - run: pnpm lint:error-capture        # every entrypoint boots error reporting, every Fastify app reports its 5xx
+      - run: pnpm lint:no-raw-error-copy    # a user-facing failure string goes through i18n, so err.message never reaches the screen
+      - run: pnpm lint:mutation-error-paths  # every web mutation states its error path
+  test:
+    # Unit and integration tests. `pnpm setup:server-test` starts, migrates and seeds the isolated
+    # test services (docker-compose.server-test.yml), as it does locally. The Playwright e2e package
+    # has no `test` script and is not run here.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # No `version:`: it comes from package.json's `packageManager`, and naming both fails the action.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # Build before the seed: it imports workspace packages from their dist output.
+      - run: pnpm build
+      - run: pnpm setup:server-test     # compose up --wait + migrate + fga bootstrap/seed + db seed
+      # One package at a time, two threads each, to match the 2-core runner. More parallelism
+      # starves OpenFGA, and fail-closed visibility checks then make rows disappear from results.
+      - run: pnpm test -- --concurrency=1   # unit (web / macro-render / …) + server integration (real PG + OpenFGA)
+        env: { VITEST_MAX_THREADS: "2", VITEST_MIN_THREADS: "1" }
+      - if: always()
+        run: pnpm teardown:server-test || true
+  license-check:
+    # Fails on any production dependency whose license is not on the permissive allowlist
+    # (scripts/check-licenses.mjs, based on `pnpm licenses list --prod --json`).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # No `version:`: it comes from package.json's `packageManager`, and naming both fails the action.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm license:check

@@ -1,0 +1,60 @@
+# Middleware for the server integration tests (`pnpm --filter @wikistead/server test`, via
+# .env.server-test). Isolated from the dev and e2e stacks by project name, volumes and host ports,
+# because the tests write and wipe data. Service definitions come from docker-compose.middleware.yml.
+# Name and ports come from the environment. Unset, the defaults below apply.
+name: ${COMPOSE_PROJECT_NAME:-wikistead-server-test}
+
+services:
+  postgres:
+    extends: { file: docker-compose.middleware.yml, service: postgres }
+    ports: ["${SRVTEST_PG_PORT:-5434}:5432"]
+    volumes:
+      - srvtest_pgdata:/var/lib/postgresql/data
+
+  valkey:
+    extends: { file: docker-compose.middleware.yml, service: valkey }
+    ports: ["${SRVTEST_VALKEY_PORT:-6381}:6379"]
+
+  # Ephemeral: teardown runs `down -v`, and migrate re-runs on the fresh volume.
+  openfga-db-role:
+    extends: { file: docker-compose.middleware.yml, service: openfga-db-role }
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  openfga-migrate:
+    extends: { file: docker-compose.middleware.yml, service: openfga-migrate }
+    depends_on:
+      openfga-db-role: { condition: service_completed_successfully }
+
+  openfga:
+    extends: { file: docker-compose.middleware.yml, service: openfga }
+    depends_on:
+      openfga-migrate: { condition: service_completed_successfully }
+    ports: ["${SRVTEST_FGA_HTTP_PORT:-8092}:8080", "${SRVTEST_FGA_GRPC_PORT:-8093}:8081"]
+    environment:
+      # As in docker-compose.e2e.yml: this stack's Postgres is not shared with dev.
+      OPENFGA_DATASTORE_MAX_OPEN_CONNS: "40"
+
+  meilisearch:
+    extends: { file: docker-compose.middleware.yml, service: meilisearch }
+    ports: ["${SRVTEST_MEILI_PORT:-7702}:7700"]
+    volumes: ["srvtest_meilidata:/meili_data"]
+
+  # SeaweedFS S3 on host :9003.
+  seaweedfs:
+    extends: { file: docker-compose.middleware.yml, service: seaweedfs }
+    # Fixed volume budget. By default the volume count derives from free disk, so on a nearly full
+    # disk a PUT into a second bucket hangs ("Not enough data nodes found").
+    command: "server -dir=/data -volume.max=100 -master.volumeSizeLimitMB=64 -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -s3.allowedOrigins=http://dev.localhost:5180"
+    ports: ["${SRVTEST_S3_PORT:-9003}:8333"]
+    volumes:
+      - srvtest_seaweeddata:/data
+
+  mailpit:
+    extends: { file: docker-compose.middleware.yml, service: mailpit }
+    ports: ["${SRVTEST_SMTP_PORT:-1027}:1025", "${SRVTEST_MAILPIT_PORT:-8027}:8025"] # distinct host ports so dev + e2e + server-test coexist
+
+volumes:
+  srvtest_pgdata:
+  srvtest_meilidata:
+  srvtest_seaweeddata:

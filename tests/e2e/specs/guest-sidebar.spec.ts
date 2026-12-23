@@ -1,0 +1,51 @@
+import { test, expect } from "@playwright/test";
+import { API, pageList } from "../helpers";
+import { newContext, closeContexts } from "../contexts";
+
+test.afterEach(closeContexts);
+
+// A space share-link guest browses the space in the sidebar page tree, read-only and without member
+// chrome. The tree lists only FGA-viewable pages, and clicking one opens it. The link is minted via the API.
+const H = { Authorization: "Bearer dev-token", "content-type": "application/json", host: "dev.localhost" };
+
+test("space-link guest gets the sidebar tree without member chrome and opens a page", async ({ browser }) => {
+  // Find a space with at least one published page.
+  const spacesBody = (await (await fetch(`${API}/spaces`, { headers: H })).json()) as { spaces?: { id: string; name: string }[] } | { id: string; name: string }[];
+  const spaces = Array.isArray(spacesBody) ? spacesBody : (spacesBody.spaces ?? []);
+  let spaceId = "";
+  let spaceName = "";
+  for (const s of spaces) {
+    const pages = pageList<{ id: string }>(await (await fetch(`${API}/spaces/${s.id}/pages`, { headers: H })).json());
+    if (pages.length > 0) { spaceId = s.id; spaceName = s.name; break; }
+  }
+  expect(spaceId, "a space with pages exists").toBeTruthy();
+
+  // Mint a space view link via the API.
+  const link = (await (await fetch(`${API}/share-links`, {
+    method: "POST",
+    headers: H,
+    body: JSON.stringify({ resource: { type: "space", id: spaceId }, capability: "view" }),
+  }).then((r) => r.json())) as { id: string });
+  expect(link.id).toBeTruthy();
+
+  const guest = await (await newContext(browser)).newPage();
+  await guest.goto(`/share/${link.id}`);
+
+  // The sidebar renders the page tree.
+  await expect(guest.getByTestId("guest-sidebar")).toBeVisible({ timeout: 10000 });
+  // The header shows the real space name in place of the generic "Shared space".
+  await expect(guest.getByTestId("guest-space-heading")).toContainText(spaceName, { timeout: 10000 });
+  const rows = guest.getByTestId("guest-tree-page");
+  await expect(rows.first()).toBeVisible({ timeout: 10000 });
+
+  // No member chrome: no new page, space switcher or settings.
+  await expect(guest.getByTestId("new-page")).toHaveCount(0);
+  await expect(guest.getByTestId("new-page-from-template")).toHaveCount(0);
+  await expect(guest.getByTestId("space-settings-open")).toHaveCount(0);
+  // No notification bell.
+  await expect(guest.getByTestId("notification-bell")).toHaveCount(0);
+
+  // Clicking a page opens it in the read-only editor surface.
+  await rows.first().click();
+  await expect(guest.locator("[data-pane=preview] .cm-content")).toBeVisible({ timeout: 10000 });
+});

@@ -1,0 +1,105 @@
+// Notion "Markdown & CSV" export dialect. The export is a folder of Markdown walked like a vault, with
+// two differences:
+//  - Every entry name ends in a 32-hex id. It is stripped from the title and kept as `sourceRef`,
+//    because Notion's internal links point at those file names.
+//  - A database (`<Db name> <id>.csv` plus a folder of row pages) becomes one page with a GFM table
+//    and the rows as children. This is reported per database as a loss.
+import type { ImportDegradation } from './index.js'
+
+const HEX_SUFFIX = /[ _-]([0-9a-f]{32})$/i
+
+/** Split a Notion export name into title and id. `sourceRef` is the whole base name. */
+export function splitNotionName(base: string): { title: string; hex: string | null } {
+  const m = HEX_SUFFIX.exec(base)
+  if (!m) return { title: base, hex: null }
+  return { title: base.slice(0, m.index).trim(), hex: m[1]!.toLowerCase() }
+}
+
+/** True when a folder of files looks like a Notion export (any entry carrying the 32-hex suffix). */
+export function looksLikeNotionExport(paths: readonly string[]): boolean {
+  return paths.some((p) => {
+    const base = p.replace(/\.(md|csv)$/i, '')
+    const leaf = base.slice(base.lastIndexOf('/') + 1)
+    return HEX_SUFFIX.test(leaf)
+  })
+}
+
+// ── CSV → GFM table ──────────────────────────────────────────────────────────
+// Small RFC 4180 reader (doubled quotes, newlines inside quoted fields) instead of a dependency.
+export function parseCsv(text: string): string[][] {
+  const rows: string[][] = []
+  let row: string[] = []
+  let field = ''
+  let quoted = false
+  const src = text.replace(/\r\n?/g, '\n')
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i]!
+    if (quoted) {
+      if (ch === '"') {
+        if (src[i + 1] === '"') { field += '"'; i++ } else quoted = false
+      } else field += ch
+      continue
+    }
+    if (ch === '"') { quoted = true; continue }
+    if (ch === ',') { row.push(field); field = ''; continue }
+    if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; continue }
+    field += ch
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row) }
+  return rows.filter((r) => r.some((c) => c.trim() !== ''))
+}
+
+/** Render parsed CSV as a GFM table. Cell pipes are escaped so one value cannot split a row. */
+export function csvToMarkdownTable(rows: readonly string[][]): string {
+  if (rows.length === 0) return ''
+  const esc = (c: string) => c.replace(/\|/g, '\\|').replace(/\n+/g, ' ').trim()
+  const header = rows[0]!.map(esc)
+  const out = [`| ${header.join(' | ')} |`, `|${header.map(() => '---').join('|')}|`]
+  for (const r of rows.slice(1)) {
+    const cells = header.map((_, i) => esc(r[i] ?? ''))
+    out.push(`| ${cells.join(' | ')} |`)
+  }
+  return out.join('\n')
+}
+
+/** Reported for every database, with its row count. */
+export function databaseDegradation(name: string, rowCount: number): ImportDegradation {
+  return {
+    node: name,
+    code: 'notionDatabaseFlattened',
+    what: 'database became a page with a table',
+    detail: `${rowCount} row(s) — Notion views (board, gallery, calendar), filters and sorts have no equivalent here`,
+    params: { rows: rowCount },
+  }
+}
+
+/**
+ * Rewrite Notion's internal links using a map keyed by the 32-hex id. Both relative file links
+ * (`Roadmap%20abc123….md`) and notion.so URLs carry the id. Unresolved links are left as-is and counted.
+ */
+// The leading `!` is captured so embeds are skipped: assets live under `Page <32hex>/asset.png`, and
+// matching that hex would turn an image into a link to its page. The attachment map handles embeds.
+const MD_LINK = /(!?)\[([^\]]*)\]\(([^)\s]+)\)/g
+const HEX_ANYWHERE = /([0-9a-f]{32})/i
+
+export function rewriteNotionLinks(
+  markdown: string,
+  hrefByHex: ReadonlyMap<string, string>,
+): { markdown: string; deadLinks: number } {
+  let deadLinks = 0
+  const out = markdown.replace(MD_LINK, (whole, bang: string, label: string, target: string) => {
+    if (bang) return whole // embed, handled by the attachment map
+    if (/^(https?:\/\/(?!(www\.)?notion\.so)|mailto:|wks-attachment:)/i.test(target)) return whole
+    const decoded = safeDecode(target)
+    const hex = HEX_ANYWHERE.exec(decoded)?.[1]?.toLowerCase()
+    if (!hex) return whole
+    const href = hrefByHex.get(hex)
+    if (!href) { deadLinks++; return whole }
+    return `[${label}](${href})`
+  })
+  return { markdown: out, deadLinks }
+}
+
+function safeDecode(s: string): string {
+  try { return decodeURIComponent(s) } catch { return s }
+}

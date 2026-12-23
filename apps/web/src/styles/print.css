@@ -1,0 +1,109 @@
+/* PDF is browser print ("Save as PDF"). CodeMirror virtualises its viewport, so printing a reading
+   surface directly would print one screenful. PrintSurface (a body-level portal) renders the full
+   published Markdown via the shared sanitised renderer, and print hides the app and shows only that
+   surface in normal flow, so the browser paginates it. */
+/* A compact page margin instead of the browser default. Print is always light, so one margin serves
+   both themes. It matches the export stylesheet's @page. */
+@page {
+  margin: 14mm;
+}
+
+/* Off print, the portal is hidden but rendered. The exported document must not carry `data-print-root`
+   (the app CSS ships inside it and would blank the page), so its root is `.wks-export-doc`, which the
+   print rules below also name so the saved file prints. */
+[data-print-root] {
+  display: none;
+}
+
+@media print {
+  /* Hide the whole live app and show only the print portal, so it flows from the top of the sheet.
+     `.wks-export-doc` is exempt so the exported file (which includes this stylesheet) still prints;
+     nothing in the live app uses that class at body level. */
+  body > *:not([data-print-root]):not(.wks-export-doc) {
+    display: none !important;
+  }
+  [data-print-root],
+  .wks-export-doc {
+    display: block !important;
+    position: static;
+    max-width: 100%;
+    margin: 0;
+    /* Browsers drop background graphics when printing, so force colour fidelity on the printed surface
+       (the property inherits) so callout icons and code/table backgrounds print. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* Printed tables take their natural height and flow across pages instead of the on-screen scroll box. */
+  [data-print-root] .cm-lp-table-scroll,
+  .wks-export-doc .cm-lp-table-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  /* Paper has no scrollbar to make room for (prose.css). */
+  :is([data-print-root], .wks-export-doc) .cm-lp-table-scroll > table::after { content: none; }
+  /* Paper cannot scroll, so table minimums give way: any word may break and an author-set width is a
+     preference. Short cells stay on one line until there are too many columns (macros/table-fit.ts). */
+  :is([data-print-root], .wks-export-doc) .cm-lp-table-scroll > table :is(th, td) {
+    min-width: 2.5em !important;
+    overflow-wrap: anywhere;
+  }
+  :is([data-print-root], .wks-export-doc) .cm-lp-table-scroll > table[data-dense] :is(th, td) {
+    min-width: 0 !important;
+    white-space: normal;
+  }
+}
+
+/* Print is always light: paper does not print background colours, and the public HTML's print
+   stylesheet (html-export.ts) also forces light, so the two agree.
+
+   The light tokens are applied, because removing only the dark fill would leave dark mode's light-grey
+   --fg printing faint. Re-pointing the tokens makes body text, callouts, code and tables print in their light form.
+   print-color-adjust keeps tinted fills. */
+@media print {
+  /* `:root` alone loses to tokens.css's `:root[data-theme="dark"]`, so every theme selector is named
+     here to match its specificity (and win by source order). */
+  :root,
+  :root[data-theme="light"],
+  :root[data-theme="dark"],
+  :root[data-theme="system"] {
+    --bg: #ffffff;
+    --fg: #1f2328;
+    --fg-dim: #656d76;
+    --panel: #f6f8fa;
+    --panel-2: #eaeef2;
+    --panel-3: #dfe5eb;
+    --border: #d0d7de;
+    --link: #0969da;
+    --callout-info: #0969da;
+    --callout-note: #57606a;
+    --callout-tip: #2ea043;
+    --callout-warning: #d29922;
+    --callout-danger: #cf222e;
+    color-scheme: light; /* native controls and caret follow the sheet's theme */
+  }
+  [data-print-root],
+  .wks-export-doc {
+    background: #ffffff;
+    color: var(--fg);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Paper has no tab selection, so every tab panel is shown, each headed by its label with the active
+     tab's accent underline. */
+  /* The tab bar stays: its labels are the only real text for the tab names (the panel headings are
+     ::before content, invisible to text measurement and screen readers). It reads as a legend. */
+  [data-print-root] .cm-lp-tabbar { pointer-events: none; }
+  [data-print-root] .cm-lp-tabpanel {
+    display: block !important;
+    margin-bottom: 1.2em;
+  }
+  [data-print-root] .cm-lp-tabpanel::before {
+    content: attr(data-tab-label);
+    display: block;
+    font-weight: 700;
+    border-bottom: 2px solid var(--accent, #3a7d44);
+    padding-bottom: 0.2em;
+    margin-bottom: 0.6em;
+  }
+}

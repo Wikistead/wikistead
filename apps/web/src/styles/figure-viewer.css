@@ -1,0 +1,27 @@
+/* The full-screen figure viewer (editor/macros/figure-viewer.ts) and the button that opens it. Global,
+   not in the CodeMirror theme: the viewer is a <dialog> outside the editor. */
+.wks-figure-viewer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:var(--bg,#fff);color:var(--fg,#111);pointer-events:auto;overscroll-behavior:contain}
+.wks-figure-viewer-stage{position:absolute;top:env(safe-area-inset-top);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left);overflow:hidden;touch-action:none;cursor:zoom-out;user-select:none;-webkit-user-select:none}
+/* `max-width: none` also undoes the preflight's `img, svg { max-width: 100% }`. */
+.wks-figure-viewer-figure{display:block;position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;cursor:grab}
+.wks-figure-viewer-stage.is-dragging,.wks-figure-viewer-stage.is-dragging *{cursor:grabbing}
+.wks-figure-viewer-bar{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 8px);display:flex;align-items:center;border:1px solid var(--border,#888);border-radius:10px;background:var(--panel,#fff);box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.wks-figure-viewer-btn{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:9px;background:transparent;color:inherit;cursor:pointer}
+.wks-figure-viewer-btn svg{width:20px;height:20px}
+.wks-figure-viewer-btn:hover{background:var(--panel-2,rgba(128,128,128,.15))}
+.wks-figure-viewer-btn:focus-visible{outline:2px solid var(--accent,#4ea1ff);outline-offset:-2px}
+.wks-figure-viewer-percent{min-width:3.4em;text-align:center;font-size:.85em;font-variant-numeric:tabular-nums;color:var(--fg-dim,#666)}
+
+/* The button belongs to editor surfaces only: print and rendered previews have nothing to press. */
+.cm-lp-figure-enlarge{display:none}
+.cm-editor .cm-lp-figure-enlarge{display:flex;align-items:center;justify-content:center;position:absolute;top:6px;right:6px;z-index:2;width:28px;height:28px;padding:0;border:1px solid var(--border,#888);border-radius:6px;background:var(--panel,#fff);color:var(--fg-dim,#666);cursor:pointer;opacity:0;transition:opacity 120ms}
+.cm-editor .cm-lp-figure-enlarge:hover{color:var(--fg,#111)}
+.cm-editor .cm-lp-figure-enlarge:focus-visible{outline:2px solid var(--accent,#4ea1ff);outline-offset:1px}
+.cm-editor .cm-lp-figure-enlarge svg{width:15px;height:15px}
+/* Shown on hover, on keyboard focus and while the atom is selected. Always there on a touch screen. */
+.cm-editor .cm-lp-figure:hover > .cm-lp-figure-enlarge,.cm-editor .cm-lp-figure-enlarge:focus-visible,.cm-editor .cm-lp-atom-sel > .cm-lp-figure > .cm-lp-figure-enlarge{opacity:1}
+@media (pointer:coarse){
+  .cm-editor .cm-lp-figure-enlarge{opacity:1;width:44px;height:44px;top:0;right:0;border-color:transparent;background:color-mix(in srgb,var(--panel,#fff) 85%,transparent)}
+  .cm-editor .cm-lp-figure-enlarge svg{width:20px;height:20px}
+}
+@media print{.cm-editor .cm-lp-figure-enlarge{display:none}}
