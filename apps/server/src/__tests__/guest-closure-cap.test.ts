@@ -229,7 +229,7 @@ describe('the FGA cost is bounded by cap, not by space size', () => {
     const allTitles = [...out.pages.map((p) => p.title), ...placeholderPages.map((p) => p.title as string)]
     expect(allIds, 'full-body scan of every returned id (branch and anchored rows)').not.toContain(privatePageId)
     expect(allTitles, 'full-body scan of every returned title (branch and anchored rows)').not.toContain('firstRoot-child-PRIVATE')
-  })
+  }, 30_000) // walks all 48 pages with a view check each, which takes over 5 s on a CI runner
 })
 
 // A visible page under an invisible ancestor cannot be reached by descending from visible parents.
