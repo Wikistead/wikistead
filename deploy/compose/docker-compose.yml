@@ -59,7 +59,7 @@ services:
   # Applies the schema shipped in the server image and creates or verifies the restricted `app`
   # role. Safe on every `up`: applied migrations are skipped.
   migrate:
-    image: ghcr.io/wikistead/wikistead-server:${WIKISTEAD_VERSION:-0.4.1}
+    image: ghcr.io/wikistead/wikistead-server:${WIKISTEAD_VERSION:-0.4.2}
     command: ["node", "dist/migrate.js"]
     environment:
       NODE_ENV: production
@@ -154,14 +154,14 @@ services:
   # Compose has no initContainers: copy the SPA's index.html out of the same web image so the public
   # HTML shell under /pub matches the SPA.
   web-shell:
-    image: ghcr.io/wikistead/wikistead-web:${WIKISTEAD_VERSION:-0.4.1}
+    image: ghcr.io/wikistead/wikistead-web:${WIKISTEAD_VERSION:-0.4.2}
     command: ["sh", "-c", "cp /usr/share/nginx/html/index.html /shell/index.html"]
     volumes:
       - web-shell:/shell
     restart: "no"
 
   server:
-    image: ghcr.io/wikistead/wikistead-server:${WIKISTEAD_VERSION:-0.4.1}
+    image: ghcr.io/wikistead/wikistead-server:${WIKISTEAD_VERSION:-0.4.2}
     environment:
       # Outside production the server accepts the `dev-token` bearer.
       NODE_ENV: production
@@ -237,7 +237,7 @@ services:
     restart: unless-stopped
 
   collab:
-    image: ghcr.io/wikistead/wikistead-collab:${WIKISTEAD_VERSION:-0.4.1}
+    image: ghcr.io/wikistead/wikistead-collab:${WIKISTEAD_VERSION:-0.4.2}
     # Collab reads OPENFGA_STORE_ID but does not create the store. It starts after the server is
     # healthy and looks the store up by name, requiring exactly one match. A non-empty
     # OPENFGA_STORE_ID in .env skips the lookup.
@@ -263,7 +263,7 @@ services:
     restart: unless-stopped
 
   web:
-    image: ghcr.io/wikistead/wikistead-web:${WIKISTEAD_VERSION:-0.4.1}
+    image: ghcr.io/wikistead/wikistead-web:${WIKISTEAD_VERSION:-0.4.2}
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
       interval: 5s

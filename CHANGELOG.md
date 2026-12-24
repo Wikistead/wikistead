@@ -2,6 +2,16 @@
 
 Notable changes to Wikistead, newest first.
 
+## 0.4.2 (2026-12-28)
+
+### Fixed
+
+- A page that had been edited for a long time could show its whole text twice after a tab left open
+  reconnected, for example when a computer woke from sleep. Reconnecting no longer duplicates the text.
+
+After you update, reload any page that was already open in a browser. A page whose text was already
+doubled is not changed by the update: restore an earlier version from its history.
+
 ## 0.4.1 (2026-12-25)
 
 Initial public release.
