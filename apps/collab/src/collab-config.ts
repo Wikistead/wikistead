@@ -7,7 +7,7 @@ import { Hocuspocus } from "@hocuspocus/server";
 import { Database } from "@hocuspocus/extension-database";
 import { parseDocName } from "./authenticate.js";
 import { makeOnAuthenticate } from "./on-authenticate.js";
-import { loadYdoc, storeYdoc, compactIfBloated } from "./ydoc.js";
+import { loadYdoc, storeYdoc } from "./ydoc.js";
 import { makeGuestExpiryExtension } from "./guest-expiry.js";
 import { captureExtensionErrors, captureHookErrors } from "./hook-capture.js";
 import { PageRedis, assertUnloadGuard, installUnloadGuard, unloadGuardExtension } from "./unload-guard.js";
@@ -177,16 +177,9 @@ export function makeCollabConfig(deps: CollabConfigDeps): ConstructorParameters<
           // Ephemeral rooms are never persisted: the first client seeds them and the result is
           // flushed into the page's Y.Text on close.
           if (ephemeral) return null;
-          const state = await loadYdoc(tenantId, pageId);
-          if (!state) return state;
-          // Compact restore tombstones on cold load. Safe here because the doc is not resident, so
-          // no in-memory state can fail to merge with the re-encoded one.
-          const compacted = compactIfBloated(state);
-          if (compacted) {
-            await storeYdoc(tenantId, pageId, compacted);
-            return compacted;
-          }
-          return state;
+          // Serve the stored state as it is. A tab that was disconnected still holds this history and
+          // merges with it, so a state rebuilt from the text would show the page twice.
+          return loadYdoc(tenantId, pageId);
         },
         store: async ({ documentName, state, instance, context }) => {
           const { tenantId, pageId, ephemeral } = parseDocName(documentName);
