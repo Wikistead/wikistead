@@ -30,7 +30,7 @@ const CAPABILITIES = ["view", "comment", "edit", "publish", "delete", "share", "
 // sign-in methods without full admin.
 const TENANT_CAPABILITIES = ["createSpaces", "issueApiKeys", "manageConnections", "manageRoles", "viewAudit", "manageBilling"] as const;
 // Capabilities that spend money get a visible marker in the picker.
-const STRONG_CAPS: ReadonlySet<string> = new Set(["manageBilling"]);
+const STRONG_CAPS: ReadonlySet<string> = new Set(["manageBilling", "manageConnections"]);
 
 // `scope` is optional: inside a scope section it would repeat the heading. Lists that mix scopes pass it.
 function RoleBadges({ scope, builtIn = false }: { scope?: "resource" | "tenant"; builtIn?: boolean }) {
@@ -88,7 +88,7 @@ function CapabilityPicker({ value, onChange, idPrefix, list, disabled = false, l
             <span className="flex flex-col">
               <span>
                 {t(`adminRoles.cap.${c}`)}
-                {/* Verbs that spend money get a visible marker next to the name. */}
+                {/* Verbs that spend money, or decide who can sign in, get a visible marker next to the name. */}
                 {STRONG_CAPS.has(c) && (
                   <span className="ml-1.5 rounded border border-border px-1 text-xs text-fg-dim" data-testid={`${idPrefix}-strong-${c}`}>{t("adminRoles.strongCap")}</span>
                 )}

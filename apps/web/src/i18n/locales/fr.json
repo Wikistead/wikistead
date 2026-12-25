@@ -34,7 +34,8 @@
     "confirmStrandedTitle": "Déconnecter ces membres définitivement ?",
     "confirmStrandedBody": "Supprimer cette connexion laisserait {{names}} sans moyen de se connecter. Leur contenu reste, mais pour revenir il leur faut l'intervention de l'opérateur du déploiement.",
     "recoveryDocsLink": "Étapes de récupération (documentation)",
-    "confirmLastWayInAction": "Continuer quand même"
+    "confirmLastWayInAction": "Continuer quand même",
+    "adminOnly": "Seul un administrateur de l'espace de travail peut modifier ce réglage."
   },
   "common": {
     "cancel": "Annuler",
@@ -2687,7 +2688,10 @@
       "seats_changed": "Nombre de places payantes modifié"
     },
     "connection": {
-      "superseded": "Liens de connexion transférés vers une connexion de remplacement"
+      "superseded": "Liens de connexion transférés vers une connexion de remplacement",
+      "created": "A ajouté une connexion d'authentification",
+      "updated": "A modifié une connexion d'authentification",
+      "deleted": "A supprimé une connexion d'authentification"
     },
     "invite": {
       "reissued": "Lien d'invitation émis à nouveau",
@@ -3145,7 +3149,9 @@
     "extensionPackageInvalid": "Ce fichier ne peut pas être lu comme un paquet d'extension, ou sa signature ne correspond pas. Récupérez à nouveau le paquet auprès de son éditeur.",
     "extensionUntrusted": "Cette extension n'est pas signée par un éditeur auquel ce serveur fait confiance.",
     "extensionPackageTooLarge": "Ce paquet d'extension dépasse la taille autorisée pour cet espace de travail.",
-    "nameTooLong": "Les noms et les titres comptent au plus 200 caractères."
+    "nameTooLong": "Les noms et les titres comptent au plus 200 caractères.",
+    "clientSecretRequired": "Saisissez à nouveau le secret client. Celui qui est enregistré n'est pas envoyé à un autre émetteur ou client.",
+    "connectionChanged": "Quelqu'un d'autre a modifié cette connexion. Rechargez la page et réessayez."
   },
   "generalAccess": {
     "invited": "Personnes invitées uniquement",

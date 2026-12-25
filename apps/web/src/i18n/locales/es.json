@@ -34,7 +34,8 @@
     "confirmStrandedTitle": "¿Dejar a estos miembros sin acceso permanentemente?",
     "confirmStrandedBody": "Eliminar esta conexión dejaría a {{names}} sin forma de iniciar sesión. Su contenido permanece, pero para volver a entrar necesitan al operador de la implementación.",
     "recoveryDocsLink": "Pasos de recuperación (documentación)",
-    "confirmLastWayInAction": "Continuar de todos modos"
+    "confirmLastWayInAction": "Continuar de todos modos",
+    "adminOnly": "Solo un administrador del espacio de trabajo puede cambiar esto."
   },
   "common": {
     "cancel": "Cancelar",
@@ -2687,7 +2688,10 @@
       "seats_changed": "Se cambió el número de plazas de pago"
     },
     "connection": {
-      "superseded": "Se trasladaron los vínculos de inicio de sesión a una conexión de reemplazo"
+      "superseded": "Se trasladaron los vínculos de inicio de sesión a una conexión de reemplazo",
+      "created": "Añadió una conexión de inicio de sesión",
+      "updated": "Cambió una conexión de inicio de sesión",
+      "deleted": "Eliminó una conexión de inicio de sesión"
     },
     "invite": {
       "reissued": "Se volvió a emitir un enlace de invitación",
@@ -3145,7 +3149,9 @@
     "extensionPackageInvalid": "Este archivo no se puede leer como paquete de extensión, o su firma no coincide. Vuelve a obtener el paquete de quien lo publica.",
     "extensionUntrusted": "Esta extensión no está firmada por un editor en el que confíe este servidor.",
     "extensionPackageTooLarge": "Este paquete de extensión supera el tamaño que permite este espacio de trabajo.",
-    "nameTooLong": "Los nombres y los títulos pueden tener como máximo 200 caracteres."
+    "nameTooLong": "Los nombres y los títulos pueden tener como máximo 200 caracteres.",
+    "clientSecretRequired": "Vuelve a introducir el secreto de cliente. El guardado no se envía a otro emisor ni a otro cliente.",
+    "connectionChanged": "Otra persona cambió esta conexión. Vuelve a cargar la página e inténtalo de nuevo."
   },
   "generalAccess": {
     "invited": "Solo personas invitadas",

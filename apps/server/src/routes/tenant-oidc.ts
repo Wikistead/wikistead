@@ -7,6 +7,8 @@ import { encryptSecret } from '../auth/secret-crypto.js'
 import { safeFetchJson } from '../safe-fetch.js'
 import { loginMethodCeiling, assertClosingIsSafe } from '../auth/login-methods.js'
 import type { TenantDb } from '../db/index.js'
+import { auditIfEntitled } from '../audit/sink.js'
+import { requireSecretForNewClient } from '../auth/connection-identity.js'
 import { readBoolEnv } from '../env-bool.js'
 
 // Tenant OIDC (member SSO) settings, admin only, available on every plan. The main risk is
@@ -15,7 +17,7 @@ import { readBoolEnv } from '../env-bool.js'
 //   - No fallback to the platform IdP when tenant OIDC is enabled and broken. That would
 //     authenticate against the wrong directory. An admin's existing session can still fix it.
 //   - The client secret is write-only: GET never returns it, and PATCH keeps it unless a new
-//     value (or null, for a public client) is supplied.
+//     value (or null, for a public client) is supplied. A new issuer or client id needs it again.
 export interface TenantOidcView {
   issuer: string; clientId: string; scopes: string; redirectUri: string; enabled: boolean; hasSecret: boolean
   groupsClaim: string | null // id_token claim for groups (null → default 'groups')
@@ -97,8 +99,8 @@ export async function updateTenantOidc(
   // A non-empty secret sets it, null clears it (public client), undefined or '' keeps it.
   // This legacy endpoint manages the tenant's first connection (ORDER BY sort, id, as every
   // read path does).
-  const [existing] = await db.sql<{ id: string; client_secret_enc: string | null; enabled: boolean; preset: string | null }[]>`
-    SELECT id, client_secret_enc, enabled, preset FROM tenant_oidc WHERE tenant_id = ${args.tenantId} ORDER BY sort, id LIMIT 1
+  const [existing] = await db.sql<{ id: string; issuer: string; client_id: string; enabled: boolean; preset: string | null }[]>`
+    SELECT id, issuer, client_id, enabled, preset FROM tenant_oidc WHERE tenant_id = ${args.tenantId} ORDER BY sort, id LIMIT 1
   `
   // This legacy form only understands the legacy shape. Editing a preset connection here would
   // change its issuer while the login screen keeps the preset's branding ("Continue with
@@ -106,6 +108,7 @@ export async function updateTenantOidc(
   if (existing?.preset != null) {
     throw Object.assign(new Error('this connection is managed on the Login connections surface'), { statusCode: 409, code: 'managed_connection' })
   }
+  if (existing) requireSecretForNewClient(existing, { issuer, clientId, clientSecret: args.clientSecret })
   // Lockout guard: refuse a disable that would leave no effective way to sign in, which no
   // discovery check would catch. An already-disabled row may still be edited, and when the
   // ceiling already excludes tenant OIDC the guard does not apply. This is the same
@@ -114,18 +117,27 @@ export async function updateTenantOidc(
   if (!args.enabled && existing?.enabled && loginMethodCeiling().has('tenant-oidc')) {
     await assertClosingIsSafe(db, { id: args.tenantId, plan: args.plan }, { id: existing.id, live: true }, { confirm: args.confirm })
   }
-  let secretEnc: string | null
-  if (args.clientSecret === null) secretEnc = null
-  else if (args.clientSecret) secretEnc = encryptSecret(args.clientSecret)
-  else secretEnc = existing?.client_secret_enc ?? null
-
   // A tenant can have several connections (uuid PK), so there is no ON CONFLICT upsert: this
   // updates its row by id or creates one (not marked `bootstrap_eligible`). An advisory lock and a
   // re-read under it keep two concurrent first saves from creating two connections.
   await db.tx(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(hashtext(${'tenant-oidc-save:' + args.tenantId})::bigint)`
-    const [row] = await tx<{ id: string }[]>`
-      SELECT id FROM tenant_oidc WHERE tenant_id = ${args.tenantId} ORDER BY sort, id LIMIT 1`
+    const [row] = await tx<{
+      id: string; issuer: string; client_id: string; client_secret_enc: string | null
+      scopes: string; enabled: boolean; groups_claim: string | null
+    }[]>`
+      SELECT id, issuer, client_id, client_secret_enc, scopes, enabled, groups_claim
+      FROM tenant_oidc WHERE tenant_id = ${args.tenantId} ORDER BY sort, id LIMIT 1 FOR UPDATE`
+    // Asked again of the locked row, which is the one whose secret would be kept.
+    if (row) requireSecretForNewClient(row, { issuer, clientId, clientSecret: args.clientSecret })
+    const secretEnc = args.clientSecret === null ? null
+      : args.clientSecret ? encryptSecret(args.clientSecret) : row?.client_secret_enc ?? null
+    const audit = async (action: string, id: string, changed?: string[]) => {
+      await auditIfEntitled(tx, { id: args.tenantId, plan: args.plan }, {
+        actor: `user:${args.userId}`, action, target: `connection:${id}`,
+        ...(changed ? { changes: { connection_fields: { from: null, to: changed.join(',') } } } : {}),
+      })
+    }
     if (row) {
       await tx`
         UPDATE tenant_oidc SET
@@ -134,13 +146,20 @@ export async function updateTenantOidc(
           groups_claim = ${groupsClaim}, updated_at = now()
         WHERE id = ${row.id}
       `
+      const changed = [
+        issuer !== row.issuer && 'issuer', clientId !== row.client_id && 'client_id', secretEnc !== row.client_secret_enc && 'client_secret',
+        scopes !== row.scopes && 'scopes', args.enabled !== row.enabled && 'enabled', groupsClaim !== row.groups_claim && 'groups_claim',
+      ].filter((f): f is string => f !== false)
+      if (changed.length > 0) await audit('connection.updated', row.id, changed)
     } else {
+      const id = randomUUID()
       // Trusted for groups: this row is the tenant's IdP, and defaulting to false would disable
       // group sync, default roles and admin mappings with no way to re-enable them here.
       await tx`
         INSERT INTO tenant_oidc (id, tenant_id, issuer, client_id, client_secret_enc, scopes, redirect_uri, enabled, groups_claim, trust_groups)
-        VALUES (${randomUUID()}, ${args.tenantId}, ${issuer}, ${clientId}, ${secretEnc}, ${scopes}, ${redirectUri}, ${args.enabled}, ${groupsClaim}, true)
+        VALUES (${id}, ${args.tenantId}, ${issuer}, ${clientId}, ${secretEnc}, ${scopes}, ${redirectUri}, ${args.enabled}, ${groupsClaim}, true)
       `
+      await audit('connection.created', id)
     }
   })
   emit({ type: 'tenant.oidc_updated', tenantId: args.tenantId, actorId: args.userId, enabled: args.enabled })

@@ -34,7 +34,8 @@
     "confirmStrandedTitle": "让这些成员永久失去访问权限？",
     "confirmStrandedBody": "删除此连接将使 {{names}} 失去登录方式。他们的内容仍会保留，但要重新登录，需要此部署的运维人员协助。",
     "recoveryDocsLink": "恢复步骤（文档）",
-    "confirmLastWayInAction": "仍然继续"
+    "confirmLastWayInAction": "仍然继续",
+    "adminOnly": "只有工作区管理员可以更改此项。"
   },
   "common": {
     "cancel": "取消",
@@ -2684,7 +2685,10 @@
       "seats_changed": "更改了付费席位数"
     },
     "connection": {
-      "superseded": "将登录关联转移到替代连接"
+      "superseded": "将登录关联转移到替代连接",
+      "created": "添加了登录连接",
+      "updated": "更改了登录连接",
+      "deleted": "删除了登录连接"
     },
     "invite": {
       "reissued": "重新发放了邀请链接",
@@ -3142,7 +3146,9 @@
     "extensionPackageInvalid": "无法将此文件读取为扩展软件包，或其签名不匹配。请从发布者处重新获取软件包。",
     "extensionUntrusted": "此扩展没有本服务器信任的发布者签名。",
     "extensionPackageTooLarge": "此扩展软件包超出了本工作区允许的大小。",
-    "nameTooLong": "名称和标题最多 200 个字符。"
+    "nameTooLong": "名称和标题最多 200 个字符。",
+    "clientSecretRequired": "请重新输入客户端密钥。已保存的密钥不会发送给其他颁发者或客户端。",
+    "connectionChanged": "其他人更改了此连接。请重新加载页面后重试。"
   },
   "generalAccess": {
     "invited": "仅限受邀者",

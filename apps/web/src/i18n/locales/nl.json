@@ -34,7 +34,8 @@
     "confirmStrandedTitle": "Deze leden permanent buitensluiten?",
     "confirmStrandedBody": "Het verwijderen van deze verbinding zou {{names}} zonder manier om in te loggen achterlaten. Hun inhoud blijft, maar om weer binnen te komen is de operator van de implementatie nodig.",
     "recoveryDocsLink": "Herstelstappen (documentatie)",
-    "confirmLastWayInAction": "Toch doorgaan"
+    "confirmLastWayInAction": "Toch doorgaan",
+    "adminOnly": "Alleen een beheerder van de werkruimte kan dit wijzigen."
   },
   "common": {
     "cancel": "Annuleren",
@@ -2687,7 +2688,10 @@
       "seats_changed": "Aantal betaalde plaatsen gewijzigd"
     },
     "connection": {
-      "superseded": "Inlogkoppelingen overgezet naar een vervangende verbinding"
+      "superseded": "Inlogkoppelingen overgezet naar een vervangende verbinding",
+      "created": "Heeft een inlogverbinding toegevoegd",
+      "updated": "Heeft een inlogverbinding gewijzigd",
+      "deleted": "Heeft een inlogverbinding verwijderd"
     },
     "invite": {
       "reissued": "Uitnodigingslink opnieuw uitgegeven",
@@ -3145,7 +3149,9 @@
     "extensionPackageInvalid": "Dit bestand kan niet als extensiepakket worden gelezen, of de handtekening klopt niet. Haal het pakket opnieuw op bij de uitgever.",
     "extensionUntrusted": "Deze extensie is niet ondertekend door een uitgever die deze server vertrouwt.",
     "extensionPackageTooLarge": "Dit extensiepakket is groter dan deze werkruimte toestaat.",
-    "nameTooLong": "Namen en titels mogen maximaal 200 tekens lang zijn."
+    "nameTooLong": "Namen en titels mogen maximaal 200 tekens lang zijn.",
+    "clientSecretRequired": "Voer het clientgeheim opnieuw in. Het opgeslagen geheim wordt niet naar een andere uitgever of client gestuurd.",
+    "connectionChanged": "Iemand anders heeft deze verbinding gewijzigd. Laad de pagina opnieuw en probeer het nog eens."
   },
   "generalAccess": {
     "invited": "Alleen uitgenodigde mensen",

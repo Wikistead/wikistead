@@ -37,11 +37,13 @@ export function presetName(p: Preset, t: (k: string) => string): string {
 interface FieldErrors { issuer?: string; entra?: string; clientId?: string; label?: string }
 
 export function AddSignInMethod({
-  redirectUri, productName, saml, onPickSaml, onCreated, onCancel, onError,
+  redirectUri, productName, saml, canTrust, onPickSaml, onCreated, onCancel, onError,
 }: {
   redirectUri: string
   productName: string
   saml: SamlAvailability
+  /** Only a workspace admin may trust a connection's groups or email addresses. */
+  canTrust: boolean
   onPickSaml: (presetId: string) => void
   onCreated: (id: string | undefined) => void
   onCancel: () => void
@@ -108,7 +110,7 @@ export function AddSignInMethod({
   }
 
   return (
-    <OidcPresetForm key={picked.id} preset={picked} redirectUri={redirectUri} productName={productName}
+    <OidcPresetForm key={picked.id} preset={picked} redirectUri={redirectUri} productName={productName} canTrust={canTrust}
       pending={create.isPending}
       onBack={() => setPickedId(null)} onCancel={onCancel}
       onSubmit={(body, setErrors) => create.mutate(body, {
@@ -127,11 +129,12 @@ export function AddSignInMethod({
 type CreateBody = Parameters<ReturnType<typeof useCreateConnection>["mutate"]>[0];
 
 function OidcPresetForm({
-  preset, redirectUri, productName, pending, onBack, onCancel, onSubmit,
+  preset, redirectUri, productName, canTrust, pending, onBack, onCancel, onSubmit,
 }: {
   preset: OidcPreset
   redirectUri: string
   productName: string
+  canTrust: boolean
   pending: boolean
   onBack: () => void
   onCancel: () => void
@@ -263,15 +266,16 @@ function OidcPresetForm({
             </label>
             {/* Both trust flags are explicit and start off. */}
             <label className="flex items-start gap-2 text-xs text-fg-dim">
-              <Switch checked={trustGroups} ariaLabel={t("adminConnections.trustGroups")} testId="admin-connection-trust-groups"
+              <Switch checked={trustGroups} disabled={!canTrust} ariaLabel={t("adminConnections.trustGroups")} testId="admin-connection-trust-groups"
                 onChange={setTrustGroups} />
               <span>{t("adminConnections.trustGroups")}<span className="block">{t("adminConnections.trustGroupsHint")}</span></span>
             </label>
             <label className="flex items-start gap-2 text-xs text-fg-dim">
-              <Switch checked={trustEmail} ariaLabel={t("adminConnections.trustEmail")} testId="admin-connection-trust-email"
+              <Switch checked={trustEmail} disabled={!canTrust} ariaLabel={t("adminConnections.trustEmail")} testId="admin-connection-trust-email"
                 onChange={setTrustEmail} />
               <span>{t("adminConnections.trustEmail")}<span className="block">{t("adminConnections.trustEmailHint")}</span></span>
             </label>
+            {!canTrust && <p className="m-0 text-xs text-fg-dim" data-testid="admin-connection-trust-admin-only">{t("adminConnections.adminOnly")}</p>}
           </div>
         )}
       </div>
