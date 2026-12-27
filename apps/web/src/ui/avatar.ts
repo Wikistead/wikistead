@@ -11,17 +11,20 @@ function hashString(s: string): number {
   return h >>> 0;
 }
 
+// Some callers hold a member as `user:<sub>` and others as the bare sub. Both must give one colour.
+const hueOf = (seed: string) => hashString(seed.replace(/^user:/, "") || "?") % 360;
+
 // Background colour for an initials avatar. Fixed saturation and lightness keep white text readable at
 // any hue.
 export function colorFromString(seed: string): string {
-  const hue = hashString(seed || "?") % 360;
+  const hue = hueOf(seed);
   return `hsl(${hue} 58% 45%)`;
 }
 
 // The same colour as hex. WebGL renderers (sigma in the local graph) do not parse `hsl()`, so both the
 // graph and the DOM legend use this.
 export function colorHexFromString(seed: string): string {
-  const hue = hashString(seed || "?") % 360;
+  const hue = hueOf(seed);
   return hslToHex(hue, 58, 45);
 }
 
