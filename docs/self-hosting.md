@@ -704,12 +704,10 @@ source checkout with the same `.env`, run `pnpm --filter @wikistead/server <name
 | `operator:console` | `dist/operator/main.js` | Starts the optional read-only operator console, a separate process on `PORT`. It refuses to start until every `OPERATOR_CONSOLE_*` variable and `OPERATOR_DATABASE_URL` are set. |
 | `tenant:local-admin` | `dist/scripts/local-admin.js` | Creates a local administrator for a workspace, or restores one. See [Making the first admin from the command line](#making-the-first-admin-from-the-command-line). |
 | `tenant:login-methods` | `dist/scripts/login-methods.js` | Shows or changes a workspace's sign-in methods. |
+| `connections:report` | `dist/scripts/connection-report.js` | Lists who may manage sign-in connections without being an administrator, and which connections were edited after they were created. Changes nothing. |
 | `tenant:oidc-disable` | `dist/scripts/oidc-disable.js` | Turns off a workspace's own OIDC sign-in when its identity provider is broken. |
 | `tenant:reset` | `dist/scripts/tenant-reset.js` | Empties a workspace. Its members and sign-in settings stay. |
-| `tenant:promote` | `dist/scripts/promote-tenant.js` | Moves a workspace to its own database schema. Run it in a maintenance window. |
 | `openfga:forget-store-binding` | `dist/scripts/forget-openfga-store-binding.js` | Lets the server resolve its OpenFGA store again at the next start. Deletes no store or tuple. |
-| `revisions:backfill` | `dist/scripts/revisions-backfill.js` | Moves revisions stored inline in the database to object storage. Safe to re-run. |
-| `revisions:size-backfill` | `dist/scripts/revisions-size-backfill.js` | Fills in the size of revisions written before sizes were recorded, so the storage quota counts them. Safe to re-run. |
 
 The header comment of each script under `apps/server/src/` lists its arguments and flags.
 

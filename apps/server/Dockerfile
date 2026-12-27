@@ -23,7 +23,11 @@ COPY packages/macro-render ./packages/macro-render
 COPY packages/extensions ./packages/extensions
 COPY packages/i18n-shared ./packages/i18n-shared
 COPY apps/server ./apps/server
-RUN rm -rf apps/server/src/__tests__
+# Tests, and the check of a new deployment over HTTP, which runs from a checkout.
+RUN rm -rf apps/server/src/__tests__ apps/server/src/deploy
+# Maintenance scripts that no published version needs: three one-time conversions of data older than the
+# first release, and a move to a separate database schema that migrations do not reach.
+RUN cd apps/server/src/scripts && rm migrate-editor.ts revisions-backfill.ts revisions-size-backfill.ts promote-tenant.ts
 # Frozen: a package.json change without a matching lockfile update fails the build.
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @wikistead/server... build
