@@ -210,7 +210,7 @@ export function MovePageDialog({ source, onClose, knownPages = [], acrossSpaces 
               </div>
             )}
             {!rosterFailed && !rosterPending && searchFailed && (
-              <div className="px-3 py-2"><LoadFailed testId="move-search-failed" onRetry={() => { void pageSearch.refetch(); if (acrossSpaces) void spaceSearch.refetch(); }} /></div>
+              <div className="px-3 py-2"><LoadFailed testId="move-search-failed" error={pageSearch.error} onRetry={() => { void pageSearch.refetch(); if (acrossSpaces) void spaceSearch.refetch(); }} /></div>
             )}
             {/* Every failure is handled by the gate itself, and a failure is kept apart from "no match". */}
             {!roster.isError && !rosterPending && !(query.trim() !== "" && (pageSearch.isError || (acrossSpaces && spaceSearch.isError))) && here.length === 0 && elsewhere.length === 0 && (

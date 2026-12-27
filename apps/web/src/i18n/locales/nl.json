@@ -3067,6 +3067,7 @@
     "rateLimited": "Te veel pogingen in korte tijd. Wacht even en probeer het opnieuw.",
     "serverFault": "Er ging iets mis op de server. Probeer het straks opnieuw.",
     "network": "De server is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.",
+    "searchUnavailable": "Zoeken is op dit moment niet beschikbaar. Je kunt pagina's nog steeds openen en bewerken. Probeer het over een tijdje opnieuw.",
     "pageCreationPolicy": "In deze ruimte kunnen alleen mensen met volledige toegang pagina’s maken.",
     "storageQuota": "De opslag van je werkruimte is vol. Verwijder bestanden die je niet meer nodig hebt, of vraag een beheerder het abonnement te wijzigen.",
     "seatLimit": "Deze werkruimte heeft haar ledenlimiet bereikt. Vraag een beheerder een plek vrij te maken of het abonnement te wijzigen.",

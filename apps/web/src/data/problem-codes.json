@@ -16,6 +16,7 @@
     "generic": "errors.generic"
   },
   "messages": {
+    "search_unavailable": "errors.searchUnavailable",
     "page_creation_policy": "errors.pageCreationPolicy",
     "storage_quota": "errors.storageQuota",
     "seat_limit": "errors.seatLimit",

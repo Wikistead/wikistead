@@ -3067,6 +3067,7 @@
     "rateLimited": "Trop de tentatives en peu de temps. Patientez un instant puis réessayez.",
     "serverFault": "Un problème est survenu sur le serveur. Réessayez dans un moment.",
     "network": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+    "searchUnavailable": "La recherche n'est pas disponible pour le moment. Vous pouvez toujours ouvrir et modifier des pages. Réessayez dans quelques instants.",
     "pageCreationPolicy": "Dans cet espace, seules les personnes ayant l'accès complet peuvent créer des pages.",
     "storageQuota": "Le stockage de votre espace de travail est plein. Supprimez les fichiers inutiles ou demandez à un administrateur de changer de forfait.",
     "seatLimit": "Cet espace de travail a atteint sa limite de membres. Demandez à un administrateur de libérer une place ou de changer de forfait.",

@@ -76,7 +76,7 @@ export function SearchModal({ open, onOpenChange, guestToken, onNavigate }: {
   const debouncedQuery: PaletteQuery = isGuest ? { mode: "search", term: debounced } : parsePaletteQuery(debounced);
   const searchTerm = debouncedQuery.mode === "search" ? debouncedQuery.term : "";
   const showPalette = !isGuest && (query.mode === "commands" || query.term.trim() === "");
-  const { data: hits, isFetching, isError: searchFailed, refetch: retrySearch } = useSearch(open ? searchTerm : "", guestToken);
+  const { data: hits, isFetching, isError: searchFailed, error: searchError, refetch: retrySearch } = useSearch(open ? searchTerm : "", guestToken);
   const wide = useMediaQuery(WIDE_QUERY);
   const coarse = useMediaQuery(COARSE_QUERY);
   // Desktop = a wide viewport with a fine pointer. Touch and narrow screens get no command hint.
@@ -190,7 +190,7 @@ export function SearchModal({ open, onOpenChange, guestToken, onNavigate }: {
                 <div className="p-2">{showListSkeleton ? <PanelRowsSkeleton testid="search-list-skeleton" rows={5} /> : null}</div>
               ) : items.length === 0 ? (
                 // A failed search must not show "nothing matched".
-                searchFailed ? <div className="p-2"><LoadFailed testId="search-failed" onRetry={() => { void retrySearch(); }} /></div>
+                searchFailed ? <div className="p-2"><LoadFailed testId="search-failed" error={searchError} onRetry={() => { void retrySearch(); }} /></div>
                   : input.trim() ? (
                     <CommandEmpty className="flex flex-col items-center gap-2 py-8 text-sm text-fg-dim">
                       <SearchX size={24} strokeWidth={1.5} aria-hidden="true" />
