@@ -12,6 +12,7 @@ import { useAssistantChat } from "../assistant/useAssistantChat";
 import { HomeEmpty } from "./HomeEmpty";
 import { AppShell } from "./AppShell";
 import { LoginScreen, RecoveryScreen } from "./LoginScreen";
+import { LoginRoute } from "./LoginRoute";
 import { SetupGate, SetupScreen } from "./SetupScreen";
 import { SetPasswordForm } from "./SetPasswordForm";
 import { AuthCard } from "./AuthCard";
@@ -2000,7 +2001,7 @@ export function AppRoutes() {
       {/* Back-compat: the old members URL now lives under the admin console. */}
       <Route path="/settings/members" element={<RequireMember><Navigate to="/admin/members" replace /></RequireMember>} />
       {/* A dedicated route keeps ?error=<kind> from the auth callback, which the catch-all would drop. */}
-      <Route path="/login" element={<SetupGate><LoginScreen /></SetupGate>} />
+      <Route path="/login" element={<LoginRoute />} />
       {/* First-run setup, which redirects to / once done. */}
       <Route path="/setup" element={<SetupScreen />} />
       {/* Recovery sign-in, reachable by address only. */}
