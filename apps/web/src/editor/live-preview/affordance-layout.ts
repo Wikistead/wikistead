@@ -112,7 +112,7 @@ export function resolveAffordanceLayout(view: EditorView, focus: HTMLElement | n
   const els = Array.from(view.dom.querySelectorAll<HTMLElement>(AFFORDANCE_SEL));
   // Not dy 0: that would clear the previous frame's placement while CodeMirror is rebuilding the chrome
   // row, and the pair would flicker back into overlap.
-  if (els.length < 2) return [];
+  if (els.length === 0) return [];
 
   // One pass over the whole viewport: affordances of different blocks never intersect.
   const rank = (el: HTMLElement): number => AFFORDANCES.findIndex((sel) => el.matches(sel));
