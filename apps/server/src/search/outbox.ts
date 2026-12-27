@@ -1,4 +1,4 @@
-import { captureError } from '@wikistead/hooks'
+import { captureError, isSearchUnavailable } from '@wikistead/hooks'
 import { describeFailure } from './failure-cause.js'
 import type { Sql } from 'postgres'
 import { pool } from '../db/pool.js'
@@ -49,7 +49,8 @@ function publishDictInvalidate(tenantId: string, pageId: string): void {
 export async function drainOutbox(
   driver: SearchDriver,
   // `pageId` restricts the claim to one page, so tests sharing the queue only drain their own rows.
-  opts: { batch?: number; pageId?: string } = {},
+  // `onUnavailable` takes over reporting when the engine is down. Without it each failure is reported here.
+  opts: { batch?: number; pageId?: string; onUnavailable?: (err: unknown) => void } = {},
 ): Promise<number> {
   // The claim statement and stale window live in the shared lease primitive.
   const claimed = await claimOutboxBatch<ClaimedRow>({
@@ -64,7 +65,7 @@ export async function drainOutbox(
   const live = claimed.filter((row) => !orphans.has(row.id))
   let processed = 0
   const causes: string[] = []
-  for (const row of live) {
+  for (const [i, row] of live.entries()) {
     try {
       const { vectorPending } = await reindexOne(driver, row.tenant_id, row.page_id, row.operation)
       publishDictInvalidate(row.tenant_id, row.page_id)
@@ -73,9 +74,18 @@ export async function drainOutbox(
       await pool`DELETE FROM search_outbox WHERE id = ${row.id}`
       processed++
     } catch (err) {
-      captureError(err, { tenantId: row.tenant_id, worker: 'search' })
+      const unavailable = isSearchUnavailable(err)
+      if (unavailable && opts.onUnavailable) opts.onUnavailable(err)
+      else captureError(err, { tenantId: row.tenant_id, worker: 'search' })
       causes.push(describeFailure(err))
       // Leave the row. It is retried after the stale window.
+      if (unavailable) {
+        // The rest would fail the same way. Give those rows back, so they are drained as soon as the engine
+        // answers. This row keeps its claim, so one that always fails cannot block the queue.
+        const rest = live.slice(i + 1).map((r) => r.id)
+        if (rest.length > 0) await pool`UPDATE search_outbox SET claimed_at = NULL WHERE id = ANY(${rest})`
+        break
+      }
     }
   }
   // `claimed` distinguishes an empty queue from a batch that failed entirely.
@@ -111,8 +121,8 @@ async function dropOrphanedRows(claimed: ClaimedRow[]): Promise<Set<string>> {
 }
 
 // Starts the periodic drain. Call from the server entry so tests spawn no timer.
-export function startOutboxWorker(driver: SearchDriver, intervalMs = 2000): () => void {
-  return startOutboxDrainWorker(() => drainOutbox(driver), intervalMs, 'search')
+export function startOutboxWorker(driver: SearchDriver, intervalMs = 2000, onUnavailable?: (err: unknown) => void): () => void {
+  return startOutboxDrainWorker(() => drainOutbox(driver, onUnavailable ? { onUnavailable } : {}), intervalMs, 'search')
 }
 
 // One reindex: build the document, attach the vector and write it, or delete it if the page is gone.

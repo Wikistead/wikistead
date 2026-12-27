@@ -25,8 +25,30 @@ export type SimilarScope =
   // a public reader: the current page's space, public documents only
   | { kind: 'public'; spaceId: string }
 
+/**
+ * The search engine cannot answer right now: unreachable, too slow, failing, or not set up yet. Thrown by a
+ * driver so callers can say "search is unavailable" and never report it as an empty result.
+ */
+export class SearchUnavailableError extends Error {
+  readonly statusCode = 503
+  readonly code = 'search_unavailable'
+  constructor(cause?: unknown) {
+    super('search is unavailable', { cause })
+    this.name = 'SearchUnavailableError'
+  }
+}
+
+/** Compares the name, so an error from another copy of this package is recognised too. */
+export function isSearchUnavailable(err: unknown): err is SearchUnavailableError {
+  return err instanceof Error && err.name === 'SearchUnavailableError'
+}
+
 export interface SearchDriver {
+  // Creates or updates the index settings. Writes to the engine, so never call it as a health check.
   ensureIndex(): Promise<void>
+  // Read-only health check. False means the engine answers but the index still needs `ensureIndex`.
+  // Throws when the engine does not answer. Optional: without it the driver is assumed healthy.
+  checkIndex?(): Promise<boolean>
   search(params: {
     tenantId: string
     userId: string

@@ -54,6 +54,13 @@ export const aiToolLoopStoppedReasonTotal = new Counter({
   registers: [metricsRegistry],
 })
 
+/** Set by search/health.ts. Search is not part of readiness, so this is what an alert reads. */
+export const searchUp = new Gauge({
+  name: 'search_up',
+  help: 'Whether the last background check of the search engine passed (1) or failed (0).',
+  registers: [metricsRegistry],
+})
+
 /** A counter another package registers on this process's registry, without depending on prom-client itself. */
 export interface HostCounter<L extends string> {
   inc(labels: Record<L, string>): void

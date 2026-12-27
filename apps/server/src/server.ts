@@ -79,7 +79,9 @@ export async function startServer(): Promise<FastifyInstance> {
   // Tests call each drain function directly.
   //
   // Search reindex drain, for outbox rows the inline path does not handle (e.g. collab body edits).
-  startOutboxWorker(app.searchDriver, Number(process.env.SEARCH_OUTBOX_POLL_MS ?? 2000))
+  startOutboxWorker(app.searchDriver, Number(process.env.SEARCH_OUTBOX_POLL_MS ?? 2000), (err) => app.searchHealth.workFailed(err))
+  // Watches the search engine: the `search_up` metric, the outage report, and index settings after a restart.
+  app.searchHealth.startTimer()
   // Adds the owner-only marker to older personal spaces and reindexes their pages. Runs at boot and
   // hourly so failures are retried. A no-op once done.
   const { startPersonalSpaceMarkerReconcile } = await import('./personal-space-marker.js')

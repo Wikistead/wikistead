@@ -237,7 +237,7 @@ services:
     volumes:
       - web-shell:/shell:ro
     healthcheck:
-      # /readyz pings the database, Valkey, OpenFGA and search. The image has no curl.
+      # /readyz pings the database, Valkey and OpenFGA. The image has no curl.
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 5s
       timeout: 5s
@@ -247,7 +247,8 @@ services:
       migrate: { condition: service_completed_successfully }
       openfga: { condition: service_healthy }
       valkey: { condition: service_healthy }
-      meilisearch: { condition: service_healthy }
+      # Search is optional to serving pages: the server starts without it and connects when it is up.
+      meilisearch: { condition: service_started }
       seaweedfs: { condition: service_healthy }
       web-shell: { condition: service_completed_successfully }
     restart: unless-stopped

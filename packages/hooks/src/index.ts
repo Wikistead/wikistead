@@ -2,7 +2,7 @@ export { registerAuthzHooks, getAuthzHooks } from './authz-hooks.js'
 export type { AuthzHooks, AuthzCheckContext } from './authz-hooks.js'
 export { registerAuthProvider, getAuthProviders, resetAuthProviders } from './auth-providers.js'
 export type { AuthProvider } from './auth-providers.js'
-export { registerSearchDriver, getSearchDriver } from './search-driver.js'
+export { registerSearchDriver, getSearchDriver, SearchUnavailableError, isSearchUnavailable } from './search-driver.js'
 export type { SearchDriver, SearchHit, SimilarScope } from './search-driver.js'
 export {
   registerEmailDriver, getEmailDriver, registerEmailDriverResolver, resolveTenantEmailDriver,

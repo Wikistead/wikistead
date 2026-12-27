@@ -367,6 +367,7 @@ paths:
           content: { application/json: { schema: { type: object, properties: { results: { type: array, items: { $ref: "#/components/schemas/SearchHit" } }, nextCursor: { type: [string, "null"], description: "Opaque; hand it back as `cursor` for the next page. null = no more." } } } } }
         "400": { description: Missing or malformed query }
         "401": { description: Missing or invalid credentials }
+        "503": { description: "The search engine is down (`code: search_unavailable`, with `Retry-After`). Not the same as no hits." }
         default: { $ref: "#/components/responses/Error" }
   /pages/{pageId}/backlinks:
     get:
