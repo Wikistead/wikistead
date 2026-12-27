@@ -53,7 +53,8 @@ Two invariants shape every deployment:
 `deploy/compose/` is a self-contained stack: a compose file that runs only published, pinned images
 (`ghcr.io/wikistead/wikistead-{server,web,collab}` plus Postgres, OpenFGA, Meilisearch, Valkey,
 SeaweedFS and Caddy), its `.env.example`, the `Caddyfile` it mounts, and `install.sh`. You need
-Docker with the Compose plugin (v2.23 or newer) and nothing else — no checkout, Node or build.
+Docker with the Compose plugin (v2.23 or newer) and nothing else — no checkout, Node or build. Ports 80 and
+443 must be free on the machine. With other ports, pages work but attachments do not load.
 
 1. Download the four files:
 
@@ -429,7 +430,9 @@ pnpm --filter @wikistead/server tenant:local-admin <tenant-slug> <email> --origi
 ```
 
 For the single-workspace evaluation stack that is `… tenant:local-admin default you@example.com`,
-with no `--create` and no `--origin` (the link is built from `WKS_PUBLIC_BASE_URL`). An existing
+with no `--create` and no `--origin` (the link is built from `WKS_PUBLIC_BASE_URL`). The address must not
+belong to a member yet. If the only administrator has lost the password and mail is not set up, use a second
+address of yours. An existing
 workspace whose slug is reserved (the development seed's `dev`, say) can still be recovered: the
 reserved list only stops a name being *created*.
 
@@ -474,7 +477,8 @@ Before any upgrade:
    (`.env`, or the Kubernetes Secrets). Migrations only go forward, so the way back to an older version is
    to restore this backup.
 
-Expect a short interruption while the services restart.
+Expect a short interruption while the services restart. With Docker Compose, everybody has to sign in again
+after any restart, because sessions are kept in memory.
 
 ### Docker Compose
 
