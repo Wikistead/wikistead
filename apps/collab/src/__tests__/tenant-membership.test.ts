@@ -10,13 +10,13 @@ const SPACE = "collab-membership-space";
 const DOC = `t:tenant_dev:p:${PAGE}`;
 const OUTSIDER = "collab-membership-outsider"; // a valid login that belongs to no tenant here
 
-// A public page, so page access alone would admit anyone.
+// The outsider may edit the page, so only tenant membership can refuse them.
 const TUPLES = [
   { user: "tenant:tenant_dev", relation: "tenant", object: `space:${SPACE}` },
   { user: `space:${SPACE}`, relation: "space", object: `page:${PAGE}` },
   { user: "user:*", relation: "published", object: `page:${PAGE}` },
   { user: "share_link:*", relation: "published", object: `page:${PAGE}` },
-  { user: "user:*", relation: "view_base", object: `page:${PAGE}` },
+  { user: `user:${OUTSIDER}`, relation: "edit_direct", object: `page:${PAGE}` },
 ];
 
 let jwks: { url: string; mint: (sub: string, claims?: Record<string, unknown>) => Promise<string>; close: () => Promise<void> };
@@ -62,7 +62,7 @@ afterAll(async () => {
 });
 
 describe("collab room membership", () => {
-  it("refuses an OIDC bearer from outside the tenant, even on a public page", async () => {
+  it("refuses an OIDC bearer from outside the tenant, even one who may edit the page", async () => {
     const token = await jwks.mint(OUTSIDER);
     await expect(authenticate({ token, documentName: DOC })).rejects.toThrow(/not a member/);
   });
@@ -71,7 +71,7 @@ describe("collab room membership", () => {
     await writeTuples(fgaClient, [{ user: `user:${OUTSIDER}`, relation: "member", object: "tenant:tenant_dev" }]);
     const r = await authenticate({ token: await jwks.mint(OUTSIDER), documentName: DOC });
     expect(r.principal).toMatchObject({ kind: "member", tenantId: "tenant_dev", userId: OUTSIDER });
-    expect(r.readOnly, "the wildcard grants reading only").toBe(true);
+    expect(r.readOnly).toBe(false);
   });
 
   it("accepts a tenant claim naming the tenant by slug, as HTTP does", async () => {

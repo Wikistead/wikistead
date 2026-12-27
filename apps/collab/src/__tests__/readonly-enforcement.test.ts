@@ -1,12 +1,13 @@
-// Hocuspocus builds the connection from `hookPayload.connection.readOnly` and ignores the hook's return
-// value, so this checks what actually reaches the server document.
+// Who receives a room's document and whose edits reach it, over a real socket. Hocuspocus builds the
+// connection from `hookPayload.connection.readOnly` and ignores the hook's return value.
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import * as Y from "yjs";
 import IORedis from "ioredis";
+import postgres from "postgres";
 import { Hocuspocus } from "@hocuspocus/server";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { mintGuestToken, mintMemberCollabToken } from "@wikistead/auth";
-import { fgaClient, writeTuples, deleteTuples, deleteObjectTuples } from "@wikistead/authz";
+import { fgaClient, writeTuples, deleteTuples, deleteObjectTuples, type TupleInput } from "@wikistead/authz";
 import { makeOnAuthenticate } from "../on-authenticate.js";
 
 const cfg = { secret: process.env.GUEST_TOKEN_SECRET!, ttlSeconds: 300 };
@@ -29,6 +30,12 @@ const SUITE_TUPLES = [
 // With default (unlimited) caps `bumpRateBucket` makes no Valkey call, so this lazy client never
 // connects. If the limiter started doing I/O by default, the suite would fail instead of using a shared Valkey.
 const rateValkey = new IORedis(process.env.VALKEY_URL ?? "redis://localhost:6379", { lazyConnect: true });
+
+const admin = postgres(process.env.DATABASE_ADMIN_URL!);
+const writeFresh = async (tuples: TupleInput[]) => {
+  for (const t of tuples) await deleteTuples(fgaClient, [t]).catch(() => {});
+  await writeTuples(fgaClient, tuples);
+};
 
 let server: Hocuspocus;
 let port: number;
@@ -53,6 +60,7 @@ afterAll(async () => {
   await deleteObjectTuples(fgaClient, `page:${PAGE}`).catch(() => {});
   await deleteObjectTuples(fgaClient, `space:${SPACE}`).catch(() => {});
   rateValkey.disconnect();
+  await admin.end();
 });
 
 /** The server's copy of the room, which is what persistence would store. */
@@ -72,8 +80,7 @@ async function until(predicate: () => boolean, timeoutMs: number): Promise<boole
 interface Session { doc: Y.Doc; provider: HocuspocusProvider; close: () => void }
 
 /** Connect a real client and wait for the initial sync (or an authentication refusal). */
-async function connect(token: string, documentName: string): Promise<Session> {
-  const doc = new Y.Doc();
+async function connect(token: string, documentName: string, doc = new Y.Doc()): Promise<Session> {
   const provider = new HocuspocusProvider({
     url: `ws://127.0.0.1:${port}`,
     name: documentName,
@@ -101,24 +108,40 @@ async function typeAndReadBack(s: Session, documentName: string, text: string): 
   return serverText(documentName);
 }
 
-describe("a read-only principal's writes never reach the server document", () => {
+/**
+ * An editor writes draft text and stays in the room. The other principal must then be refused without
+ * receiving a byte of it.
+ */
+async function expectRefusedWithoutBytes(token: string): Promise<void> {
+  const editor = await connect(await mintMemberCollabToken(cfg, { tenantId: "tenant_dev", sub: "dev-user", groups: [] }), DOC);
+  const doc = new Y.Doc();
+  try {
+    expect(await typeAndReadBack(editor, DOC, "unpublished-draft-text")).toContain("unpublished-draft-text");
+    doc.getText("content").insert(0, "from-a-reader");
+    const own = Y.encodeStateVector(doc);
+    await expect(connect(token, DOC, doc)).rejects.toThrow(/forbidden/);
+    expect(doc.getText("content").toString()).toBe("from-a-reader");
+    expect(Y.encodeStateVector(doc)).toEqual(own);
+    expect(serverText(DOC)).not.toContain("from-a-reader");
+  } finally { editor.close(); }
+}
+
+describe("a reader gets no draft, and cannot write", () => {
   const LINK = "readonly-view-link";
   const viewTuple = { user: `share_link:${LINK}`, relation: "view_direct", object: `page:${PAGE}` };
 
   afterAll(async () => { await deleteTuples(fgaClient, [viewTuple]).catch(() => {}); });
 
-  it("admits a view share-link guest but discards their edits", async () => {
+  it("refuses view and comment share-link guests", async () => {
     await writeTuples(fgaClient, [viewTuple]);
-    const token = await mintGuestToken(cfg, {
-      tenantId: "tenant_dev", shareLinkId: LINK, resource: { type: "page", id: PAGE }, capability: "view",
-    });
-    const s = await connect(token, DOC);
-    try {
-      expect(await typeAndReadBack(s, DOC, "guest-view-must-not-persist")).toBe("");
-    } finally { s.close(); }
+    for (const capability of ["view", "comment"] as const) {
+      await expectRefusedWithoutBytes(await mintGuestToken(cfg, {
+        tenantId: "tenant_dev", shareLinkId: LINK, resource: { type: "page", id: PAGE }, capability,
+      }));
+    }
   });
 
-  it("admits a view-only member but discards their edits", async () => {
+  it("refuses a view-only member", async () => {
     const VIEWER = "collab-readonly-viewer";
     const tuples = [
       { user: `user:${VIEWER}`, relation: "view_direct", object: `page:${PAGE}` },
@@ -127,10 +150,7 @@ describe("a read-only principal's writes never reach the server document", () =>
     await writeTuples(fgaClient, tuples);
     try {
       const token = await mintMemberCollabToken(cfg, { tenantId: "tenant_dev", sub: VIEWER, groups: [] });
-      const s = await connect(token, DOC);
-      try {
-        expect(await typeAndReadBack(s, DOC, "member-view-must-not-persist")).toBe("");
-      } finally { s.close(); }
+      await expectRefusedWithoutBytes(token);
     } finally {
       await deleteTuples(fgaClient, tuples).catch(() => {});
     }
@@ -169,13 +189,31 @@ describe("space share-link guests can edit only with an edit link", () => {
     } finally { s.close(); }
   });
 
-  it("admits a space view guest read-only", async () => {
-    const s = await connect(await mint(VIEW_LINK, "view"), DOC);
-    // Capture after joining: without a Database extension the room unloads when its last connection drops.
-    const before = serverText(DOC);
+  it("refuses a space view guest", async () => {
+    await expectRefusedWithoutBytes(await mint(VIEW_LINK, "view"));
+  });
+
+  // The one read-only connection left: an editor while the workspace is scheduled for removal.
+  it("gives an editor in a workspace pending removal the document, and discards their edits", async () => {
+    const T = "tenant_rofreeze";
+    const doc = `t:${T}:p:collab-rofreeze-page`;
+    const member = { user: "user:dev-user", relation: "member", object: `tenant:${T}` };
+    await admin`INSERT INTO tenants (id, slug, plan) VALUES (${T}, 'rofreeze', 'business') ON CONFLICT (id) DO UPDATE SET deleted_at = NULL`;
+    await writeFresh([member]);
+    const before = await connect("dev-token", doc);
     try {
-      expect(await typeAndReadBack(s, DOC, "space-view-guest-must-not-persist")).toBe(before);
-    } finally { s.close(); }
+      expect(await typeAndReadBack(before, doc, "draft-before-removal")).toContain("draft-before-removal");
+      await admin`UPDATE tenants SET deleted_at = now() WHERE id = ${T}`;
+      const s = await connect("dev-token", doc);
+      try {
+        expect(s.doc.getText("content").toString()).toContain("draft-before-removal");
+        expect(await typeAndReadBack(s, doc, "written-during-removal")).not.toContain("written-during-removal");
+      } finally { s.close(); }
+    } finally {
+      before.close();
+      await deleteTuples(fgaClient, [member]).catch(() => {});
+      await admin`DELETE FROM tenants WHERE id = ${T}`.catch(() => {});
+    }
   });
 
   // The ephemeral Excalidraw room requires `edit`, so a view guest is refused outright.

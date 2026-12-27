@@ -33,7 +33,7 @@ const BASE_TUPLES: TupleInput[] = [
   { user: `tenant:${TENANT}`, relation: "tenant", object: `space:${OTHER_SPACE}` },
   { user: `user:${MEMBER}`, relation: "member", object: `tenant:${TENANT}` },
 ];
-const PAGES = ["reauth-p-removed", "reauth-p-downgrade", "reauth-p-private", "reauth-p-moved", "reauth-p-outage"];
+const PAGES = ["reauth-p-removed", "reauth-p-downgrade", "reauth-p-frozen", "reauth-p-link", "reauth-p-private", "reauth-p-moved", "reauth-p-outage"];
 
 let server: Hocuspocus;
 let port: number;
@@ -123,7 +123,7 @@ async function survivesPasses(h: Hocuspocus, doc: string, kind: Kind): Promise<v
   expect(conns(h, doc, kind)).toHaveLength(1);
 }
 
-describe("re-authorization closes or downgrades an open connection whose access changed", () => {
+describe("re-authorization closes an open connection whose access changed", () => {
   it("a member removed from the space is disconnected", async () => {
     const DOC = docOf("reauth-p-removed");
     const grant = { user: `user:${MEMBER}`, relation: "editor_member", object: `space:${SPACE}` };
@@ -144,7 +144,7 @@ describe("re-authorization closes or downgrades an open connection whose access 
     }
   });
 
-  it("a member whose edit dropped to view stops landing writes", async () => {
+  it("a member whose edit dropped to view is disconnected", async () => {
     const DOC = docOf("reauth-p-downgrade");
     const edit = { user: `user:${MEMBER}`, relation: "editor_member", object: `space:${SPACE}` };
     const view = { user: `user:${MEMBER}`, relation: "viewer", object: `space:${SPACE}` };
@@ -156,16 +156,53 @@ describe("re-authorization closes or downgrades an open connection whose access 
 
       await writeFresh([view]);
       await deleteTuples(fgaClient, [edit]);
-      // The client is closed and comes back read-only (it can still view).
-      expect(
-        await until(() => conns(server, DOC, "member").some((c) => c.readOnly), INTERVAL_MS * 12),
-      ).toBe(true);
+      // Not downgraded: the room is the draft. The reason lets the client say what happened.
+      expect(await until(() => s.refusals.includes("access_denied"), INTERVAL_MS * 12)).toBe(true);
+      expect(conns(server, DOC, "member")).toHaveLength(0);
       expect(await writeLands(server, s, DOC, "viewer-after")).toBe(false);
-      expect(conns(server, DOC, "member").every((c) => c.readOnly)).toBe(true);
     } finally {
       s.close();
       await deleteTuples(fgaClient, [edit]).catch(() => {});
       await deleteTuples(fgaClient, [view]).catch(() => {});
+    }
+  });
+
+  it("an editor is disconnected when the page is frozen", async () => {
+    const DOC = docOf("reauth-p-frozen");
+    const edit = { user: `user:${MEMBER}`, relation: "editor_member", object: `space:${SPACE}` };
+    const freeze = ["user:*", "share_link:*"].map((user) => ({ user, relation: "frozen", object: "page:reauth-p-frozen" }));
+    await writeFresh([edit]);
+    const s = await connect(port, await memberToken(), DOC);
+    try {
+      await survivesPasses(server, DOC, "member");
+      await writeTuples(fgaClient, freeze);
+      expect(await until(() => s.refusals.includes("access_denied"), INTERVAL_MS * 12)).toBe(true);
+      expect(conns(server, DOC, "member")).toHaveLength(0);
+    } finally {
+      s.close();
+      await deleteTuples(fgaClient, [edit]).catch(() => {});
+    }
+  });
+
+  it("a guest is disconnected when their link drops to view or is revoked", async () => {
+    const DOC = docOf("reauth-p-link");
+    const LINK = "reauth-link-downgrade";
+    const edit = { user: `share_link:${LINK}`, relation: "editor", object: `space:${SPACE}` };
+    const view = { user: `share_link:${LINK}`, relation: "viewer", object: `space:${SPACE}` };
+    for (const after of [[view], []]) {
+      await deleteTuples(fgaClient, [view]).catch(() => {});
+      await writeFresh([edit]);
+      const s = await connect(port, await spaceGuestToken(LINK), DOC);
+      try {
+        await survivesPasses(server, DOC, "guest");
+        if (after.length) await writeTuples(fgaClient, after);
+        await deleteTuples(fgaClient, [edit]);
+        expect(await until(() => s.refusals.includes("access_denied"), INTERVAL_MS * 12)).toBe(true);
+        expect(conns(server, DOC, "guest")).toHaveLength(0);
+      } finally {
+        s.close();
+        for (const t of [edit, view]) await deleteTuples(fgaClient, [t]).catch(() => {});
+      }
     }
   });
 
