@@ -34,7 +34,7 @@ describe("the shell CSP policy", () => {
   // http: is allowed so self-hosted storage without TLS still works.
   it("allows https: and http: for storage while object-src and base-uri stay locked down", () => {
     expect(directive("img-src")).toBe("'self' data: blob: https: http:");
-    expect(directive("connect-src")).toBe("'self' wss: https: http:");
+    expect(directive("connect-src")).toBe("'self' blob: wss: https: http:");
     expect(directive("object-src")).toBe("'none'");
     expect(directive("base-uri")).toBe("'self'");
   });

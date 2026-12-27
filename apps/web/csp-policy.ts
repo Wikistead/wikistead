@@ -20,6 +20,8 @@ import { EXCALIDRAW_ASSET_PATH } from "./excalidraw-asset-path";
  *                cannot name. `http:` covers self-hosts whose store presigns plain `http://` URLs. This
  *                policy does not limit exfiltration. The renderer does: `md-render.ts` builds DOM nodes
  *                without innerHTML, and `safeHref` (@wikistead/macro-render) drops unsafe URL schemes.
+ *   connect-src  `blob:` because export, print and the PDF viewer read back object URLs this page made.
+ *                `'self'` does not cover them, and no other origin can make one this page can read.
  *   font-src     `'self'` covers Excalidraw's bundled fonts. `data:` is for the print export, whose
  *                `srcdoc` iframe inherits this policy and embeds the code font as a data URL.
  *   frame-src    `'self' https:`. The embed allowlist is enforced client-side. `/pub/*` also gets a
@@ -33,7 +35,7 @@ export const CSP_DIRECTIVES: ReadonlyArray<readonly [string, string]> = [
   ["style-src", "'self' 'unsafe-inline'"],
   ["img-src", "'self' data: blob: https: http:"],
   ["font-src", "'self' data:"],
-  ["connect-src", "'self' wss: https: http:"],
+  ["connect-src", "'self' blob: wss: https: http:"],
   ["frame-src", "'self' https:"],
   ["object-src", "'none'"],
   ["base-uri", "'self'"],
