@@ -1,3 +1,4 @@
+import { useMail } from "../data/mail-delivery";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, Loader2 } from "lucide-react";
@@ -22,6 +23,7 @@ import { ACTION_ICONS } from "../components/ui/action-icons";
 export function DataExportPanel() {
   const { t, i18n } = useTranslation();
   const { token } = useSession();
+  const mail = useMail();
   const current = useMyDataExport();
   const request = useRequestDataExport();
   const factors = useMyFactors();
@@ -54,7 +56,7 @@ export function DataExportPanel() {
     setMethod(onlyMethod);
   };
 
-  const requested = () => { cancel(); notify.success(t("dataExport.requested")); };
+  const requested = () => { cancel(); notify.success(t(mail.key("dataExport.requested"))); };
   const failed = (e: unknown) => {
     if (e instanceof ApiError && (e.code === "reauth_required" || e.code === "factor_locked")) return notify.error(t("dataExport.reauthFailed"));
     notify.error(t("dataExport.requestFailed"));
@@ -100,7 +102,7 @@ export function DataExportPanel() {
 
   return (
     <SettingsSection icon={Download} heading={t("dataExport.title")} testId="data-export-panel"
-      description={<span data-testid="data-export-hint">{t("dataExport.hint")}</span>}>
+      description={<span data-testid="data-export-hint">{t(mail.key("dataExport.hint"))}</span>}>
       {/* Available proofs come from two other reads. Wait for both so a partial result is not shown as none. */}
       {current.isError || factors.isError || recovery.isError ? (
         <LoadFailed testId="data-export-failed" onRetry={() => { void current.refetch(); void factors.refetch(); void recovery.refetch(); }} />
@@ -117,7 +119,7 @@ export function DataExportPanel() {
           prompt={t("dataExport.reauthPrompt")} passkeyLabel={t("dataExport.reauthPasskey")} submitLabel={t("dataExport.reauthSubmit")} />
       ) : state?.status === "pending" ? (
         <p className="m-0 flex items-center gap-2 text-sm" data-testid="data-export-pending" role="status">
-          <Loader2 size={14} className="animate-spin" aria-hidden="true" /> {t("dataExport.pending")}
+          <Loader2 size={14} className="animate-spin" aria-hidden="true" /> {t(mail.key("dataExport.pending"))}
         </p>
       ) : state?.status === "ready" ? (
         <div className="flex flex-col gap-2" data-testid="data-export-ready">

@@ -23,6 +23,7 @@ vi.mock("../data/apiClient", () => ({ apiFetch: (...a: Parameters<typeof apiFetc
 let deletion: { data?: unknown; isError: boolean; refetch: () => void } = { isError: false, refetch: vi.fn() };
 const cancelMutate = vi.fn();
 vi.mock("../data/queries", () => ({
+  useEntitlements: () => ({ data: undefined }),
   useMyDeletion: () => deletion,
   useCancelMyDeletion: () => ({ mutate: cancelMutate, isPending: false }),
   useMyFactors: () => ({ data: { factors: [] }, isError: false, refetch: vi.fn() }),

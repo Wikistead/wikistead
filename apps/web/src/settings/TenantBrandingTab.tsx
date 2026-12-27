@@ -1,3 +1,4 @@
+import { useMail } from "../data/mail-delivery";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useBranding, useEntitlements, useUpdateTenantBranding, useUpdateTenantTheme, useUploadTenantLogo, useRemoveTenantLogo, useAdminDefaultLang, useSetAdminDefaultLang } from "../data/queries";
@@ -23,6 +24,7 @@ const LOGO_TYPES = /^image\/(png|jpeg|webp)$/;
 // notice is scoped to them.
 export function TenantBrandingTab() {
   const { t } = useTranslation();
+  const mail = useMail();
   const { isAdmin } = useSession();
   const branding = useBranding();
   const ent = useEntitlements();
@@ -95,7 +97,7 @@ export function TenantBrandingTab() {
 
       {/* Default for members with no mail language of their own. Unset, mail follows the recipient's app
           language (invitations the inviter's). */}
-      <SettingsSection heading={t("tenantBranding.defaultLang")} description={t("tenantBranding.defaultLangHint")}>
+      <SettingsSection heading={t("tenantBranding.defaultLang")} description={t(mail.key("tenantBranding.defaultLangHint"))}>
         <MailLanguageSelect
           value={defaultLang.data?.defaultLang ?? null}
           onChange={(v) => setDefaultLang.mutate(v, { onError: failed })}

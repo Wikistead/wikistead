@@ -4,7 +4,7 @@
 // SMTP is optional: without it email is disabled, but invites still work through their link. The
 // mode is logged once at startup, never on each send.
 import nodemailer, { type Transporter } from 'nodemailer'
-import { unwrapEmailDriver, type EmailDriver, type EmailMessage } from '@wikistead/hooks'
+import { unwrapEmailDriver, resolveTenantEmailDriver, type EmailDriver, type EmailMessage } from '@wikistead/hooks'
 import { productName } from '../product-name.js'
 import { readBoolEnv } from '../env-bool.js'
 
@@ -67,4 +67,10 @@ export { SmtpEmailDriver, NoopEmailDriver }
 // driver, since a suppression wrapper around a no-op is still a no-op.
 export function canDeliverMail(driver: EmailDriver): boolean {
   return !(unwrapEmailDriver(driver) instanceof NoopEmailDriver)
+}
+
+// Whether a message for this workspace can leave the server. Callers check it before they spend a mail
+// budget, stamp a row as sent, or tell anyone that mail is on its way.
+export function tenantCanDeliverMail(tenant: { id: string; plan: string }, fallback: EmailDriver): boolean {
+  return canDeliverMail(resolveTenantEmailDriver({ tenantId: tenant.id, plan: tenant.plan, kind: 'notice' }, fallback))
 }

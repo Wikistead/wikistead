@@ -5,9 +5,10 @@ import { LoadFailed } from "../ui/LoadFailed";
 import { AuthCard, OrDivider } from "./AuthCard";
 import { ProviderMark } from "./ProviderMark";
 import { SetPasswordForm } from "./SetPasswordForm";
-import { connectionButtonText, connectionStartUrl, type LoginConnection } from "./LoginScreen";
+import { connectionButtonText, connectionStartUrl, useLoginOptions, type LoginConnection } from "./LoginScreen";
 import { useInviteDoors } from "../data/queries";
 import { useProductName } from "./product-name";
+import { mailFor } from "../data/mail-claims";
 import { roleDisplayName } from "../settings/role-nouns";
 
 // Invite acceptance. The ?token is opaque, so the server says how the invite can be accepted. Any
@@ -22,6 +23,8 @@ export function InviteLanding() {
   const token = new URLSearchParams(window.location.search).get("token") ?? "";
   // A server fault sets `isError` (retry). Only `null` means the link is invalid.
   const doors = useInviteDoors(token);
+  const options = useLoginOptions();
+  const mail = mailFor(options.status === "success" && options.mailOff);
   // The same start URL the login screen uses (SAML has its own route), plus the token.
   const inviteStart = (conn: LoginConnection) => connectionStartUrl(conn, "/", token);
   const d = doors.data;
@@ -30,7 +33,7 @@ export function InviteLanding() {
     return (
       <AuthCard testId="invite-card">
         <h1 className="mb-2 text-xl font-semibold">{t("auth.inviteLinkRequestedTitle")}</h1>
-        <p className="m-0 text-sm text-fg-dim" data-testid="invite-link-requested">{t("auth.inviteLinkRequested")}</p>
+        <p className="m-0 text-sm text-fg-dim" data-testid="invite-link-requested">{t(mail.key("auth.inviteLinkRequested"))}</p>
       </AuthCard>
     );
   }

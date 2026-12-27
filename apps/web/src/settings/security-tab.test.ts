@@ -31,7 +31,14 @@ let appsData: unknown = [];
 let appsError = false;
 const disconnectApp = { mutate: vi.fn(), isPending: false };
 
+const mail = vi.hoisted(() => ({ off: false }));
+vi.mock("../data/mail-delivery", async () => {
+  const { mailFor } = await import("../data/mail-claims");
+  return { useMail: () => mailFor(mail.off) };
+});
 vi.mock("../data/queries", () => ({
+  useAccountSettings: () => ({ data: { notificationsEnabled: true, defaultEventMask: [] }, isError: false, isLoading: false }),
+  useUpdateAccountSettings: () => idle,
   useMyFactors: () => ({ data: factorsData, isError: false, isPending: false, refetch: vi.fn() }),
   useStartTotpEnrolment: () => idle,
   useConfirmFactor: () => idle,
@@ -57,7 +64,7 @@ vi.mock("../data/queries", () => ({
   useChangePassword: () => changePassword,
 }));
 
-const { SecurityTab } = await import("./AccountPage");
+const { SecurityTab, NotificationsTab } = await import("./AccountPage");
 const { SecondFactorPanel } = await import("./SecondFactorPanel");
 const { RecoveryCodesPanel } = await import("./RecoveryCodesPanel");
 const { PasswordChangePanel, validatePasswordChange } = await import("./PasswordChangePanel");
@@ -300,5 +307,16 @@ describe("the connected-apps section", () => {
     appsError = false; appsData = null;
     await draw();
     expect(host.querySelector('[data-testid="connected-apps-panel"]')).toBeNull();
+  });
+});
+
+describe("email preferences on a server that sends no mail", () => {
+  const input = (html: string, id: string) => html.match(new RegExp(`<input[^>]*data-testid="${id}"[^>]*>`))![0];
+  it.each([true, false])("are explained and locked only then (mail off: %s)", (off) => {
+    mail.off = off;
+    const html = renderToStaticMarkup(createElement(NotificationsTab));
+    mail.off = false;
+    expect(has(html, "email-prefs-no-mail")).toBe(off);
+    for (const id of ["email-immediate", "email-digest"]) expect(input(html, id).includes("disabled"), id).toBe(off);
   });
 });

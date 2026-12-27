@@ -315,7 +315,8 @@
       "language_zh-Hans": "Chinesisch (vereinfacht)",
       "language_ko": "Koreanisch",
       "defaultMask": "Standard-Ereignistypen",
-      "defaultMaskHint": "Wird auf Beobachtungen ohne eigenen Typfilter angewendet. Standardmäßig sind alle Typen aktiv."
+      "defaultMaskHint": "Wird auf Beobachtungen ohne eigenen Typfilter angewendet. Standardmäßig sind alle Typen aktiv.",
+      "noMail": "Dieser Server versendet keine E-Mails, daher haben diese E-Mail-Einstellungen keine Wirkung."
     },
     "activityTooltipNone": "Keine Aktivität",
     "activityTooltipTotal": "{{count}} Aktivitäten",
@@ -1274,7 +1275,7 @@
     "inviteAs": "Einladung für {{email}}",
     "inviteInvalid": "Dieser Einladungslink ist nicht mehr gültig. Bitten Sie die einladende Person um einen neuen.",
     "inviteNoDoor": "Dieser Arbeitsbereich bietet noch keine Anmeldemethode, die Sie nutzen können. Bitten Sie eine Administratorin oder einen Administrator, eine einzurichten.",
-    "errorInviteEmailMismatch": "Diese Einladung wurde an eine andere E-Mail-Adresse gesendet. Melden Sie sich mit dem Konto an, das diese Adresse verwendet.",
+    "errorInviteEmailMismatch": "Diese Einladung gilt für eine andere E-Mail-Adresse. Melden Sie sich mit dem Konto an, das diese Adresse verwendet.",
     "errorInviteEmailUnverified": "Diese Einladung kann nur mit einer Adresse angenommen werden, die Ihr Identitätsanbieter als bestätigt meldet, und das hat er nicht. Bitten Sie die Administration, den Anbieter zu prüfen oder für diese Anmeldemethode „E-Mail-Adressen dieser Verbindung als bestätigt behandeln“ (OIDC) bzw. „E-Mail-Adressen des IdP als bestätigt behandeln“ (SAML) zu aktivieren.",
     "showPassword": "Passwort anzeigen",
     "backToSignIn": "Zurück zur Anmeldung",
@@ -1300,7 +1301,9 @@
     "inviteLinkRequestedTitle": "Anfrage gesendet",
     "inviteLinkRequested": "Ihre Beitrittsanfrage wurde an die Administratoren des Arbeitsbereichs gesendet. Sie erhalten eine E-Mail, sobald entschieden wurde. Sie können diese Seite schließen.",
     "workspaceNotFoundTitle": "Unter dieser Adresse gibt es keinen Arbeitsbereich",
-    "workspaceNotFoundBody": "Unter {{host}} gibt es keinen Arbeitsbereich. Prüfe die Adresse auf Tippfehler."
+    "workspaceNotFoundBody": "Unter {{host}} gibt es keinen Arbeitsbereich. Prüfe die Adresse auf Tippfehler.",
+    "resetNoMail": "Dieser Server versendet keine E-Mails und kann daher keinen Link zum Zurücksetzen senden. Bitten Sie einen Administrator um einen Passwort-Einrichtungslink.",
+    "inviteLinkRequestedNoMail": "Ihre Beitrittsanfrage wartet auf die Administratoren des Arbeitsbereichs. Dieser Server versendet keine E-Mails, fragen Sie sie daher nach der Entscheidung. Sie können diese Seite schließen."
   },
   "share": {
     "invalid": "Dieser Freigabelink ist ungültig, abgelaufen oder widerrufen.",
@@ -1790,7 +1793,7 @@
     "revoke": "Widerrufen",
     "eraseAnalyticsConfirm": "Den Leseverlauf von {{name}} löschen? Dies kann nicht rückgängig gemacht werden.",
     "removeConfirm": "{{name}} aus diesem Arbeitsbereich entfernen? Zugriff, API-Schlüssel und Sitzungen enden sofort.",
-    "revokeConfirm": "Die Einladung für {{email}} widerrufen? Der gesendete Link funktioniert dann nicht mehr.",
+    "revokeConfirm": "Die Einladung für {{email}} widerrufen? Ihr Link funktioniert dann nicht mehr.",
     "filterPlaceholder": "Mitglieder filtern…",
     "filterLabel": "Mitglieder filtern",
     "inviteFailed": "Die Einladung konnte nicht erstellt werden.",
@@ -1930,7 +1933,11 @@
     "seatsFullNeedsPlan": "Für mehr Mitglieder ist der {{plan}}-Plan nötig.",
     "seatsFullNeedsMore": "Für mehr Mitglieder ist ein Planwechsel nötig.",
     "seatsFullHeldTitle": "Diesem Arbeitsbereich können keine Mitglieder hinzugefügt werden",
-    "seatsFullHeld": "Der aktuelle Plan dieses Arbeitsbereichs erlaubt keine weiteren Mitgliederplätze."
+    "seatsFullHeld": "Der aktuelle Plan dieses Arbeitsbereichs erlaubt keine weiteren Mitgliederplätze.",
+    "inviteDialogBodyNoMail": "Dieser Server versendet keine E-Mails. Kopieren Sie jeden Einladungslink und geben Sie ihn der jeweiligen Person. Sie tritt mit der gewählten Rolle bei.",
+    "inviteEmailWhyNoMail": "Pflichtfeld. Bei der Anmeldung mit Passwort wird die Adresse zum Anmeldenamen.",
+    "invitesSendFailed": "Einige Einladungen konnten nicht per E-Mail gesendet werden. Öffnen Sie jede unter „Ausstehend“, um ihren Link zu erhalten.",
+    "createInvite": "Einladung erstellen"
   },
   "commentsPanel": {
     "readOnlyReason": "Das Kommentieren ist für Sie auf dieser Seite deaktiviert.",
@@ -2117,7 +2124,9 @@
     "failedError": "Ihre Daten konnten nicht erstellt werden. Versuchen Sie es in Kürze erneut.",
     "proofUnavailable": "Dieser Browser kann nicht bestätigen, dass Sie es sind: Ihr einziger zweiter Faktor ist ein Passkey, und dieses Fenster kann keinen verwenden. Öffnen Sie die Kontoeinstellungen in einem Browser mit Passkey-Unterstützung oder richten Sie ein Passwort ein.",
     "requestFailed": "Der Export konnte nicht gestartet werden. Versuchen Sie es in Kürze erneut.",
-    "downloadFailed": "Dieser Export ist nicht mehr verfügbar. Erstellen Sie ihn erneut."
+    "downloadFailed": "Dieser Export ist nicht mehr verfügbar. Erstellen Sie ihn erneut.",
+    "hintNoMail": "Laden Sie Ihre eigenen Daten in diesem Arbeitsbereich als ZIP herunter: Profil und Einstellungen, die von Ihnen erstellten Seiten als Markdown, Ihre Kommentare und die Geräte, auf denen Sie angemeldet sind. Passwörter, Codes und Schlüssel sind nie enthalten. Die Datei wird im Hintergrund erstellt. Dieser Server versendet keine E-Mails, kommen Sie also zum Herunterladen hierher zurück.",
+    "preparingNoMail": "Ihre Daten werden erstellt. Kommen Sie zum Herunterladen hierher zurück."
   },
   "export": {
     "spaceItem": "Bereich exportieren",
@@ -3001,7 +3010,8 @@
     "emailFailed": "Die E-Mail konnte nicht gesendet werden. Versuchen Sie es später erneut.",
     "emailTooMany": "Es wurden zu viele Links angefordert. Warten Sie einige Minuten und versuchen Sie es erneut.",
     "emailConfirmPrompt": "Sie haben den Link aus Ihrer E-Mail geöffnet. Bestätigen Sie, um die Löschung Ihres Kontos zu planen.",
-    "emailLinkExpired": "Dieser Link ist abgelaufen oder wurde bereits verwendet. Fordern Sie einen neuen an."
+    "emailLinkExpired": "Dieser Link ist abgelaufen oder wurde bereits verwendet. Fordern Sie einen neuen an.",
+    "emailUnavailable": "Zur Bestätigung wäre ein per E-Mail gesendeter Link nötig, und dieser Server versendet keine E-Mails. Wenden Sie sich an einen Administrator."
   },
   "leaveWorkspace": {
     "title": "Arbeitsbereich verlassen",
@@ -3052,7 +3062,8 @@
     "planEndedTitle": "Der kostenpflichtige Tarif ist beendet",
     "planEndedBody": "Der kostenpflichtige Tarif dieses Arbeitsbereichs wurde gekündigt, als die Löschung geplant wurde. Der Arbeitsbereich wechselt deshalb in den kostenlosen Tarif (am Ende des laufenden Abrechnungszeitraums, falls davon noch etwas übrig ist). Um die kostenpflichtigen Funktionen zu behalten, schließe unter Abrechnung erneut ein Abo ab.",
     "planEndedUpgrade": "Abrechnung öffnen",
-    "planEndedDismiss": "Ausblenden"
+    "planEndedDismiss": "Ausblenden",
+    "pointNoMail": "Dieser Server versendet keine E-Mails, informieren Sie die anderen Administratoren daher selbst."
   },
   "errors": {
     "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
@@ -3247,7 +3258,8 @@
     "requestIdentifierTaken": "Diese Adresse meldet sich bereits mit einem Passwort im Arbeitsbereich an, daher kann die Anfrage nicht genehmigt werden.",
     "requestAddressTaken": "Ein anderes Mitglied verwendet diese Adresse bereits, daher kann die Anfrage nicht genehmigt werden.",
     "scimManagedTitle": "Einladungslinks sind aus, solange die SCIM-Bereitstellung aktiv ist",
-    "scimManaged": "Ihr Identitätsanbieter verwaltet über SCIM, wer Mitglied dieses Arbeitsbereichs ist. Einladungslinks können deshalb nicht erstellt, verwendet oder genehmigt werden. Fügen Sie Personen stattdessen im Identitätsanbieter hinzu. Sobald alle SCIM-Tokens widerrufen sind, funktionieren Einladungslinks wieder."
+    "scimManaged": "Ihr Identitätsanbieter verwaltet über SCIM, wer Mitglied dieses Arbeitsbereichs ist. Einladungslinks können deshalb nicht erstellt, verwendet oder genehmigt werden. Fügen Sie Personen stattdessen im Identitätsanbieter hinzu. Sobald alle SCIM-Tokens widerrufen sind, funktionieren Einladungslinks wieder.",
+    "denyBodyNoMail": "{{email}} wird nicht informiert, weil dieser Server keine E-Mails versendet. Die Anfrage lässt sich nicht wieder öffnen, die Person kann sich aber erneut über den Link melden."
   },
   "signInPresets": {
     "add": "Anmeldemethode hinzufügen",

@@ -1,3 +1,4 @@
+import { mailFor } from "../data/mail-claims";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
@@ -15,10 +16,12 @@ import { isServerFault } from "./serverFault";
 // `forgot` reset request) so it can hide its own title and other sign-in options.
 export type LocalStage = "required" | "enrolment-required" | "forgot";
 
-export function LocalLoginForm({ returnTo, disabled, onStage, onEngage }: {
+export function LocalLoginForm({ returnTo, disabled, onStage, onEngage, mailOff }: {
   returnTo: string; disabled?: boolean; onStage?: (stage: LocalStage | null) => void;
   // Called on the first keystroke, so the screen stops any pending move to the canonical host.
   onEngage?: () => void;
+  // The server cannot send mail, so no reset link can be offered. From the sign-in options.
+  mailOff?: boolean;
 }) {
   const { t } = useTranslation();
   const fieldId = useId();
@@ -74,6 +77,7 @@ export function LocalLoginForm({ returnTo, disabled, onStage, onEngage }: {
     return (
       <ResetRequestStep
         initialAddress={identifier}
+        mailOff={mailOff === true}
         onBack={() => { setForgot(false); onStage?.(null); }}
       />
     );
@@ -130,13 +134,14 @@ export function LocalLoginForm({ returnTo, disabled, onStage, onEngage }: {
 
 // The password-reset request step: confirm the address, then send. The confirmation is the same whether
 // or not an account exists, so it reveals nothing. Only a server fault is reported differently.
-function ResetRequestStep({ initialAddress, onBack }: { initialAddress: string; onBack: () => void }) {
+function ResetRequestStep({ initialAddress, mailOff, onBack }: { initialAddress: string; mailOff: boolean; onBack: () => void }) {
   const { t } = useTranslation();
   const fieldId = useId();
   const [address, setAddress] = useState(initialAddress);
   const [busy, setBusy] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const mail = mailFor(mailOff);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -165,15 +170,16 @@ function ResetRequestStep({ initialAddress, onBack }: { initialAddress: string; 
     return (
       <div className="flex flex-col gap-4" data-testid="login-forgot">
         <h1 className="text-xl font-semibold">{t("auth.resetRequestTitle")}</h1>
-        <p className="text-sm text-fg-dim" role="status" data-testid="login-local-reset-sent">{t("auth.resetSent", { email: sentTo })}</p>
+        <p className="text-sm text-fg-dim" role="status" data-testid="login-local-reset-sent">{t(mail.key("auth.resetSent"), { email: sentTo })}</p>
         {back}
       </div>
     );
   }
-  return (
+  // Without mail, the step says so before anything is typed. The answer is the same for every address.
+  return mail.pick(
     <form className="flex flex-col gap-3" onSubmit={send} data-testid="login-forgot">
       <h1 className="text-xl font-semibold">{t("auth.resetRequestTitle")}</h1>
-      <p className="text-sm text-fg-dim">{t("auth.resetRequestBody")}</p>
+      <p className="text-sm text-fg-dim">{t(mail.key("auth.resetRequestBody"))}</p>
       {unavailable && (
         <NoticeBand id={`${fieldId}-err`} kind="danger" title={t("auth.errorTitle")} testId="login-forgot-error" role="alert">
           {t("auth.temporarilyUnavailable")}
@@ -187,9 +193,14 @@ function ResetRequestStep({ initialAddress, onBack }: { initialAddress: string; 
       </div>
       <Button variant="primary" type="submit" className="mt-1 w-full" data-testid="login-forgot-submit" disabled={busy || !address.trim()}>
         {busy && <Loader2 size={16} className="animate-spin" />}
-        {t("auth.resetRequestSubmit")}
+        {t(mail.key("auth.resetRequestSubmit"))}
       </Button>
       {back}
-    </form>
+    </form>,
+    <div className="flex flex-col gap-4" data-testid="login-forgot">
+      <h1 className="text-xl font-semibold">{t("auth.resetRequestTitle")}</h1>
+      <p className="text-sm text-fg-dim" role="status" data-testid="login-local-reset-no-mail">{t(mail.key("auth.resetRequestBody"))}</p>
+      {back}
+    </div>,
   );
 }

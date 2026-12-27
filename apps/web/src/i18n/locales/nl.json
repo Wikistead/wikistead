@@ -315,7 +315,8 @@
       "language_zh-Hans": "Chinees (vereenvoudigd)",
       "language_ko": "Koreaans",
       "defaultMask": "Standaard gebeurtenistypen",
-      "defaultMaskHint": "Toegepast op observaties zonder eigen typefilter. Alle typen zijn standaard ingeschakeld."
+      "defaultMaskHint": "Toegepast op observaties zonder eigen typefilter. Alle typen zijn standaard ingeschakeld.",
+      "noMail": "Deze server verstuurt geen e-mail, dus deze e-mailinstellingen hebben geen effect."
     },
     "activityTooltipNone": "Geen activiteit",
     "activityTooltipTotal": "{{count}} activiteiten",
@@ -1274,7 +1275,7 @@
     "inviteAs": "Uitnodiging voor {{email}}",
     "inviteInvalid": "Deze uitnodigingslink is niet meer geldig. Vraag degene die je uitnodigde om een nieuwe.",
     "inviteNoDoor": "Deze werkruimte heeft nog geen aanmeldmethode die je kunt gebruiken. Vraag een beheerder er een in te stellen.",
-    "errorInviteEmailMismatch": "Deze uitnodiging is naar een ander e-mailadres gestuurd. Meld je aan met het account dat dat adres gebruikt.",
+    "errorInviteEmailMismatch": "Deze uitnodiging is voor een ander e-mailadres. Meld je aan met het account dat dat adres gebruikt.",
     "errorInviteEmailUnverified": "Deze uitnodiging kan alleen worden geaccepteerd met een adres dat je identiteitsprovider als geverifieerd bevestigt, en dat gebeurde niet. Vraag de beheerder de provider te controleren of „E-mailadressen van deze verbinding als geverifieerd behandelen” (OIDC) of „E-mailadressen van de IdP als geverifieerd behandelen” (SAML) aan te zetten voor deze aanmeldmethode.",
     "showPassword": "Wachtwoord tonen",
     "backToSignIn": "Terug naar inloggen",
@@ -1300,7 +1301,9 @@
     "inviteLinkRequestedTitle": "Verzoek verstuurd",
     "inviteLinkRequested": "Je verzoek om toe te treden is naar de beheerders van de werkruimte gestuurd. Je krijgt een e-mail zodra zij beslissen. Je kunt deze pagina sluiten.",
     "workspaceNotFoundTitle": "Geen werkruimte op dit adres",
-    "workspaceNotFoundBody": "Er is geen werkruimte op {{host}}. Controleer het adres op typefouten."
+    "workspaceNotFoundBody": "Er is geen werkruimte op {{host}}. Controleer het adres op typefouten.",
+    "resetNoMail": "Deze server verstuurt geen e-mail en kan dus geen herstellink sturen. Vraag een beheerder om een link voor wachtwoordconfiguratie.",
+    "inviteLinkRequestedNoMail": "Je verzoek om toe te treden wacht op de beheerders van de werkruimte. Deze server verstuurt geen e-mail, dus vraag hun wat ze hebben besloten. Je kunt deze pagina sluiten."
   },
   "share": {
     "invalid": "Deze deellink is ongeldig, verlopen, of ingetrokken.",
@@ -1790,7 +1793,7 @@
     "revoke": "Intrekken",
     "eraseAnalyticsConfirm": "Leesgeschiedenis van {{name}} wissen? Dit kan niet ongedaan worden gemaakt.",
     "removeConfirm": "{{name}} verwijderen uit deze werkruimte? Toegang, API-sleutels en sessies eindigen onmiddellijk.",
-    "revokeConfirm": "Uitnodiging voor {{email}} intrekken? De verzonden link zal niet meer werken.",
+    "revokeConfirm": "Uitnodiging voor {{email}} intrekken? De link werkt dan niet meer.",
     "filterPlaceholder": "Leden filteren…",
     "filterLabel": "Leden filteren",
     "inviteFailed": "Kon uitnodiging niet aanmaken.",
@@ -1930,7 +1933,11 @@
     "seatsFullNeedsPlan": "Voor meer leden is het {{plan}}-abonnement nodig.",
     "seatsFullNeedsMore": "Voor meer leden is een ander abonnement nodig.",
     "seatsFullHeldTitle": "Aan deze werkruimte kunnen geen leden worden toegevoegd",
-    "seatsFullHeld": "Met het huidige abonnement van deze werkruimte kunt u geen ledenplaatsen toevoegen."
+    "seatsFullHeld": "Met het huidige abonnement van deze werkruimte kunt u geen ledenplaatsen toevoegen.",
+    "inviteDialogBodyNoMail": "Deze server verstuurt geen e-mail. Kopieer elke uitnodigingslink en geef die aan de persoon. Die sluit zich aan met de rol die je kiest.",
+    "inviteEmailWhyNoMail": "Verplicht. Het wordt de inlognaam als de persoon met een wachtwoord inlogt.",
+    "invitesSendFailed": "Sommige uitnodigingen konden niet per e-mail worden verstuurd. Open ze een voor een onder In afwachting om de link te krijgen.",
+    "createInvite": "Uitnodiging maken"
   },
   "commentsPanel": {
     "readOnlyReason": "Opmerken is uitgeschakeld voor u op deze pagina.",
@@ -2117,7 +2124,9 @@
     "failedError": "Je gegevens konden niet worden voorbereid. Probeer het over een poosje opnieuw.",
     "proofUnavailable": "Deze browser kan niet bevestigen dat jij het bent: je enige tweede factor is een passkey en dit venster kan er geen gebruiken. Open de accountinstellingen in een browser die passkeys ondersteunt, of stel een wachtwoord in.",
     "requestFailed": "De export kon niet worden gestart. Probeer het over een poosje opnieuw.",
-    "downloadFailed": "Deze export is niet meer beschikbaar. Bereid hem opnieuw voor."
+    "downloadFailed": "Deze export is niet meer beschikbaar. Bereid hem opnieuw voor.",
+    "hintNoMail": "Download een ZIP met je eigen gegevens in deze werkruimte: je profiel en instellingen, de pagina's die je hebt gemaakt als Markdown, je reacties en waar je bent ingelogd. Wachtwoorden, codes en sleutels zitten er nooit in. Het wordt op de achtergrond voorbereid. Deze server verstuurt geen e-mail, dus kom hier terug om het te downloaden.",
+    "preparingNoMail": "Je gegevens worden voorbereid. Kom hier terug om ze te downloaden."
   },
   "export": {
     "spaceItem": "Ruimte exporteren",
@@ -3001,7 +3010,8 @@
     "emailFailed": "De e-mail kon niet worden verzonden. Probeer het later opnieuw.",
     "emailTooMany": "Er zijn te veel links aangevraagd. Wacht een paar minuten en probeer het opnieuw.",
     "emailConfirmPrompt": "Je hebt de link uit je e-mail geopend. Bevestig om het verwijderen van je account in te plannen.",
-    "emailLinkExpired": "Deze link is verlopen of al gebruikt. Vraag een nieuwe aan."
+    "emailLinkExpired": "Deze link is verlopen of al gebruikt. Vraag een nieuwe aan.",
+    "emailUnavailable": "Om te bevestigen dat jij het bent is een link per e-mail nodig, en deze server verstuurt geen e-mail. Neem contact op met een beheerder."
   },
   "leaveWorkspace": {
     "title": "Werkruimte verlaten",
@@ -3052,7 +3062,8 @@
     "planEndedTitle": "Het betaalde abonnement is beëindigd",
     "planEndedBody": "Het betaalde abonnement van deze werkruimte is opgezegd toen de verwijdering werd ingepland, dus de werkruimte gaat over naar het gratis abonnement (aan het eind van de lopende factuurperiode, als daar nog iets van over is). Wil je de betaalde functies houden, abonneer je dan opnieuw via Facturering.",
     "planEndedUpgrade": "Facturering openen",
-    "planEndedDismiss": "Sluiten"
+    "planEndedDismiss": "Sluiten",
+    "pointNoMail": "Deze server verstuurt geen e-mail, dus breng de andere beheerders zelf op de hoogte."
   },
   "errors": {
     "generic": "Er ging iets mis. Probeer het opnieuw.",
@@ -3247,7 +3258,8 @@
     "requestIdentifierTaken": "Dit adres logt al met een wachtwoord in op de werkruimte, dus het verzoek kan niet worden goedgekeurd.",
     "requestAddressTaken": "Een ander lid gebruikt dit adres al, dus het verzoek kan niet worden goedgekeurd.",
     "scimManagedTitle": "Uitnodigingslinks staan uit zolang SCIM-provisioning aan staat",
-    "scimManaged": "Je identiteitsprovider beheert via SCIM wie lid is van deze werkruimte, dus uitnodigingslinks kunnen niet worden gemaakt, gebruikt of goedgekeurd. Voeg mensen in plaats daarvan toe in de identiteitsprovider. Zodra alle SCIM-tokens zijn ingetrokken, werken uitnodigingslinks weer."
+    "scimManaged": "Je identiteitsprovider beheert via SCIM wie lid is van deze werkruimte, dus uitnodigingslinks kunnen niet worden gemaakt, gebruikt of goedgekeurd. Voeg mensen in plaats daarvan toe in de identiteitsprovider. Zodra alle SCIM-tokens zijn ingetrokken, werken uitnodigingslinks weer.",
+    "denyBodyNoMail": "{{email}} krijgt geen bericht, omdat deze server geen e-mail verstuurt. Dit verzoek kan niet opnieuw worden geopend, maar de persoon kan via de link opnieuw een verzoek doen."
   },
   "signInPresets": {
     "add": "Inlogmethode toevoegen",

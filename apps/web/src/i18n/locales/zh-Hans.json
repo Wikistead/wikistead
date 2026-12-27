@@ -315,7 +315,8 @@
       "language_zh-Hans": "中文（简体）",
       "language_ko": "韩语",
       "defaultMask": "默认事件类型",
-      "defaultMaskHint": "应用于没有自定义类型过滤器的观察设置。默认情况下所有类型均已启用。"
+      "defaultMaskHint": "应用于没有自定义类型过滤器的观察设置。默认情况下所有类型均已启用。",
+      "noMail": "此服务器不发送邮件，因此这些邮件设置不起作用。"
     },
     "activityTooltipNone": "没有活动",
     "activityTooltipTotal": "{{count}} 次活动",
@@ -1274,7 +1275,7 @@
     "inviteAs": "发给 {{email}} 的邀请",
     "inviteInvalid": "此邀请链接已失效。请向邀请你的人索取新的链接。",
     "inviteNoDoor": "此工作区还没有你可以使用的登录方式。请联系工作区管理员进行设置。",
-    "errorInviteEmailMismatch": "此邀请发送到了另一个电子邮件地址。请使用该地址对应的账户登录。",
+    "errorInviteEmailMismatch": "此邀请对应另一个电子邮件地址。请使用该地址对应的账户登录。",
     "errorInviteEmailUnverified": "此邀请只能使用身份提供方确认为已验证的邮箱地址接受，但对方未确认。请让管理员检查身份提供方，或为此登录方式开启“将此连接的邮箱地址视为已验证”（OIDC）或“将 IdP 的邮箱地址视为已验证”（SAML）。",
     "showPassword": "显示密码",
     "backToSignIn": "返回登录",
@@ -1300,7 +1301,9 @@
     "inviteLinkRequestedTitle": "申请已发送",
     "inviteLinkRequested": "你的加入申请已发送给工作区管理员。他们作出决定后，你会收到邮件。你可以关闭此页面。",
     "workspaceNotFoundTitle": "此地址没有工作区",
-    "workspaceNotFoundBody": "{{host}} 没有对应的工作区。请检查地址是否输入有误。"
+    "workspaceNotFoundBody": "{{host}} 没有对应的工作区。请检查地址是否输入有误。",
+    "resetNoMail": "此服务器不发送邮件，因此无法发送重置链接。请向管理员索取密码设置链接。",
+    "inviteLinkRequestedNoMail": "你的加入申请正在等待工作区管理员处理。此服务器不发送邮件，请向管理员确认结果。你可以关闭此页面。"
   },
   "share": {
     "invalid": "此共享链接无效、已过期或已被撤销。",
@@ -1790,7 +1793,7 @@
     "revoke": "撤销",
     "eraseAnalyticsConfirm": "清除 {{name}} 的阅读历史？此操作无法撤销。",
     "removeConfirm": "将 {{name}} 从此工作区移除？其访问权限、API 密钥和会话将立即终止。",
-    "revokeConfirm": "撤销 {{email}} 的邀请？发送的链接将失效。",
+    "revokeConfirm": "撤销 {{email}} 的邀请？邀请链接将失效。",
     "filterPlaceholder": "筛选成员…",
     "filterLabel": "筛选成员",
     "inviteFailed": "无法创建邀请。",
@@ -1930,7 +1933,11 @@
     "seatsFullNeedsPlan": "添加成员需要 {{plan}} 套餐。",
     "seatsFullNeedsMore": "添加成员需要更改套餐。",
     "seatsFullHeldTitle": "无法向此工作区添加成员",
-    "seatsFullHeld": "此工作区的当前套餐不能增加成员席位。"
+    "seatsFullHeld": "此工作区的当前套餐不能增加成员席位。",
+    "inviteDialogBodyNoMail": "此服务器不发送邮件。请复制每个邀请链接并交给对方。对方加入后将获得你选择的角色。",
+    "inviteEmailWhyNoMail": "必填。使用密码登录的人，此地址即为登录名。",
+    "invitesSendFailed": "部分邀请未能通过邮件发送。请在“待接受”中逐个打开邀请以获取链接。",
+    "createInvite": "创建邀请"
   },
   "commentsPanel": {
     "readOnlyReason": "此页面上您的评论功能已被禁用。",
@@ -2114,7 +2121,9 @@
     "failedError": "无法准备你的数据，请稍后再试。",
     "proofUnavailable": "此浏览器无法确认是你本人：你唯一的第二因素是通行密钥，而当前窗口无法使用。请在支持通行密钥的浏览器中打开账户设置，或设置一个密码。",
     "requestFailed": "无法开始导出，请稍后再试。",
-    "downloadFailed": "此导出已不可用，请重新准备。"
+    "downloadFailed": "此导出已不可用，请重新准备。",
+    "hintNoMail": "获取你在此工作区中的个人数据 ZIP：个人资料和设置、你创建的页面（Markdown 格式）、你的评论以及你的登录设备。不包含密码、验证码和密钥。文件会在后台准备。此服务器不发送邮件，请回到此页面下载。",
+    "preparingNoMail": "你的数据正在准备中，请回到此页面下载。"
   },
   "export": {
     "spaceItem": "导出空间",
@@ -2998,7 +3007,8 @@
     "emailFailed": "无法发送邮件。请稍后再试。",
     "emailTooMany": "请求的链接过多。请等待几分钟后再试。",
     "emailConfirmPrompt": "你已通过邮件中的链接打开此页面。确认后将安排删除你的账户。",
-    "emailLinkExpired": "此链接已过期或已被使用。请重新获取一个链接。"
+    "emailLinkExpired": "此链接已过期或已被使用。请重新获取一个链接。",
+    "emailUnavailable": "确认身份需要通过邮件发送链接，而此服务器不发送邮件。请联系管理员。"
   },
   "leaveWorkspace": {
     "title": "退出工作区",
@@ -3049,7 +3059,8 @@
     "planEndedTitle": "付费套餐已结束",
     "planEndedBody": "此工作区的付费套餐在预约删除时已被取消，因此工作区将切换到免费套餐（如果当前计费周期还未结束，会在周期结束时切换）。如需继续使用付费功能，请在“账单”中重新订阅。",
     "planEndedUpgrade": "打开账单",
-    "planEndedDismiss": "关闭"
+    "planEndedDismiss": "关闭",
+    "pointNoMail": "此服务器不发送邮件，请自行告知其他管理员。"
   },
   "errors": {
     "generic": "出了点问题。请重试。",
@@ -3244,7 +3255,8 @@
     "requestIdentifierTaken": "此地址已使用密码登录该工作区，因此无法批准申请。",
     "requestAddressTaken": "此地址已被另一位成员使用，因此无法批准申请。",
     "scimManagedTitle": "开启 SCIM 配置期间，邀请链接不可用",
-    "scimManaged": "你的身份提供商通过 SCIM 管理谁是此工作区的成员，因此无法创建、使用或批准邀请链接。请改在身份提供商中添加人员。撤销所有 SCIM 令牌后，邀请链接即可恢复使用。"
+    "scimManaged": "你的身份提供商通过 SCIM 管理谁是此工作区的成员，因此无法创建、使用或批准邀请链接。请改在身份提供商中添加人员。撤销所有 SCIM 令牌后，邀请链接即可恢复使用。",
+    "denyBodyNoMail": "此服务器不发送邮件，因此 {{email}} 不会收到通知。此申请无法重新打开，但对方可以再次通过链接申请。"
   },
   "signInPresets": {
     "add": "添加登录方式",

@@ -46,6 +46,12 @@ vi.mock("../data/queries", () => ({
   useCancelMyDeletion: () => mutation("cancelDeletion"),
 }));
 
+// Whether the server can send mail. Off by default, so the cases above run with mail configured.
+const mail = vi.hoisted(() => ({ off: false }));
+vi.mock("../data/mail-delivery", async () => {
+  const { mailFor } = await import("../data/mail-claims");
+  return { useMail: () => mailFor(mail.off) };
+});
 const { RecoveryCodesPanel } = await import("./RecoveryCodesPanel");
 const { ResetFactorsPanel } = await import("./ResetFactorsPanel");
 const { DataExportPanel } = await import("./DataExportPanel");
@@ -261,5 +267,14 @@ describe("Session list sign-in method labels", () => {
     expect(sessionDoorKey("account+factor")).toBe("account.sessionDoorAccountFactor");
     expect(new Set(["local", "local+factor", "federated", "operator", "account", "account+factor"]
       .map((d) => sessionDoorKey(d as never))).size, "six sign-in methods, six labels").toBe(6);
+  });
+});
+
+describe("data export on a server that sends no mail", () => {
+  afterEach(() => { mail.off = false; });
+  it.each([[true, "dataExport.hintNoMail"], [false, "dataExport.hint"]] as const)("promises mail only when it works (mail off: %s)", (off, key) => {
+    mail.off = off;
+    mount(createElement(DataExportPanel));
+    expect(q("data-export-hint")!.textContent).toBe(key);
   });
 });

@@ -6,7 +6,8 @@ import en from "../i18n/locales/en.json";
 import ja from "../i18n/locales/ja.json";
 
 vi.mock("react-i18next", () => import("../test/i18n-mock"));
-vi.mock("../data/queries", () => ({ useSeatsPreview: () => ({ isPending: false, mutate: vi.fn() }) }));
+vi.mock("../data/queries", () => ({
+  useEntitlements: () => ({ data: undefined }), useSeatsPreview: () => ({ isPending: false, mutate: vi.fn() }) }));
 
 import { ApiError } from "../data/apiClient";
 

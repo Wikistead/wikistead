@@ -27,7 +27,7 @@ import {
 import { resolveMailLocale } from '../locale.js'
 import { mailBranding } from '../email/branding.js'
 import { tenantBaseUrl, noAddressReason } from '../email/base-url.js'
-import { canDeliverMail } from '../email/index.js'
+import { tenantCanDeliverMail } from '../email/index.js'
 import { accountDeletionLinkMessage } from '../email/account-deletion-link-message.js'
 import { productName } from '../product-name.js'
 import { markMemberUndeliverable } from '../email/undeliverable.js'
@@ -82,7 +82,7 @@ export async function accountDeletionPlugin(app: FastifyInstance) {
     const driver = resolveTenantEmailDriver({ tenantId: req.tenant.id, plan: req.tenant.plan, kind: 'reset' }, req.server.email)
     // The link is built from the deployment's own declared address, never from the request's Host.
     const address = await tenantBaseUrl(req.db.sql, { id: req.tenant.id, slug: req.tenant.slug })
-    if (!canDeliverMail(driver) || !address.url) {
+    if (!tenantCanDeliverMail(req.tenant, req.server.email) || !address.url) {
       if (!address.url) req.log.warn({ tenantId: req.tenant.id }, `account deletion link: ${noAddressReason(address)}`)
       return problem(reply, 503, 'mail_unavailable', 'this workspace cannot send email right now')
     }

@@ -1,3 +1,4 @@
+import { useMail } from "../data/mail-delivery";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -27,6 +28,7 @@ type Stage = "idle" | "confirm" | "proving";
 
 export function AdminWorkspaceTab() {
   const { t, i18n } = useTranslation();
+  const mail = useMail();
   const { token } = useSession();
   const qc = useQueryClient();
   const state = useWorkspaceRemoval();
@@ -166,7 +168,7 @@ export function AdminWorkspaceTab() {
                   <li>{t("adminWorkspace.pointBilling")}</li>
                   <li>{t("adminWorkspace.pointDelete", { days: grace })}</li>
                   <li>{t("adminWorkspace.pointBackups", { days: backups })}</li>
-                  <li>{t("adminWorkspace.pointMail")}</li>
+                  <li>{t(mail.key("adminWorkspace.pointMail"))}</li>
                 </ul>
                 <Link to="/settings/account" className="self-start text-sm underline" data-testid="workspace-removal-export">
                   {t("adminWorkspace.exportLink")}

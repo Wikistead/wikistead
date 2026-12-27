@@ -38,3 +38,12 @@ describe("the sign-in screen's link to the account's workspaces", () => {
     }
   });
 });
+
+describe("the password form on a server that sends no mail", () => {
+  it.each([[false, "login-local-reset-no-mail"], [undefined, "login-forgot-submit"]] as const)("options mail: %s", (flag, shown) => {
+    data = { methods: [], connections: [{ id: "local", kind: "local", label: null, brand: null }], mail: flag };
+    const h = draw();
+    act(() => { h.querySelector<HTMLButtonElement>('[data-testid="login-local-forgot"]')!.click(); });
+    expect(h.querySelector(`[data-testid="${shown}"]`)).not.toBeNull();
+  });
+});

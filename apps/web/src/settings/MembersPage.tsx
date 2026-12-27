@@ -3,6 +3,8 @@ import { ListRow, ListBox } from "../ui/list-rows";
 import { ScrollBox } from "../ui/ScrollBox";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../session/SessionProvider";
+import { useMail } from "../data/mail-delivery";
+import { inviteOutcomeKey } from "../data/mail-claims";
 import { Button } from "../ui/Button";
 import { NoticeBand } from "../ui/NoticeBand";
 import { ConfirmDialog, SecretDialog } from "../ui/dialogs";
@@ -52,6 +54,7 @@ type Segment = (typeof SEGMENTS)[number];
 
 export function MembersPage() {
   const { t } = useTranslation();
+  const mail = useMail();
   // Never fall back to the raw subject id. `memberLabel` supplies the shared "unknown member" wording.
   const unknownMember = t("spaceMembers.unknownMember");
   const nameOf = (m: { sub: string; displayName?: string | null; email?: string | null }): string =>
@@ -171,7 +174,7 @@ export function MembersPage() {
       openLastLink({ kind: "invite", url: only.inviteUrl ?? undefined, emailed: only.emailed });
     } else {
       notify.success(t("members.invitesSent", { count: sent.length }));
-      if (sent.some((s) => !s.emailed)) notify.info(t("members.invitesNotEmailed"));
+      if (sent.some((s) => !s.emailed)) notify.info(t(mail.pick("members.invitesSendFailed", "members.invitesNotEmailed")));
     }
     await refresh();
   };
@@ -666,7 +669,7 @@ export function MembersPage() {
           // An invite has no url when the deployment has no address to build one from
           // (WKS_PUBLIC_BASE_URL unset, no verified custom domain).
           : lastLink && "emailed" in lastLink
-            ? (lastLink.url ? t(lastLink.emailed ? "members.emailed" : "members.notEmailed") : (
+            ? (lastLink.url ? t(inviteOutcomeKey(lastLink.emailed === true)) : (
               // Link the operator guide so no environment variable has to be named.
               <>
                 {t("members.noAddressForLink")}{" "}
@@ -688,16 +691,15 @@ export function MembersPage() {
               {mintPending === "link" && <Loader2 size={14} className="animate-spin" />}
               {t("members.inviteLinkMint")}
             </Button>
-            {lastLink.mint.email !== t("members.noEmail") && (
+            {lastLink.mint.email !== t("members.noEmail") && mail.pick(
               <Button variant="ghost" size="sm" data-testid="invite-link-mint-mail" disabled={mintPending !== null}
                 onClick={() => { setMintPending("mail"); void guarded(async () => {
                   const r = await reissueInvite(token, lastLink.mint!.id, { email: true });
                   setLastLink((s) => (s ? { ...s, url: r.inviteUrl ?? undefined, emailed: r.emailed } : s));
                 })().finally(() => setMintPending(null)); }}>
                 {mintPending === "mail" && <Loader2 size={14} className="animate-spin" />}
-                {t("members.inviteLinkMintMail")}
-              </Button>
-            )}
+                {t(mail.key("members.inviteLinkMintMail"))}
+              </Button>, null)}
           </>
         )}
       />
