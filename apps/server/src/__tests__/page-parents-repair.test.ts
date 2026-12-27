@@ -143,7 +143,7 @@ describe('fga:resync', () => {
 })
 
 describe('the scripts on a deployment that names no store', () => {
-  it.each(['page-parents-repair', 'connection-report'])('%s looks the store up', async (name) => {
+  it.each(['page-parents-repair', 'connection-report', 'orphan-tuple-count'])('%s looks the store up', async (name) => {
     const server = resolve(import.meta.dirname, '..', '..')
     const env: Record<string, string | undefined> = { ...process.env }
     delete env.OPENFGA_STORE_ID

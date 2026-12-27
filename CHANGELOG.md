@@ -39,6 +39,11 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
 - With Docker Compose, a start or an update could stop halfway with "server is unhealthy" and leave the site
   unreachable, because the server was started before the file store was ready. A first install on a slow machine could
   stop in a similar way, before the database was ready.
+- Maintenance commands such as `search-sync` and `erasure-journal-replay` failed unless `OPENFGA_STORE_ID`
+  was set, which a default installation does not do. After a restore, for example, search could not be
+  rebuilt with the command. `orphan-claim-sweep`, which ends an admin's temporary access to an abandoned
+  draft, also reported success without removing that access. If you ran it before, check who can manage
+  those drafts.
 - Exporting or printing a code block inside a list or a quote kept only its first line. The page itself
   was not affected.
 - The compose bundle ignored several documented settings when they were put in `.env`. It now passes

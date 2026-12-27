@@ -157,6 +157,29 @@ describe('sweepExpiredClaims', () => {
     expect(await canManage('dev-user', id)).toBe(false) // temporary grant revoked
     expect(await isOrphanPage(db, fgaClient, id)).toBe(true) // claimable again
   })
+
+  it('keeps the claim when the grant could not be revoked, and succeeds on the next run', async () => {
+    const id = await mkOrphan('sweep-store-down')
+    await claimOrphanDraft(db, fgaClient, { tenantId: TENANT, pageId: id, adminSub: 'dev-user' })
+    await admin`UPDATE orphan_claims SET expires_at = now() - interval '1 second' WHERE tenant_id = ${TENANT} AND page_id = ${id}`
+    const down = { write: async () => { throw new Error('connect ECONNREFUSED') } } as unknown as typeof fgaClient
+    await expect(sweepExpiredClaims(admin, down)).rejects.toThrow(/could not revoke/)
+    expect(await admin`SELECT 1 FROM orphan_claims WHERE tenant_id = ${TENANT} AND page_id = ${id}`).toHaveLength(1)
+    expect(await canManage('dev-user', id)).toBe(true)
+
+    await sweepExpiredClaims(admin, fgaClient)
+    expect(await admin`SELECT 1 FROM orphan_claims WHERE tenant_id = ${TENANT} AND page_id = ${id}`).toHaveLength(0)
+    expect(await canManage('dev-user', id)).toBe(false)
+  })
+
+  it('ends a claim whose grant is already gone', async () => {
+    const id = await mkOrphan('sweep-grant-gone')
+    await claimOrphanDraft(db, fgaClient, { tenantId: TENANT, pageId: id, adminSub: 'dev-user' })
+    await deleteObjectTuples(fgaClient, `page:${id}`)
+    await admin`UPDATE orphan_claims SET expires_at = now() - interval '1 second' WHERE tenant_id = ${TENANT} AND page_id = ${id}`
+    await sweepExpiredClaims(admin, fgaClient)
+    expect(await admin`SELECT 1 FROM orphan_claims WHERE tenant_id = ${TENANT} AND page_id = ${id}`).toHaveLength(0)
+  })
 })
 
 describe('requireTenantAdminOr404', () => {

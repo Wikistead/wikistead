@@ -10,7 +10,7 @@
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import IORedis from 'ioredis'
-import { fgaClient, runInAuthzScope, SYSTEM_SCOPE } from '@wikistead/authz'
+import { fgaClient, runInAuthzScope, SYSTEM_SCOPE, resolveFgaReadOnly } from '@wikistead/authz'
 import { pool } from '../db/pool.js'
 import { LogicalStorageDriver } from '../storage/index.js'
 import { LogicalSearchDriver } from '../search/index.js'
@@ -29,6 +29,7 @@ export function parseSince(argv: string[]): Date | undefined {
 
 if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
   await bootErrorTracking('job:erasure-journal-replay') // before anything the run can fail on
+  await resolveFgaReadOnly(process.env, { who: 'erasure-journal-replay' }) // the environment often names no store
   await exitUnlessPrimary('erasure-journal-replay')
   const since = parseSince(process.argv.slice(2))
   const valkey = new IORedis(process.env.VALKEY_URL ?? 'redis://localhost:6379')
