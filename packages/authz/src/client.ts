@@ -30,6 +30,10 @@ export function makeFga(): OpenFgaClient {
   })
 }
 
+const NO_STORE =
+  'no OpenFGA store has been resolved in this process and OPENFGA_STORE_ID is not set. ' +
+  'A standalone command must start through runStoreCommand().'
+
 // `fgaClient` is built lazily, on first access, so it can use the store and model resolved at boot.
 let bound: { client: OpenFgaClient; modelId: string | undefined } | null = null
 
@@ -68,6 +72,11 @@ type Fga = {
 export const fgaClient: Fga = new Proxy({} as Fga, {
   get(_target, prop, _receiver) {
     const client = currentBinding().client
+    // No store was resolved and the environment names none, so the call cannot succeed. Say why. A
+    // server or collab process has resolved one before its first call.
+    if (!client.storeId && !process.env.OPENFGA_STORE_ID && typeof prop === 'string' && FGA_NETWORK_METHODS.has(prop)) {
+      return () => Promise.reject(new Error(NO_STORE))
+    }
     const value = Reflect.get(client, prop, client)
     if (typeof value !== 'function') return value
     const bound = value.bind(client)

@@ -11,14 +11,13 @@
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import postgres from 'postgres'
-import { fgaClient, resolveFgaReadOnly } from '@wikistead/authz'
 import { assertBypassesRls, pool } from '../db/pool.js'
 import { requireAdminUrl } from '../db/admin-url.js'
 import { LogicalSearchDriver } from '../search/index.js'
 import { exitUnlessPrimary } from '../site-gate.js'
 import { drainOperatorLedgerOutbox } from '../audit/operator-ledger-outbox.js'
 import { runWorkspaceRemovalSweep, type RemovalSweepReport } from '../tenant-sweep/removal.js'
-import { bootErrorTracking } from '@wikistead/hooks'
+import { runStoreCommand } from '../cli/run-store-command.js'
 
 export function renderReport(r: RemovalSweepReport): string {
   const lines = [
@@ -43,20 +42,20 @@ export function needsAttention(r: RemovalSweepReport): boolean {
 }
 
 if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
-  await bootErrorTracking('job:workspace-removal-sweep')
-  await resolveFgaReadOnly(process.env, { who: 'workspace-removal-sweep' }) // the environment often names no store
-  await exitUnlessPrimary('workspace-removal-sweep')
-  const adminPool = postgres(requireAdminUrl('workspace-removal-sweep'), { onnotice: () => {} })
-  try {
-    await assertBypassesRls(adminPool)
-    const report = await runWorkspaceRemovalSweep(adminPool, { fga: fgaClient, search: new LogicalSearchDriver() })
-    console.log(renderReport(report))
-    // Operator-ledger entries queued by the server (e.g. account deletion). This job has the admin connection.
-    const ledger = await drainOperatorLedgerOutbox(adminPool)
-    console.log(`operator ledger: ${ledger} queued fact(s) appended`)
-    if (needsAttention(report)) process.exitCode = 1
-  } finally {
-    await adminPool.end()
-    await pool.end() // imported modules open the app-role pool lazily. End it so the process exits
-  }
+  await runStoreCommand('workspace-removal-sweep', async ({ fga }) => {
+    await exitUnlessPrimary('workspace-removal-sweep')
+    const adminPool = postgres(requireAdminUrl('workspace-removal-sweep'), { onnotice: () => {} })
+    try {
+      await assertBypassesRls(adminPool)
+      const report = await runWorkspaceRemovalSweep(adminPool, { fga, search: new LogicalSearchDriver() })
+      console.log(renderReport(report))
+      // Operator-ledger entries queued by the server (e.g. account deletion). This job has the admin connection.
+      const ledger = await drainOperatorLedgerOutbox(adminPool)
+      console.log(`operator ledger: ${ledger} queued fact(s) appended`)
+      if (needsAttention(report)) process.exitCode = 1
+    } finally {
+      await adminPool.end()
+      await pool.end() // imported modules open the app-role pool lazily. End it so the process exits
+    }
+  })
 }

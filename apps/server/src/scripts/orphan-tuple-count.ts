@@ -9,13 +9,13 @@
 //   - The store is read before the database, so objects created mid-scan are not reported.
 import postgres from 'postgres'
 import { OpenFgaClient } from '@openfga/sdk'
-import { fgaClient, groupFgaId, runInAuthzScope, SYSTEM_SCOPE, resolveFgaReadOnly } from '@wikistead/authz'
+import { groupFgaId, runInAuthzScope, SYSTEM_SCOPE } from '@wikistead/authz'
 import type { Tenant } from '@wikistead/types'
 import { acquireTenantDb } from '../db/tenant-db.js'
 import { knownGroupNames } from '../auth/group-sync.js'
 import { pool } from '../db/pool.js'
 import { resolveTenantPlan, TENANT_PLAN_COLUMNS, type TenantPlanRow } from '../plan.js'
-import { bootErrorTracking } from '@wikistead/hooks'
+import { runStoreCommand } from '../cli/run-store-command.js'
 
 /** A tuple younger than this is reported as in-grace, never as an orphan. */
 export const GRACE_MS = 24 * 60 * 60 * 1000
@@ -190,23 +190,23 @@ export async function countOrphanTuples(sql: postgres.Sql, fga: OpenFgaClient): 
 
 const isMain = process.argv[1]?.endsWith('orphan-tuple-count.ts') || process.argv[1]?.endsWith('orphan-tuple-count.js')
 if (isMain) {
-  await bootErrorTracking('job:orphan-tuple-count') // before anything the run can fail on
-  await resolveFgaReadOnly(process.env, { who: 'orphan-tuple-count' }) // the environment often names no store
-  // A standalone command does not get the authz scope the drain worker sets up for itself.
-  await runInAuthzScope(SYSTEM_SCOPE, async () => {
-    const report = await countOrphanTuples(pool as unknown as postgres.Sql, fgaClient)
-    const fmt = (r: Record<string, number>) => Object.entries(r).map(([k, v]) => `${k}=${v}`).join(' ') || 'none'
-    console.log(`fga:orphans — ${report.tuplesRead} tuple(s) read, ${report.tenantsDerived}/${report.tenantsTotal} tenant(s) derived`)
-    console.log(`  live objects   ${fmt(report.liveObjects)}`)
-    console.log(`  orphans        ${fmt(report.orphans)}`)
-    console.log(`  in grace       ${fmt(report.inGrace)}`)
-    console.log(`  unreconciled   ${fmt(report.unreconciledTypes)}`)
-    // Fail with a non-zero exit as well as a message.
-    const v = verdict(report)
-    if (!v.ok) {
-      console.error(`fga:orphans failed: ${v.reason}`)
-      process.exit(1)
-    }
+  await runStoreCommand('orphan-tuple-count', async ({ fga }) => {
+    // A standalone command does not get the authz scope the drain worker sets up for itself.
+    await runInAuthzScope(SYSTEM_SCOPE, async () => {
+      const report = await countOrphanTuples(pool as unknown as postgres.Sql, fga)
+      const fmt = (r: Record<string, number>) => Object.entries(r).map(([k, v]) => `${k}=${v}`).join(' ') || 'none'
+      console.log(`fga:orphans — ${report.tuplesRead} tuple(s) read, ${report.tenantsDerived}/${report.tenantsTotal} tenant(s) derived`)
+      console.log(`  live objects   ${fmt(report.liveObjects)}`)
+      console.log(`  orphans        ${fmt(report.orphans)}`)
+      console.log(`  in grace       ${fmt(report.inGrace)}`)
+      console.log(`  unreconciled   ${fmt(report.unreconciledTypes)}`)
+      // Fail with a non-zero exit as well as a message.
+      const v = verdict(report)
+      if (!v.ok) {
+        console.error(`fga:orphans failed: ${v.reason}`)
+        process.exit(1)
+      }
+    })
+    await pool.end()
   })
-  await pool.end()
 }

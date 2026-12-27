@@ -173,7 +173,8 @@ for (const rel of runners.filter((f) => existsSync(join(root, f)))) {
   }
 }
 if (process.argv.includes('--list')) for (const [rel, why] of [...entrypoints].sort()) console.log(`entrypoint: ${rel}  (${why})`)
-const BOOTS = /\bbootErrorTracking\s*\(|\bstartServer\s*\(/
+// startServer() and runStoreCommand() both call it first.
+const BOOTS = /\bbootErrorTracking\s*\(|\bstartServer\s*\(|\brunStoreCommand\s*\(/
 const entryOffenders = []
 for (const [rel, why] of entrypoints) {
   const text = read(rel)

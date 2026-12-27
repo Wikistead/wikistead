@@ -7,8 +7,8 @@ import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import postgres from 'postgres'
 import type { OpenFgaClient } from '@openfga/sdk'
-import { fgaClient, isTenantAdmin, resolveFgaReadOnly, runInAuthzScope, SYSTEM_SCOPE } from '@wikistead/authz'
-import { bootErrorTracking } from '@wikistead/hooks'
+import { isTenantAdmin, runInAuthzScope, SYSTEM_SCOPE } from '@wikistead/authz'
+import { runStoreCommand } from '../cli/run-store-command.js'
 import { requireAdminUrl } from '../db/admin-url.js'
 
 export interface ConnectionReportRow { slug: string; delegates: string[]; editedAfterCreation: string[]; trusting: string[] }
@@ -38,22 +38,22 @@ export async function connectionReport(sql: postgres.Sql, fga: OpenFgaClient): P
 
 const isMain = process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])
 if (isMain) {
-  await bootErrorTracking('job:connection-report')
-  // The server finds its own store at boot, so a deployment's environment often does not name one.
-  await resolveFgaReadOnly(process.env, { who: 'connections:report' })
-  const sql = postgres(requireAdminUrl('the connection report'), { max: 1 })
-  try {
-    const report = await runInAuthzScope(SYSTEM_SCOPE, () => connectionReport(sql, fgaClient))
-    if (report.workspaces === 0) throw new Error('read zero workspaces, which is a broken read and not a clean result')
-    console.log(`connections:report: ${report.workspaces} workspace(s) read, ${report.rows.length} with something to list`)
-    const list = (ids: string[]) => ids.join(' ') || 'none'
-    for (const r of report.rows) {
-      console.log(`${r.slug}`)
-      console.log(`  manage connections without being admin: ${list(r.delegates)}`)
-      console.log(`  connections edited after creation:      ${list(r.editedAfterCreation)}`)
-      console.log(`  connections trusting groups or email:   ${list(r.trusting)}`)
+  await runStoreCommand('connection-report', async ({ fga }) => {
+    // The server finds its own store at boot, so a deployment's environment often does not name one.
+    const sql = postgres(requireAdminUrl('the connection report'), { max: 1 })
+    try {
+      const report = await runInAuthzScope(SYSTEM_SCOPE, () => connectionReport(sql, fga))
+      if (report.workspaces === 0) throw new Error('read zero workspaces, which is a broken read and not a clean result')
+      console.log(`connections:report: ${report.workspaces} workspace(s) read, ${report.rows.length} with something to list`)
+      const list = (ids: string[]) => ids.join(' ') || 'none'
+      for (const r of report.rows) {
+        console.log(`${r.slug}`)
+        console.log(`  manage connections without being admin: ${list(r.delegates)}`)
+        console.log(`  connections edited after creation:      ${list(r.editedAfterCreation)}`)
+        console.log(`  connections trusting groups or email:   ${list(r.trusting)}`)
+      }
+    } finally {
+      await sql.end()
     }
-  } finally {
-    await sql.end()
-  }
+  })
 }

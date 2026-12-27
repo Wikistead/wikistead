@@ -85,6 +85,6 @@ describe('search:sync CLI drain (runSearchSync)', () => {
     // A clean queue reports zero for all three counts. The test empties the queue itself so it does not
     // depend on the previous test.
     await runSearchSync(app.searchDriver)
-    expect(await runSearchSync(app.searchDriver)).toEqual({ processed: 0, failed: 0, dropped: 0 })
+    expect(await runSearchSync(app.searchDriver)).toEqual({ processed: 0, failed: 0, dropped: 0, causes: new Map() })
   }, BUDGET)
 })

@@ -12,7 +12,7 @@
 import { createHash } from 'node:crypto'
 import os from 'node:os'
 import postgres from 'postgres'
-import { fgaClient, resolveFgaReadOnly } from '@wikistead/authz'
+import { fgaClient } from '@wikistead/authz'
 import { LogicalSearchDriver } from '../search/index.js'
 import { LogicalStorageDriver } from '../storage/index.js'
 import { appendOperatorEntry } from '../audit/operator-ledger.js'
@@ -20,7 +20,7 @@ import { writeResetManifest } from '../tenant-sweep/write-manifest.js'
 import { runResetSweep } from '../tenant-sweep/run-sweep.js'
 import { reconstructDoomedIds } from '../tenant-sweep/manifest-fga.js'
 import { requireAdminUrl } from '../db/admin-url.js'
-import { bootErrorTracking } from '@wikistead/hooks'
+import { runStoreCommand } from '../cli/run-store-command.js'
 
 // A distinct key range from the other advisory locks, so contention is limited to resets of one tenant.
 // Exported so tests can hold the lock and check that `resetTenant` waits for it.
@@ -165,7 +165,7 @@ export async function cliMain(argv: string[] = process.argv): Promise<void> {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  await bootErrorTracking('job:tenant-reset')
-  await resolveFgaReadOnly(process.env, { who: 'tenant-reset' }) // the environment often names no store
-  void cliMain()
+  await runStoreCommand('tenant-reset', async () => {
+    void cliMain()
+  })
 }

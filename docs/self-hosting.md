@@ -613,7 +613,7 @@ source checkout with the same `.env`, run `pnpm --filter @wikistead/server <name
 | Name | Script in the image | What it does |
 |---|---|---|
 | `migrate` | `dist/migrate.js` | Applies database migrations. With `--ensure-roles`, it only creates or checks the database roles. |
-| `search:sync` | `dist/search-sync.js` | Drains the search outbox into Meilisearch now, instead of waiting for the server. |
+| `search:sync` | `dist/search-sync.js` | Drains the search outbox into Meilisearch now, instead of waiting for the server. With `--all`, queues every page first, which rebuilds the index (after a restore, for example). |
 | `revisions:gc` | `dist/scripts/revisions-gc.js` | Deletes stored revision copies that no revision points at. With `--prune-retention`, it also prunes revisions past retention. The Helm chart runs it on a schedule. |
 | `storage:gc` | `dist/scripts/storage-gc.js` | Removes attachments whose upload never finished, and old soft-deleted attachments. |
 | `storage:purge-inventory` | `dist/scripts/storage-purge-inventory.js` | Finds stored objects left behind before deletions were queued. Dry run by default; `--execute` queues them for deletion. |
