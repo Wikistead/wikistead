@@ -2,7 +2,7 @@
 
 Notable changes to Wikistead, newest first.
 
-## 0.4.2 (2026-12-28)
+## 0.4.2 (2026-12-29)
 
 This release fixes several ways to lose text or files, and several permission problems. Updating is
 recommended for everyone.
@@ -44,6 +44,10 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
   rebuilt with the command. `orphan-claim-sweep`, which ends an admin's temporary access to an abandoned
   draft, also reported success without removing that access. If you ran it before, check who can manage
   those drafts.
+- If the permission store did not answer while a member was being removed, some of that person's direct
+  permissions could stay, and they would apply again if the person came back. Such a removal is now
+  retried until it succeeds.
+- `search-sync` now prints why an entry could not be indexed, not only how many are left.
 - Pages exported as HTML had no images in them. The same browser security setting also blocked images in
   print and the PDF preview.
 - Exporting or printing a code block inside a list or a quote kept only its first line. The page itself
