@@ -3313,5 +3313,11 @@
     "metaAuthentik": "Fügen Sie https://<authentik-host>/application/saml/<application-slug>/metadata/ ein oder das XML, das Sie von der Seite des Providers heruntergeladen haben.",
     "metaKeycloak": "Fügen Sie https://<keycloak-host>/realms/<realm>/protocol/saml/descriptor ein.",
     "metaCustom": "Fügen Sie die Metadaten-URL Ihres Anbieters oder das gesamte Metadaten-XML ein."
+  },
+  "seatPaused": {
+    "title": "Dein Platz in {{workspace}} ist pausiert",
+    "body": "Der Tarif des Arbeitsbereichs hat weniger Plätze als Mitglieder. Von deinen Daten wurde nichts gelöscht. Ein Admin kann deinen Platz wiederherstellen.",
+    "signOut": "Abmelden",
+    "stillTitle": "Was du weiterhin tun kannst"
   }
 }

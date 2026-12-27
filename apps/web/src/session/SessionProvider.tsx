@@ -1,6 +1,6 @@
 import { createContext, useContext, useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense, type ReactNode } from "react";
 import type { EditorUser } from "../editor/Editor";
-import { apiFetch, assetUrl } from "../data/apiClient";
+import { apiFetch, assetUrl, SEAT_PAUSED_EVENT } from "../data/apiClient";
 import { shortPrincipalId } from "../ui/principal-label";
 import { colorFromString } from "../ui/avatar";
 import { makeCollabTokenSource, type CollabTokenSource } from "./collab-token";
@@ -10,6 +10,7 @@ import { isServerFaultError } from "../app/serverFault";
 import { takeEarlyMe } from "./early-me";
 // Lazy: the hold pulls in the auth-card chrome and i18n bootstrap, which nothing else here needs.
 const AccountDeletionHold = lazy(() => import("./AccountDeletionHold").then((m) => ({ default: m.AccountDeletionHold })));
+const SeatPaused = lazy(() => import("./SeatPaused").then((m) => ({ default: m.SeatPaused })));
 
 // Uploaded avatars are relative API paths that need the API base, while OIDC pictures are absolute URLs.
 const normPicture = (p: string | null | undefined): string | null =>
@@ -91,6 +92,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [devMode, setDevMode] = useState<boolean>(!!devToken);
   // Set while the user's own account deletion is pending. The app is not mounted until they choose.
   const [deletionScheduledFor, setDeletionScheduledFor] = useState<string | null>(null);
+  // Set while the plan has paused this member's seat, from /auth/me or from any refused request.
+  const [seatPaused, setSeatPaused] = useState(false);
+  const signedIn = status === "authed";
+  useEffect(() => {
+    // Not while signed out: the sign-in form shows the same refusal itself.
+    if (!signedIn) return;
+    const onPaused = () => setSeatPaused(true);
+    window.addEventListener(SEAT_PAUSED_EVENT, onPaused);
+    return () => window.removeEventListener(SEAT_PAUSED_EVENT, onPaused);
+  }, [signedIn]);
 
   // Bumping this re-runs the bootstrap effect. `retryAuth` also sets `status` to "loading" right away.
   const [bootAttempt, setBootAttempt] = useState(0);
@@ -116,7 +127,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       try {
         // Cookie only. With a dev token this checks for a real session, which must win over the
         // bypass. Without one it decides authed vs anon.
-        type Me = { sub: string; tenantId?: string; canonicalOrigin?: string | null; isAdmin?: boolean; displayName?: string | null; picture?: string | null; deletionScheduledFor?: string | null };
+        type Me = { sub: string; tenantId?: string; canonicalOrigin?: string | null; isAdmin?: boolean; displayName?: string | null; picture?: string | null; deletionScheduledFor?: string | null; deactivated?: boolean };
         // Adopt the probe main.tsx already sent before the first render, if any.
         const me = await (takeEarlyMe<Me | null>() ?? apiFetch<Me>("/auth/me", "")); // cookie
         if (cancelled) return;
@@ -132,8 +143,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setDisplayName(me.displayName ?? null);
         setPicture(normPicture(me.picture));
         setDeletionScheduledFor(me.deletionScheduledFor ?? null);
-        if (me.deletionScheduledFor) {
-          // Held: the server refuses everything else until the user keeps the account.
+        setSeatPaused(me.deactivated === true);
+        if (me.deletionScheduledFor || me.deactivated) {
+          // Held: the server refuses everything outside the hold's own screen.
           setDevMode(false);
           setStatus("authed");
           return;
@@ -173,6 +185,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setPicture(null);
     setIsAdmin(false);
     setDeletionScheduledFor(null);
+    setSeatPaused(false);
     // Drop the credential so a socket opened after sign-out cannot reuse it.
     collab.clear();
     // Recent pages are per-user history, so clear them on a shared device.
@@ -217,6 +230,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             onKept={() => { setDeletionScheduledFor(null); retryAuth(); }}
             onSignOut={logout}
           />
+        </Suspense>
+      </SessionContext.Provider>
+    );
+  }
+  if (seatPaused && status === "authed") {
+    return (
+      <SessionContext.Provider value={value}>
+        <Suspense fallback={null}>
+          <SeatPaused onSignOut={logout} />
         </Suspense>
       </SessionContext.Provider>
     );

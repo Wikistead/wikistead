@@ -11,6 +11,7 @@ const ME_TENANT = "19bb5589-f194-4927-b702-aa99e46a6f34";
 
 vi.mock("../data/apiClient", () => ({
   assetUrl: (p: string) => p,
+  SEAT_PAUSED_EVENT: "wks:seat-paused",
   apiFetch: vi.fn(async (path: string) => {
     if (path === "/auth/me") return { sub: "wlocal_abc", tenantId: ME_TENANT, isAdmin: false, displayName: "admin", picture: null };
     if (path === "/auth/collab-token") return { token: "header.e30.sig", expiresInSeconds: 300 };

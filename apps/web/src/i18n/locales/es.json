@@ -3313,5 +3313,11 @@
     "metaAuthentik": "Pega https://<authentik-host>/application/saml/<application-slug>/metadata/ o el XML descargado de la página del proveedor.",
     "metaKeycloak": "Pega https://<keycloak-host>/realms/<realm>/protocol/saml/descriptor.",
     "metaCustom": "Pega la URL de metadatos de tu proveedor o todo su XML de metadatos."
+  },
+  "seatPaused": {
+    "title": "Tu plaza en {{workspace}} está en pausa",
+    "body": "El plan del espacio de trabajo tiene menos plazas que miembros. No se ha eliminado nada tuyo. Un administrador puede devolverte la plaza.",
+    "signOut": "Cerrar sesión",
+    "stillTitle": "Lo que aún puedes hacer"
   }
 }

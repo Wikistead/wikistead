@@ -91,12 +91,13 @@ import { aiTransformPlugin } from './routes/ai-transform.js'
 import { aiAssistantPlugin } from './routes/ai-assistant.js'
 import { registerRequestSpans, withSpan } from './telemetry/tracing.js'
 import { workspaceRemovalPlugin, isFrozenWrite } from './routes/workspace-removal.js'
-import { accountDeletionPlugin, ACCOUNT_DELETION_PATH } from './routes/account-deletion.js'
+import { accountDeletionPlugin } from './routes/account-deletion.js'
 import { dataExportPlugin } from './routes/data-export.js'
 import { leaveWorkspacePlugin } from './routes/leave-workspace.js'
 import { problem, problemFromLegacy, tooManyRequests, defaultProblemCode } from './problem.js'
 import { maskLogUrl, maskLogLine } from './log-url.js'
 import { reportMemberActivity } from './activity/sink.js'
+import { allowedDuringDeletionHold, allowedWhileSeatPaused } from './auth/member-hold.js'
 
 // Routes that issue or revoke a credential, refused to narrowed keys. Keyed by "METHOD pattern" with
 // the registered route pattern. The list must be complete on its own: the narrowed-key route table does
@@ -113,15 +114,6 @@ const CREDENTIAL_MINTING_ROUTES = new Set([
   'GET /spaces/:spaceId/share-links',
   'DELETE /share-links/:id',
 ])
-
-// What a session on the account-deletion interstitial may still do. Paths match exactly.
-function allowedDuringDeletionHold(method: string, url: string): boolean {
-  const path = url.split('?', 1)[0]
-  if (path === '/auth/me') return method === 'GET'
-  if (path === '/auth/logout') return method === 'POST'
-  if (path === ACCOUNT_DELETION_PATH) return method === 'GET' || method === 'DELETE'
-  return false
-}
 
 // Routes no API key may reach, whatever its scope: removing the workspace, deleting or leaving an
 // account and exporting personal data require a signed-in browser session.
@@ -431,9 +423,6 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
     let claimedTenant = ''
     // The sid of a session held on the account-deletion interstitial (see below the binding).
     let deletionHoldSid: string | null = null
-    // Bearer principals have no session record, so their deletion hold is read from the member row.
-    // API keys are revoked when deletion is scheduled, and guests are not members.
-    let deletionHoldByRow = false
     const resolvePrincipal = async (): Promise<void> => {
       // Browser members: host-only session cookie. No cookie falls through to Bearer. A cookie for
       // another tenant is rejected and cleared.
@@ -461,7 +450,6 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
       // Dev bypass, disabled in production.
       if (process.env.NODE_ENV !== 'production' && token === 'dev-token') {
         req.user = { sub: 'dev-user', groups: [] }
-        deletionHoldByRow = true
         emit({ type: 'auth.success', tenantId: req.tenant.id, actorId: 'dev-user', method: 'dev' })
         return
       }
@@ -495,7 +483,6 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
             return
           }
           req.user = result
-          deletionHoldByRow = true
           emit({ type: 'auth.success', tenantId: req.tenant.id, actorId: result.sub, method: provider.name })
           return
         }
@@ -615,7 +602,6 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
         const { externalSubViolation } = await import('./auth/reserved-subs.js')
         if (externalSubViolation(m.sub)) throw new Error('reserved subject')
         req.user = { sub: m.sub, groups: m.groups }
-        deletionHoldByRow = true
         // Cross-checked below. The Host remains authoritative.
         claimedTenant = m.tenantId
         emit({ type: 'auth.success', tenantId: req.tenant.id, actorId: m.sub, method: 'oidc' })
@@ -643,18 +629,21 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
       return
     }
 
-    // ── The "Keep my account" interstitial ─────────────────────────────────────
-    // While the person's own deletion request is pending, the session is limited to the interstitial
-    // routes. Re-read from the member row each time so a cancellation releases it at once.
-    if (deletionHoldSid || deletionHoldByRow) {
-      const [m] = await req.db.sql<[{ deletion_requested_at: Date | null }?]>`
-        SELECT deletion_requested_at FROM members WHERE sub = ${req.user.sub}`
-      if (!m?.deletion_requested_at) {
-        if (deletionHoldSid) await clearSessionDeletionPending(valkey, deletionHoldSid)
-      } else if (!allowedDuringDeletionHold(req.method, req.url)) {
-        await problem(reply, 403, 'account_deletion_scheduled', 'your account is scheduled for deletion; keep it or sign out')
-        return
-      }
+    // ── Held members ───────────────────────────────────────────────────────────
+    // A pending deletion of their own account, or a seat paused by the plan, limits a member to the
+    // routes of the screen that explains it. Neither changes OpenFGA, so both are read from the member
+    // row on every request, whatever the credential. The session is kept, so access returns by itself
+    // when the hold ends. No row is not a hold: membership through a group is valid without one.
+    const [m] = await req.db.sql<[{ deactivated_at: Date | null; deletion_requested_at: Date | null }?]>`
+      SELECT deactivated_at, deletion_requested_at FROM members WHERE sub = ${req.user.sub}`
+    if (deletionHoldSid && !m?.deletion_requested_at) await clearSessionDeletionPending(valkey, deletionHoldSid)
+    if (m?.deletion_requested_at && !allowedDuringDeletionHold(req.method, req.url)) {
+      await problem(reply, 403, 'account_deletion_scheduled', 'your account is scheduled for deletion; keep it or sign out')
+      return
+    }
+    if (m?.deactivated_at && !allowedWhileSeatPaused(req.method, req.url)) {
+      await problem(reply, 403, 'member_deactivated', 'account deactivated by a plan change')
+      return
     }
   })
 

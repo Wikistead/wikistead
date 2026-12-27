@@ -3377,5 +3377,11 @@
     "metaAuthentik": "Вставьте https://<authentik-host>/application/saml/<application-slug>/metadata/ или XML, скачанный со страницы провайдера.",
     "metaKeycloak": "Вставьте https://<keycloak-host>/realms/<realm>/protocol/saml/descriptor.",
     "metaCustom": "Вставьте URL метаданных вашего провайдера или весь XML с метаданными."
+  },
+  "seatPaused": {
+    "title": "Ваше место в {{workspace}} приостановлено",
+    "body": "В тарифе рабочего пространства меньше мест, чем участников. Ваши данные не удалены. Администратор может вернуть вам место.",
+    "signOut": "Выйти",
+    "stillTitle": "Что вы ещё можете сделать"
   }
 }

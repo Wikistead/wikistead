@@ -3310,5 +3310,11 @@
     "metaAuthentik": "https://<authentik-host>/application/saml/<application-slug>/metadata/ 를 붙여넣거나, 제공자 페이지에서 내려받은 XML을 붙여넣으세요.",
     "metaKeycloak": "https://<keycloak-host>/realms/<realm>/protocol/saml/descriptor 를 붙여넣으세요.",
     "metaCustom": "제공자의 메타데이터 URL 또는 메타데이터 XML 전체를 붙여넣으세요."
+  },
+  "seatPaused": {
+    "title": "{{workspace}}에서 회원님의 이용이 일시 중지되었습니다",
+    "body": "워크스페이스 요금제의 좌석 수보다 멤버가 많습니다. 회원님의 데이터는 삭제되지 않았습니다. 관리자가 좌석을 복원하면 다시 사용할 수 있습니다.",
+    "signOut": "로그아웃",
+    "stillTitle": "지금 할 수 있는 일"
   }
 }

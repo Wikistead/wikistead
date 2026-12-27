@@ -3313,5 +3313,11 @@
     "metaAuthentik": "Collez https://<authentik-host>/application/saml/<application-slug>/metadata/ ou le XML téléchargé depuis la page du fournisseur.",
     "metaKeycloak": "Collez https://<keycloak-host>/realms/<realm>/protocol/saml/descriptor.",
     "metaCustom": "Collez l’URL de métadonnées de votre fournisseur ou l’intégralité de son XML de métadonnées."
+  },
+  "seatPaused": {
+    "title": "Votre place dans {{workspace}} est suspendue",
+    "body": "Le forfait de l'espace de travail compte moins de places que de membres. Rien de ce qui vous appartient n'a été supprimé. Un administrateur peut rétablir votre place.",
+    "signOut": "Se déconnecter",
+    "stillTitle": "Ce que vous pouvez encore faire"
   }
 }
