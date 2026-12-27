@@ -7,7 +7,7 @@ import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import postgres from 'postgres'
 import type { OpenFgaClient } from '@openfga/sdk'
-import { fgaClient, isTenantAdmin, runInAuthzScope, SYSTEM_SCOPE } from '@wikistead/authz'
+import { fgaClient, isTenantAdmin, resolveFgaReadOnly, runInAuthzScope, SYSTEM_SCOPE } from '@wikistead/authz'
 import { bootErrorTracking } from '@wikistead/hooks'
 import { requireAdminUrl } from '../db/admin-url.js'
 
@@ -39,6 +39,8 @@ export async function connectionReport(sql: postgres.Sql, fga: OpenFgaClient): P
 const isMain = process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])
 if (isMain) {
   await bootErrorTracking('job:connection-report')
+  // The server finds its own store at boot, so a deployment's environment often does not name one.
+  await resolveFgaReadOnly(process.env, { who: 'connections:report' })
   const sql = postgres(requireAdminUrl('the connection report'), { max: 1 })
   try {
     const report = await runInAuthzScope(SYSTEM_SCOPE, () => connectionReport(sql, fgaClient))

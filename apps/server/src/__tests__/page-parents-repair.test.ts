@@ -141,3 +141,18 @@ describe('fga:resync', () => {
     }
   }, 120_000)
 })
+
+describe('the scripts on a deployment that names no store', () => {
+  it.each(['page-parents-repair', 'connection-report'])('%s looks the store up', async (name) => {
+    const server = resolve(import.meta.dirname, '..', '..')
+    const env: Record<string, string | undefined> = { ...process.env }
+    delete env.OPENFGA_STORE_ID
+    delete env.OPENFGA_MODEL_ID
+    const out = await promisify(execFile)(
+      process.execPath, ['--import', 'tsx', resolve(server, 'src', 'scripts', `${name}.ts`)],
+      { env, cwd: server, timeout: 110_000, killSignal: 'SIGKILL' },
+    ).then((r) => r.stdout, (e: { stdout: string; stderr: string }) => e.stdout + e.stderr)
+    // A suite running beside this one may have made a second store of the same name, which is refused.
+    expect(out).toMatch(/openfga-resolve: store=\S+ \(found\)|more than one store is named/)
+  }, 120_000)
+})
