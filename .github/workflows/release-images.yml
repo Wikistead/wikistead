@@ -205,5 +205,11 @@ jobs:
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
           else
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag --draft
           fi
+          # The install instructions download these from the latest release. GitHub renames an asset that
+          # starts with a dot, so .env.example is attached as example.env.
+          cp deploy/compose/.env.example "$RUNNER_TEMP/example.env"
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            deploy/compose/docker-compose.yml deploy/compose/Caddyfile deploy/compose/install.sh "$RUNNER_TEMP/example.env"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
