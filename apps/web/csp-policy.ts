@@ -8,7 +8,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, sep } from "node:path";
-import type { Plugin } from "vite";
+import type { Plugin, Rollup } from "vite";
 import { EXCALIDRAW_ASSET_PATH } from "./excalidraw-asset-path";
 
 /**
@@ -131,3 +131,13 @@ export function excalidrawFontSourcePlugin(): Plugin {
     },
   };
 }
+
+/**
+ * Rollup `manualChunks`: the modules Excalidraw's font worker shares with the rest of Excalidraw get a chunk
+ * of their own. Otherwise they land in an app chunk, and the worker fails loading code that needs a page.
+ */
+export const excalidrawWorkerChunks: Rollup.GetManualChunk = (id, { getModuleInfo }) => {
+  const importers = getModuleInfo(id)?.importers ?? [];
+  const isSubset = (file: string) => /\/@excalidraw\/excalidraw\/dist\/\w+\/subset-\w+\.chunk\.js$/.test(file);
+  return importers.some(isSubset) && !importers.every(isSubset) ? "excalidraw-shared" : undefined;
+};
