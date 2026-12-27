@@ -33,6 +33,11 @@ describe('files over MCP', () => {
     expect(doc.confirmed.text).toBe(`attached my [notes].txt (5 bytes). Markdown:\n[my notes .txt](wks-attachment:${doc.id})`)
     const pic = await upload(pageId, 'a.png', 'image/png', '\x89PNG')
     expect(pic.confirmed.text).toContain(`\n![a.png](wks-attachment:${pic.id})`)
+    // Until a publish uses them, the files are as private as the draft.
+    expect((await f.tool(reader, 'get_attachments', { pageId })).text).toBe('no files')
+    expect((await f.tool(reader, 'get_attachments', { pageId, attachmentId: doc.id })).text).toBe('error: attachment not found')
+    await f.setDraft(pageId, `x\n\n[my notes .txt](wks-attachment:${doc.id})\n\n![a.png](wks-attachment:${pic.id})\n`)
+    expect((await f.tool(owner, 'publish_page', { pageId })).text).not.toMatch(/^error/)
     expect((await f.tool(reader, 'get_attachments', { pageId })).text).toContain(`- my [notes].txt (${doc.id}) · text/plain · 5 bytes`)
     const link = (await f.tool(reader, 'get_attachments', { pageId, attachmentId: doc.id })).text.split('\n')[1]!
     expect(await (await fetch(link)).text()).toBe('hello')

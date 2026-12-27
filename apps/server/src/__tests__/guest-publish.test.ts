@@ -39,7 +39,8 @@ beforeAll(async () => {
   spaceId = (await createSpace(db, fgaClient, { tenantId: TENANT, userId: 'dev-user', plan: 'free', name: 'guest-pub-space' })).id
   pageA = (await createPage(db, fgaClient, app.searchDriver, { tenantId: TENANT, spaceId, userId: 'dev-user', title: 'Guest A' })).id
   pageB = (await createPage(db, fgaClient, app.searchDriver, { tenantId: TENANT, spaceId, userId: 'dev-user', title: 'Guest B' })).id
-  await admin`UPDATE pages SET ydoc = ${ydoc(`# A\n\n${WORD} body\n`)} WHERE id = ${pageA}`
+  // The image is in the body the edit guest publishes below: a view guest sees only published files.
+  await admin`UPDATE pages SET ydoc = ${ydoc(`# A\n\n${WORD} body\n\n![a](wks-attachment:${attA})\n`)} WHERE id = ${pageA}`
   // A confirmed attachment on each page. presignGet needs no bytes because only the authorization is under test.
   await admin`INSERT INTO attachments (id, tenant_id, page_id, filename, content_type, s3_key, status, size_bytes, confirmed_at) VALUES
     (${attA}, ${TENANT}, ${pageA}, 'a.png', 'image/png', ${`${TENANT}/gp/${attA}.png`}, 'confirmed', 1, now()),
