@@ -42,6 +42,19 @@ describe("dialog bounds", () => {
     expect(content.firstElementChild).toBe(anchor);
     expect(anchor?.querySelector('[data-slot="dialog-close"]')).not.toBeNull();
   });
+  // The corner position itself is layout, which only a real browser computes: these hold its causes.
+  it("spans the anchor so the button reaches the corner in a grid and in a flex column", () => {
+    const anchor = cls(render({ className: "flex flex-col" }).querySelector('[data-slot="dialog-close-anchor"]'));
+    expect(anchor).toContain("w-full");
+    expect(anchor).not.toContain("w-0");
+  });
+  const titlePad = "[&_[data-slot=dialog-title]]:pr-6";
+  it("keeps titles out from under the close button", () => {
+    expect(cls(render())).toContain(titlePad);
+  });
+  it("adds no title padding without a close button", () => {
+    expect(cls(render({ showCloseButton: false }))).not.toContain(titlePad);
+  });
   it("renders no anchor without a close button", () => {
     expect(render({ showCloseButton: false }).querySelector('[data-slot="dialog-close-anchor"]')).toBeNull();
   });
