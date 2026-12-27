@@ -159,16 +159,12 @@ describe('a refused removal is not reported as success', () => {
 // setPagePublic re-checks private after writing the grant (a concurrent setPagePrivate) and revokes
 // it. A failure of that revoke must be reported.
 const raceThenRefuseDeletes = () => {
-  let privateReads = 0
+  let privateChecks = 0
   return Object.assign(Object.create(Object.getPrototypeOf(fgaClient) as object), fgaClient, {
     // not private when first asked (so the grant is written), private afterwards
-    read: async (body: { object?: string; relation?: string }, ...rest: unknown[]) => {
-      if (body?.relation === 'private') {
-        privateReads += 1
-        if (privateReads > 1) return { tuples: [{ key: { user: 'user:*', relation: 'private', object: body.object } }] }
-        return { tuples: [] }
-      }
-      return (fgaClient.read as (b: unknown, ...r: unknown[]) => Promise<unknown>).call(fgaClient, body, ...rest)
+    check: async (body: { relation?: string }, ...rest: unknown[]) => {
+      if (body?.relation === 'private') return { allowed: ++privateChecks > 1 }
+      return (fgaClient.check as (b: unknown, ...r: unknown[]) => Promise<unknown>).call(fgaClient, body, ...rest)
     },
     write: async (body: { deletes?: unknown[] }, ...rest: unknown[]) => {
       if (body?.deletes?.length) throw new Error('the permission store is unavailable')

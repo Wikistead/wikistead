@@ -3,10 +3,13 @@
 // Per workspace: who may manage connections without being an admin, which connections were edited
 // after they were created, and which trust the provider's groups or email addresses. Prints ids only.
 // A past edit cannot be told from a legitimate one, so this decides nothing and changes nothing.
+import { realpathSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import postgres from 'postgres'
 import type { OpenFgaClient } from '@openfga/sdk'
 import { fgaClient, isTenantAdmin, runInAuthzScope, SYSTEM_SCOPE } from '@wikistead/authz'
 import { bootErrorTracking } from '@wikistead/hooks'
+import { requireAdminUrl } from '../db/admin-url.js'
 
 export interface ConnectionReportRow { slug: string; delegates: string[]; editedAfterCreation: string[]; trusting: string[] }
 
@@ -33,10 +36,10 @@ export async function connectionReport(sql: postgres.Sql, fga: OpenFgaClient): P
   return { workspaces: tenants.length, rows }
 }
 
-const isMain = /connection-report\.(ts|js)$/.test(process.argv[1] ?? '')
+const isMain = process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])
 if (isMain) {
   await bootErrorTracking('job:connection-report')
-  const sql = postgres(process.env.DATABASE_ADMIN_URL ?? process.env.DATABASE_URL!, { max: 1 })
+  const sql = postgres(requireAdminUrl('the connection report'), { max: 1 })
   try {
     const report = await runInAuthzScope(SYSTEM_SCOPE, () => connectionReport(sql, fgaClient))
     if (report.workspaces === 0) throw new Error('read zero workspaces, which is a broken read and not a clean result')

@@ -27,6 +27,8 @@
     "fga:seed": "tsx --env-file=../../.env ../../infra/openfga/seed.ts",
     "fga:resync": "tsx --env-file=../../.env ../../infra/openfga/resync.ts",
     "fga:orphans": "tsx --env-file=../../.env src/scripts/orphan-tuple-count.ts",
+    "page-parents:repair": "tsx --env-file=../../.env src/scripts/page-parents-repair.ts",
+    "connections:report": "tsx --env-file=../../.env src/scripts/connection-report.ts",
     "fga:migrate-comment-direct": "tsx --env-file=../../.env ../../infra/openfga/migrate-comment-direct.ts",
     "db:seed": "tsx --env-file=../../.env ../../infra/db/seed.ts",
     "storage:gc": "tsx --env-file=../../.env src/scripts/storage-gc.ts",

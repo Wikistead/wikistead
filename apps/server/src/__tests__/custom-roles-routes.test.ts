@@ -169,7 +169,7 @@ describe('split-verb route gates', () => {
     const pageId = await makePage('trash-not-found')
     // Before trashing, the manager can perform the operation.
     await grantPageAccess(db, fgaClient, driver, { pageId, tenantId: tenant.id, userId: 'dev-user', grantee: 'user:crrsplit-pre', relation: 'view' })
-    expect(await isPagePrivate(db, fgaClient, { pageId, userId: 'dev-user' })).toBe(false)
+    expect(await isPagePrivate(db, fgaClient, { pageId, userId: 'dev-user' })).toMatchObject({ private: false })
     await trashPage(db, fgaClient, driver, { pageId, userId: 'dev-user' })
     // Trashed: every share-class call returns 404, never 403, so it is indistinguishable from a missing page.
     const expect404 = (p: Promise<unknown>, label: string) => expect(p, label).rejects.toMatchObject({ statusCode: 404 })

@@ -1510,7 +1510,7 @@
     "restrictedNote": "{{count}} removed from this page.",
     "restrictedOpen": "Review",
     "accessInvited": "Only people invited",
-    "accessInvitedHint": "Only the people above can open this page. Space members get no access from the space, and child pages keep their own setting.",
+    "accessInvitedHint": "Only the people above can open this page. Space members get no access from the space, here or on its child pages.",
     "accessSpace": "Same as {{space}}",
     "accessSpaceHint": "Whoever can open this space opens this page with their space permission. The people listed above can open it too.",
     "accessLink": "Anyone with the link, no account needed",
@@ -1525,7 +1525,8 @@
     "linksOffAction": "Turn off",
     "restrictedCheckFailed": "Could not check who is removed from this page.",
     "linksOnDraft": "This page has not been published yet. People who open the link will see no content until you publish it.",
-    "thisSpace": "the space"
+    "thisSpace": "the space",
+    "closedAbove": "A page above this one is set to Only people invited, so this page is too. To open it up, change that page or move this one."
   },
   "permissions": {
     "relation": "Relation",
@@ -3152,7 +3153,8 @@
     "extensionPackageTooLarge": "This extension package is larger than this workspace allows.",
     "nameTooLong": "Names and titles can be at most 200 characters.",
     "clientSecretRequired": "Enter the client secret again. The saved one is not sent to a different issuer or client.",
-    "connectionChanged": "Someone else changed this connection. Reload the page and try again."
+    "connectionChanged": "Someone else changed this connection. Reload the page and try again.",
+    "pageMovedConcurrently": "Someone else moved this page at the same time. Try again."
   },
   "generalAccess": {
     "invited": "Only people invited",

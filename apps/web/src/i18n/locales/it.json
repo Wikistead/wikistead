@@ -1510,7 +1510,7 @@
     "restrictedNote": "{{count}} tolte da questa pagina.",
     "restrictedOpen": "Rivedi",
     "accessInvited": "Solo persone invitate",
-    "accessInvitedHint": "Solo le persone qui sopra possono aprire questa pagina. I membri dello spazio non ricevono accesso dallo spazio e le sottopagine mantengono la propria impostazione.",
+    "accessInvitedHint": "Solo le persone qui sopra possono aprire questa pagina. I membri dello spazio non ricevono accesso dallo spazio, nemmeno alle sue sottopagine.",
     "accessSpace": "Come {{space}}",
     "accessSpaceHint": "Chi può aprire questo spazio apre questa pagina con il proprio permesso sullo spazio. Anche le persone elencate sopra.",
     "accessLink": "Chiunque abbia il link, senza account",
@@ -1525,7 +1525,8 @@
     "linksOffAction": "Interrompi",
     "restrictedCheckFailed": "Impossibile verificare chi è stato tolto da questa pagina.",
     "linksOnDraft": "Questa pagina non è ancora pubblicata. Chi apre il link non vedrà alcun contenuto finché non la pubblichi.",
-    "thisSpace": "lo spazio"
+    "thisSpace": "lo spazio",
+    "closedAbove": "Una pagina superiore è impostata su Solo persone invitate, quindi lo è anche questa. Per aprirla, modifica quella pagina o sposta questa."
   },
   "permissions": {
     "relation": "Relazione",
@@ -3151,7 +3152,8 @@
     "extensionPackageTooLarge": "Questo pacchetto di estensione supera la dimensione consentita in questo spazio di lavoro.",
     "nameTooLong": "Nomi e titoli possono avere al massimo 200 caratteri.",
     "clientSecretRequired": "Inserisci di nuovo il client secret. Quello salvato non viene inviato a un altro emittente o client.",
-    "connectionChanged": "Qualcun altro ha modificato questa connessione. Ricarica la pagina e riprova."
+    "connectionChanged": "Qualcun altro ha modificato questa connessione. Ricarica la pagina e riprova.",
+    "pageMovedConcurrently": "Qualcun altro ha spostato questa pagina nello stesso momento. Riprova."
   },
   "generalAccess": {
     "invited": "Solo persone invitate",

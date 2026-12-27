@@ -1510,7 +1510,7 @@
     "restrictedNote": "{{count}} quitado(s) de esta página.",
     "restrictedOpen": "Revisar",
     "accessInvited": "Solo personas invitadas",
-    "accessInvitedHint": "Solo las personas de arriba pueden abrir esta página. Los miembros del espacio no reciben acceso desde el espacio, y las subpáginas conservan su propia configuración.",
+    "accessInvitedHint": "Solo las personas de arriba pueden abrir esta página. Los miembros del espacio no reciben acceso desde el espacio, tampoco a sus subpáginas.",
     "accessSpace": "Igual que {{space}}",
     "accessSpaceHint": "Quien puede abrir este espacio abre esta página con su permiso en el espacio. Las personas de la lista de arriba también.",
     "accessLink": "Cualquiera con el enlace, sin cuenta",
@@ -1525,7 +1525,8 @@
     "linksOffAction": "Dejar de compartir",
     "restrictedCheckFailed": "No se pudo comprobar a quién se ha quitado de esta página.",
     "linksOnDraft": "Esta página aún no se ha publicado. Quien abra el enlace no verá contenido hasta que la publique.",
-    "thisSpace": "el espacio"
+    "thisSpace": "el espacio",
+    "closedAbove": "Una página superior está configurada como Solo personas invitadas, así que esta también. Para abrirla, cambia esa página o mueve esta."
   },
   "permissions": {
     "relation": "Relación",
@@ -3151,7 +3152,8 @@
     "extensionPackageTooLarge": "Este paquete de extensión supera el tamaño que permite este espacio de trabajo.",
     "nameTooLong": "Los nombres y los títulos pueden tener como máximo 200 caracteres.",
     "clientSecretRequired": "Vuelve a introducir el secreto de cliente. El guardado no se envía a otro emisor ni a otro cliente.",
-    "connectionChanged": "Otra persona cambió esta conexión. Vuelve a cargar la página e inténtalo de nuevo."
+    "connectionChanged": "Otra persona cambió esta conexión. Vuelve a cargar la página e inténtalo de nuevo.",
+    "pageMovedConcurrently": "Otra persona movió esta página al mismo tiempo. Inténtalo de nuevo."
   },
   "generalAccess": {
     "invited": "Solo personas invitadas",

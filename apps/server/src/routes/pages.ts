@@ -55,6 +55,11 @@ import { assertGranteeIsMember } from '../auth/member-principal.js'
 import { requireBody } from './require-body.js'
 import { extractFrontmatterIcon } from '../page-icon.js'
 import { pageEventDisposition } from '../page-disposition.js'
+import {
+  PRIVATE_MARKERS, PUBLIC_GRANT, PARENT_CASCADING_LEAVES, hasPublicGrant, isEffectivelyPrivate, stripPublicGrant, writePrivateMarkers,
+  lockPageRow, lockPageTree, reconcilePageParent, rescuePagesPointingInto, settlePageParent,
+} from '../page-parent.js'
+export { PARENT_CASCADING_LEAVES }
 import { problem, problemFromLegacy, tooManyRequests } from '../problem.js'
 import { API_RATE_LIMIT_WINDOW_S } from '../rate-limit.js'
 import { maskLinkId } from '../log-url.js'
@@ -123,7 +128,7 @@ const decodePositionCursor = (c: string | undefined): { position: number; at: st
   // `at` is cast `::numeric` in SQL. Reject a tampered value here so it restarts instead of a 500.
   return Number.isFinite(position) && at !== '' && Number.isFinite(Number(at)) ? { position, at } : null
 }
-export interface Page { id: string; tenantId: string; spaceId: string; parentId: string | null; title: string; position: number; createdAt: Date; updatedAt: Date; capability?: 'view' | 'edit'; hasUnpublishedChanges?: boolean; published?: boolean; canManage?: boolean; canModerate?: boolean; canComment?: boolean; canTrash?: boolean; canShareLinks?: boolean; private?: boolean; frozen?: 'full' | 'guests' | null; createdBy?: string | null; updatedBy?: string | null; taskDone?: number; taskTotal?: number; icon?: string | null;
+export interface Page { id: string; tenantId: string; spaceId: string; parentId: string | null; title: string; position: number; createdAt: Date; updatedAt: Date; capability?: 'view' | 'edit'; hasUnpublishedChanges?: boolean; published?: boolean; canManage?: boolean; canModerate?: boolean; canComment?: boolean; canTrash?: boolean; canShareLinks?: boolean; private?: boolean; privateInherited?: boolean; frozen?: 'full' | 'guests' | null; createdBy?: string | null; updatedBy?: string | null; taskDone?: number; taskTotal?: number; icon?: string | null;
   // Author display name/avatar, only on getPage. A null name means the client shows its own short label.
   createdByName?: string | null; createdByHasAvatar?: boolean; updatedByName?: string | null; updatedByHasAvatar?: boolean }
 function toPage(r: PageRow): Page {
@@ -535,7 +540,7 @@ export async function getPage(db: TenantDb, fga: OpenFgaClient, args: { pageId: 
   const canComment = await check(fga, `user:${args.userId}`, 'comment', { type: 'page', id: args.pageId })
   const canTrash = canManage || (await check(fga, `user:${args.userId}`, 'trash', { type: 'page', id: args.pageId }))
   const canShareLinks = canManage || (await check(fga, `user:${args.userId}`, 'linkShare', { type: 'page', id: args.pageId }))
-  const isPrivate = await readPagePrivate(fga, args.pageId)
+  const privacy = await privacyOf(fga, args.pageId, row.parent_id)
   // Shown to any viewer: freezing only removes access, so the flag reveals nothing.
   const frozen = await readPageFrozen(fga, args.pageId)
   // The author subs are server-stored and resolved on the caller's RLS handle, so cross-tenant or
@@ -543,7 +548,7 @@ export async function getPage(db: TenantDb, fga: OpenFgaClient, args: { pageId: 
   const authorIds = await resolveAuthorIdentities(db, [row.created_by, row.updated_by].filter((s): s is string => s != null))
   const createdByA = authorFields(authorIds, row.created_by)
   const updatedByA = authorFields(authorIds, row.updated_by)
-  return { ...toPage(row), capability: access.readOnly ? 'view' : 'edit', canManage, canModerate, canComment, canTrash, canShareLinks, private: isPrivate, frozen,
+  return { ...toPage(row), capability: access.readOnly ? 'view' : 'edit', canManage, canModerate, canComment, canTrash, canShareLinks, ...privacy, frozen,
     createdByName: createdByA.name, createdByHasAvatar: createdByA.hasAvatar, updatedByName: updatedByA.name, updatedByHasAvatar: updatedByA.hasAvatar }
 }
 
@@ -1163,15 +1168,6 @@ export async function listAllPageRestrictions(
   return out
 }
 
-// Private pages cut space-inherited access, leaving only direct grants. The marker is a pair because
-// OpenFGA's `user:*` matches only user principals: without `share_link:*` a space-link guest would
-// still read the page through the space. Both are always written and deleted together, so readers
-// check `user:*` alone.
-const PRIVATE_MARKERS = (pageId: string) => [
-  { user: 'user:*', relation: 'private', object: `page:${pageId}` },
-  { user: 'share_link:*', relation: 'private', object: `page:${pageId}` },
-]
-const PUBLIC_GRANT = (pageId: string) => ({ user: 'user:*', relation: 'view_base', object: `page:${pageId}` })
 // Folder-inherited grants require `published`, so a draft stays creator-only until its first
 // publish. A pair for the same reason as PRIVATE_MARKERS.
 const PUBLISHED_MARKERS = (pageId: string) => [
@@ -1208,17 +1204,7 @@ export async function setPagePrivate(
     }
     const os: string[] = []
     for (const id of subtree) os.push(await enqueueOutbox(tx, { tenantId: args.tenantId, pageId: id, operation: 'upsert' }))
-    // OpenFGA fails the whole batch if a tuple exists. Retry marker by marker so a legacy page with
-    // only `user:*` still gets `share_link:*`.
-    try {
-      await writeTuples(fga, PRIVATE_MARKERS(args.pageId))
-    } catch (e) {
-      // Checked by error code because the tuple helper rewrites the store's message.
-      if (!isAlreadyConverged(e)) throw e
-      for (const m of PRIVATE_MARKERS(args.pageId)) {
-        await writeTuples(fga, [m]).catch((e2) => { if (!isAlreadyConverged(e2)) throw e2 })
-      }
-    }
+    await writePrivateMarkers(fga, args.pageId)
     return os
   })
   // Strip each page's public grant one by one (a batch would fail if any page was not public). The
@@ -1359,8 +1345,9 @@ export async function setPagePublic(
   await requireNotTrashed(db, args.pageId)
   const [p] = await db.sql<{ published_at: Date | null }[]>`SELECT published_at FROM pages WHERE id = ${args.pageId}`
   if (!p || p.published_at == null) throw Object.assign(new Error('only a published page can be made public'), { statusCode: 400 })
-  // Checked as late as possible. The re-check after the write closes the remaining race.
-  if (await readPagePrivate(fga, args.pageId)) throw Object.assign(new Error('a private page cannot be made public'), { statusCode: 409 })
+  // Private by its own marker or a folder's. Checked as late as possible. The re-check after the write
+  // closes the remaining race.
+  if (await isEffectivelyPrivate(fga, args.pageId)) throw Object.assign(new Error('a private page cannot be made public'), { statusCode: 409 })
   const oid = await db.tx(async (tx) => {
     if (args.plan !== undefined) {
       await auditIfEntitled(tx, { id: args.tenantId, plan: args.plan }, { actor: `user:${args.userId}`, action: 'page.made_public', target: `page:${args.pageId}` })
@@ -1373,9 +1360,9 @@ export async function setPagePublic(
     await writeTuples(fga, [PUBLIC_GRANT(args.pageId)]) // view_base@user:*, so is_public flips true on reindex
     return o
   })
-  // A concurrent setPagePrivate may have run between the check and the write. Re-read, and if the
-  // page is now private, remove the grant so private always wins.
-  if (await readPagePrivate(fga, args.pageId)) {
+  // The page or a folder above it may have become private between the check and the write. Re-read,
+  // and if so remove the grant so private always wins.
+  if (await isEffectivelyPrivate(fga, args.pageId)) {
     // A failed delete leaves the private page world-readable, so it propagates instead of the 409.
     await deleteTuples(fga, [PUBLIC_GRANT(args.pageId)]).catch((e) => { if (!isAlreadyConverged(e)) throw e })
     throw Object.assign(new Error('a private page cannot be made public'), { statusCode: 409 })
@@ -1441,9 +1428,7 @@ export async function setTenantPublicCopyAllowed(db: TenantDb, tenantId: string,
 export async function isPagePublic(db: TenantDb, fga: OpenFgaClient, args: { pageId: string; userId: string }): Promise<boolean> {
   await requireVerb(fga, args.userId, args.pageId, 'share')
   await requireNotTrashed(db, args.pageId)
-  // view_base accepts only user:* directly (model.fga), at most one tuple exists.
-  const { tuples } = await fga.read({ object: `page:${args.pageId}`, relation: 'view_base' })
-  return (tuples ?? []).some(({ key }) => key?.relation === 'view_base' && key.user === 'user:*')
+  return hasPublicGrant(fga, args.pageId)
 }
 
 // Is the page private (allowlist mode)? Manage-gated read for the permissions UI.
@@ -1451,12 +1436,19 @@ export async function isPagePrivate(
   db: TenantDb,
   fga: OpenFgaClient,
   args: { pageId: string; userId: string },
-): Promise<boolean> {
+): Promise<{ private: boolean; privateInherited: boolean }> {
   await requireVerb(fga, args.userId, args.pageId, 'share')
   await requireNotTrashed(db, args.pageId)
-  // a marker relation. The model's only writers are the wildcard pair (user:* / share_link:*), so at most two tuples exist.
-  const { tuples } = await fga.read({ object: `page:${args.pageId}`, relation: 'private' })
-  return (tuples ?? []).some(({ key }) => key?.relation === 'private' && key.user === 'user:*')
+  const [row] = await db.sql<[{ parent_id: string | null }?]>`SELECT parent_id FROM pages WHERE id = ${args.pageId}`
+  return privacyOf(fga, args.pageId, row?.parent_id ?? null)
+}
+
+// `private` is the page's own marker, the one its toggle writes. `privateInherited` says a folder above
+// makes it private too. It does not say which folder, because the reader may not be able to see it.
+async function privacyOf(fga: OpenFgaClient, pageId: string, parentId: string | null): Promise<{ private: boolean; privateInherited: boolean }> {
+  const own = await readPagePrivate(fga, pageId)
+  if (own) return { private: true, privateInherited: parentId !== null && await isEffectivelyPrivate(fga, parentId) }
+  return { private: false, privateInherited: await isEffectivelyPrivate(fga, pageId) }
 }
 
 /** How many of a page's tuples one access read may take. */
@@ -2314,50 +2306,46 @@ async function withGrantCounts(
   return out
 }
 
-// Any user matches `private` exactly when the page or an ancestor is private, so a dummy subject
-// detects whether a move changed effective privacy.
-const MOVE_PRIVATE_PROBE = 'user:__move_private_probe__'
-
-// When a move makes a subtree private, strip public grants and share links as setPagePrivate does.
-// When effective privacy changed either way, reindex the subtree.
-async function applyMovePrivacyBoundary(
+// After a move that leaves the page private: remove public grants from its subtree, and, when the move is
+// what made it private, its share links too, as setPagePrivate does. The public grants are looked for on
+// every such move, so repeating one that failed half-way finishes it. Links that were made while the page
+// was private stay.
+async function applyMoveIntoPrivacy(
   db: TenantDb,
   fga: OpenFgaClient,
   driver: SearchDriver,
-  args: { rootId: string; tenantId: string; userId: string; stripSweep: boolean; reindex: boolean; wasDeliverable?: Map<string, boolean> },
+  args: { rootId: string; tenantId: string; userId: string; revokeLinks: boolean; wasDeliverable: Map<string, boolean> },
 ): Promise<void> {
   const subtree = [args.rootId, ...(await descendantIds(db.sql, args.rootId))]
-  let unremoved: string[] = []
-  if (args.stripSweep) {
-    // As in setPagePrivate, a failed strip leaves the page world-readable and is reported.
-    const stillPublic: string[] = []
-    for (const id of subtree) {
-      await deleteTuples(fga, [PUBLIC_GRANT(id)]).catch((e) => { if (!isAlreadyConverged(e)) stillPublic.push(id) })
+  // As in setPagePrivate, a failed strip leaves the page world-readable and is reported.
+  const stillPublic: string[] = []
+  for (const id of subtree) {
+    try {
+      if (!(await hasPublicGrant(fga, id))) continue
+      const oid = await db.tx(async (tx) => {
+        const o = await enqueueOutbox(tx, { tenantId: args.tenantId, pageId: id, operation: 'upsert' })
+        await stripPublicGrant(fga, id)
+        return o
+      })
+      processOutboxAsync(driver, oid, { tenantId: args.tenantId, pageId: id, operation: 'upsert' })
+    } catch {
+      stillPublic.push(id)
     }
+  }
+  if (args.revokeLinks) {
     for (const id of subtree) {
       const { revoked } = await revokeResourceShareLinks(db, fga, { type: 'page', id }, args.tenantId, args.userId)
       // Deliverability was read by the caller before the move.
-      for (const link of revoked) emit({ type: 'share_link.revoked', tenantId: args.tenantId, shareLinkId: link.id, pageId: link.pageId, actorId: args.userId, pageWasDeliverable: args.wasDeliverable?.get(link.pageId) ?? false })
+      for (const link of revoked) emit({ type: 'share_link.revoked', tenantId: args.tenantId, shareLinkId: link.id, pageId: link.pageId, actorId: args.userId, pageWasDeliverable: args.wasDeliverable.get(link.pageId) ?? false })
     }
-    // Raised after the reindex below, so the index still reflects the move.
-    unremoved = stillPublic;
   }
-  if (args.reindex) {
-    const oids = await db.tx(async (tx) => {
-      const os: string[] = []
-      for (const id of subtree) os.push(await enqueueOutbox(tx, { tenantId: args.tenantId, pageId: id, operation: 'upsert' }))
-      return os
-    })
-    subtree.forEach((id, i) => processOutboxAsync(driver, oids[i]!, { tenantId: args.tenantId, pageId: id, operation: 'upsert' }))
-  }
-  if (unremoved.length) {
-    console.error('[applyMovePrivacyBoundary] public grant survived — these pages are still anonymously readable', { rootId: args.rootId, stillPublic: unremoved })
+  if (stillPublic.length) {
+    console.error('[applyMoveIntoPrivacy] public grant survived — these pages are still anonymously readable', { rootId: args.rootId, stillPublic })
     throw Object.assign(new Error('the move made this subtree private, but a public grant could not be removed'), {
-      statusCode: 500, code: 'public_grant_not_removed', pages: unremoved,
+      statusCode: 500, code: 'public_grant_not_removed', pages: stillPublic,
     })
   }
 }
-
 // Parent-chain CTEs stop at PAGE_TREE_WALK_CAP and treat reaching it as an error. A parent cycle
 // would otherwise spin forever holding a pooled connection, and a silent clamp would make the
 // create/move depth checks approve what they should refuse. Valid trees never reach the cap.
@@ -2422,12 +2410,6 @@ async function selfAndAncestorIds(sql: Sql, start: string | null): Promise<strin
   return rows.map((r) => r.id)
 }
 
-// Grant leaves that cascade to children (each feeds an `X_from_parent` in model.fga).
-export const PARENT_CASCADING_LEAVES = [
-  'manage_direct', 'delete_direct', 'share_direct', 'settings_direct',
-  'edit_direct', 'publish_direct', 'view_direct', 'comment_direct',
-] as const
-
 async function cascadingGrants(fga: OpenFgaClient, pageIds: string[]): Promise<{ managers: Set<string>; grants: Set<string> }> {
   const leaves = new Set<string>(PARENT_CASCADING_LEAVES)
   const managers = new Set<string>()
@@ -2478,14 +2460,16 @@ export async function subtreeHeight(sql: Sql, id: string): Promise<number> {
   return h
 }
 
-// Re-point every page's `page#space` tuple from oldSpace to newSpace. Delete first: a failure then
-// leaves the page in no space (invisible), never in both, and the caller's tx rolls the DB
-// back so the move can be retried. Only existing old tuples are deleted, so retries are safe.
+// Re-point every page's `page#space` tuple from oldSpace to newSpace. The old ones go first and the
+// parent changes in between, so a failure leaves the page in no space (invisible), never in both and
+// never outside its folder's privacy while still in a space. The caller's tx rolls the DB back so the
+// move can be retried. A published page with no space tuple is one an earlier attempt left there.
 async function swapSpaceTuples(
   fga: OpenFgaClient,
   oldSpace: string,
   newSpace: string,
   pageIds: string[],
+  reparent: () => Promise<void>,
 ): Promise<void> {
   const deletes: { user: string; relation: string; object: string }[] = []
   const writes: { user: string; relation: string; object: string }[] = []
@@ -2493,45 +2477,42 @@ async function swapSpaceTuples(
     // Paginated, or a missed old tuple would leave the page behind.
     const keys = await readObjectTuples(fga, `page:${id}`)
     const hadOld = keys.some((k) => k.relation === 'space' && k.user === `space:${oldSpace}`)
+    const published = keys.some((k) => k.relation === 'published')
     // Drafts have no page#space. Leave them unlinked so publishing still gates them.
-    if (!hadOld) continue
-    deletes.push({ user: `space:${oldSpace}`, relation: 'space', object: `page:${id}` })
+    if (!hadOld && !published) continue
+    if (hadOld) deletes.push({ user: `space:${oldSpace}`, relation: 'space', object: `page:${id}` })
     if (!keys.some((k) => k.relation === 'space' && k.user === `space:${newSpace}`)) {
       writes.push({ user: `space:${newSpace}`, relation: 'space', object: `page:${id}` })
     }
   }
   if (deletes.length) await deleteTuples(fga, deletes)
+  await reparent()
   if (writes.length) await writeTuples(fga, writes)
-}
-
-// Keep `page#parent` in sync with parent_id, since private markers and grants cascade along it. Called
-// after movePage's cycle check, so no cycle can form.
-async function syncPageParentTuple(fga: OpenFgaClient, pageId: string, oldParent: string | null, newParent: string | null): Promise<void> {
-  if (oldParent === newParent) return;
-  if (oldParent) {
-    try {
-      await deleteTuples(fga, [{ user: `page:${oldParent}`, relation: 'parent', object: `page:${pageId}` }])
-    } catch (err) {
-      // Already gone is fine (checked by error code).
-      if (!isAlreadyConverged(err)) throw err
-    }
-  }
-  if (newParent) await writeTuples(fga, [{ user: `page:${newParent}`, relation: 'parent', object: `page:${pageId}` }])
 }
 
 // Move or reorder a page, optionally into another space.
 //
 // Within a space this needs `edit` (or `manage` when effective privacy or inherited grants change).
 // Across spaces the whole subtree moves and needs `manage` on the page plus `edit` on the
-// destination. The FGA swap runs last inside the DB tx, so a failure rolls the DB back.
-export async function movePage(
-  db: TenantDb,
-  fga: OpenFgaClient,
-  driver: SearchDriver,
+// destination. The FGA writes run last inside the DB tx, so a failure rolls the DB back.
+interface MovePageArgs {
   // Merge-patch semantics: `undefined` keeps the value, `null` means top level / first position.
   // Across spaces an absent parentId means top level.
-  args: { pageId: string; userId: string; parentId?: string | null | undefined; afterId?: string | null | undefined; spaceId?: string | null },
-): Promise<Page> {
+  pageId: string; userId: string; parentId?: string | null | undefined; afterId?: string | null | undefined; spaceId?: string | null
+}
+export async function movePage(db: TenantDb, fga: OpenFgaClient, driver: SearchDriver, args: MovePageArgs): Promise<Page> {
+  // Permission is decided before the lock, on where the page is and whether it is private. If either
+  // changed by the time the lock is held, decide again.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const moved = await tryMovePage(db, fga, driver, args)
+    if (moved) return moved
+  }
+  throw Object.assign(new Error('the page was moved at the same time'), { statusCode: 409, code: 'page_moved_concurrently' })
+}
+
+const MOVE_RACED = Symbol('move raced')
+
+async function tryMovePage(db: TenantDb, fga: OpenFgaClient, driver: SearchDriver, args: MovePageArgs): Promise<Page | null> {
   const [page] = await db.sql<(PageRow & { deleted_at: Date | null })[]>`
     SELECT id, tenant_id, space_id, parent_id, title, position, created_at, updated_at, deleted_at
     FROM pages WHERE id = ${args.pageId}
@@ -2573,9 +2554,11 @@ export async function movePage(
   }
 
   // Moving into or out of a private folder changes effective privacy, which requires `manage`.
-  const wasPrivate = await checkRelation(fga, MOVE_PRIVATE_PROBE, 'private', { type: 'page', id: args.pageId })
-  const ownMarker = await readPagePrivate(fga, args.pageId)
-  const willBePrivate = ownMarker || (newParent ? await checkRelation(fga, MOVE_PRIVATE_PROBE, 'private', { type: 'page', id: newParent }) : false)
+  const readPrivacy = async (): Promise<{ wasPrivate: boolean; willBePrivate: boolean }> => ({
+    wasPrivate: await isEffectivelyPrivate(fga, args.pageId),
+    willBePrivate: (await readPagePrivate(fga, args.pageId)) || (newParent ? await isEffectivelyPrivate(fga, newParent) : false),
+  })
+  const { wasPrivate, willBePrivate } = await readPrivacy()
   const effChanged = wasPrivate !== willBePrivate
   if (crossSpace) {
     const [canManage, canEditDest] = await Promise.all([
@@ -2618,9 +2601,17 @@ export async function movePage(
   // Checks and write share one tx under a per-space advisory lock: otherwise "A under B" and
   // "B under A" could both pass and create a cycle. Cross-space moves lock both spaces in sorted order
   // to avoid deadlock.
-  const lockSpaces = crossSpace ? [page.space_id, targetSpace].sort() : [targetSpace]
   const structuralGuards = async (tx: Sql): Promise<void> => {
-    for (const s of lockSpaces) await tx`SELECT pg_advisory_xact_lock(hashtext(${`page-move:${s}`})::bigint)`
+    await lockPageTree(tx, [page.space_id, targetSpace])
+    const [now] = await tx<[{ space_id: string; parent_id: string | null; deleted_at: Date | null }?]>`
+      SELECT space_id, parent_id, deleted_at FROM pages WHERE id = ${args.pageId}`
+    if (!now || now.deleted_at || now.space_id !== page.space_id || now.parent_id !== page.parent_id) throw MOVE_RACED
+    if (newParent) {
+      const [p] = await tx<[{ space_id: string; deleted_at: Date | null }?]>`SELECT space_id, deleted_at FROM pages WHERE id = ${newParent}`
+      if (!p || p.space_id !== targetSpace || (p.deleted_at && args.parentId !== undefined)) throw MOVE_RACED
+    }
+    const privacy = await readPrivacy()
+    if (privacy.wasPrivate !== wasPrivate || privacy.willBePrivate !== willBePrivate) throw MOVE_RACED
     if (newParent) {
       if ((await descendantIds(tx, args.pageId)).includes(newParent)) {
         throw Object.assign(new Error('cannot nest under own descendant'), { statusCode: 400 })
@@ -2658,50 +2649,50 @@ export async function movePage(
     return positionBetween(before, after)
   }
 
-  if (!crossSpace) {
-    const r = await db.tx(async (tx) => {
+  const oldSpace = page.space_id
+  const outboxIds: { id: string; pageId: string }[] = []
+  let subtree: string[] = []
+  let row: PageRow
+  try {
+    row = await db.tx(async (tx) => {
       await structuralGuards(tx)
       const position = await computePosition(tx)
-      const [row] = await tx<PageRow[]>`
+      subtree = [args.pageId, ...(await descendantIds(tx, args.pageId))]
+      if (crossSpace) await tx`UPDATE pages SET space_id = ${targetSpace} WHERE id IN ${tx(subtree)}`
+      const [r] = await tx<PageRow[]>`
         UPDATE pages SET parent_id = ${newParent}, position = ${position}
         WHERE id = ${args.pageId}
         RETURNING id, tenant_id, space_id, parent_id, title, position, created_at, updated_at
       `
-      return row!
+      // The indexed viewer set changes with the space and with privacy.
+      if (crossSpace || effChanged) {
+        for (const id of subtree) {
+          outboxIds.push({ id: await enqueueOutbox(tx, { tenantId: page.tenant_id, pageId: id, operation: 'upsert' }), pageId: id })
+        }
+      }
+      // FGA last: a throw here rolls back every DB write above. The parent is reconciled even when the
+      // row did not change, so repeating a half-finished move repairs it.
+      const reparent = () => reconcilePageParent(fga, args.pageId, newParent)
+      if (crossSpace) await swapSpaceTuples(fga, oldSpace, targetSpace, subtree, reparent)
+      else await reparent()
+      return r!
     })
-    await syncPageParentTuple(fga, args.pageId, page.parent_id, newParent)
-    if (effChanged) await applyMovePrivacyBoundary(db, fga, driver, { rootId: args.pageId, tenantId: page.tenant_id, userId: args.userId, stripSweep: willBePrivate, reindex: true, wasDeliverable: movePrivatiseWasDeliverable })
-    emit({ type: 'page.moved', tenantId: page.tenant_id, pageId: page.id, actorId: args.userId, ...movedSettled })
-    return toPage(r)
+  } catch (e) {
+    if (e === MOVE_RACED) return null
+    throw e
   }
-
-  // ── cross-space: subtree follows the page, re-index each, swap space grants ──
-  const oldSpace = page.space_id
-  const outboxIds: { id: string; pageId: string }[] = []
-  const row = await db.tx(async (tx) => {
-    await structuralGuards(tx)
-    const position = await computePosition(tx)
-    const subtree = [args.pageId, ...(await descendantIds(tx, args.pageId))]
-    await tx`UPDATE pages SET space_id = ${targetSpace} WHERE id IN ${tx(subtree)}`
-    const [r] = await tx<PageRow[]>`
-      UPDATE pages SET parent_id = ${newParent}, position = ${position}
-      WHERE id = ${args.pageId}
-      RETURNING id, tenant_id, space_id, parent_id, title, position, created_at, updated_at
-    `
-    // The indexed viewer set changes with the space.
-    for (const id of subtree) {
-      outboxIds.push({ id: await enqueueOutbox(tx, { tenantId: page.tenant_id, pageId: id, operation: 'upsert' }), pageId: id })
-    }
-    // FGA swap last: a throw here rolls back every DB write above.
-    await swapSpaceTuples(fga, oldSpace, targetSpace, subtree)
-    return r
-  })
-  await syncPageParentTuple(fga, args.pageId, page.parent_id, newParent)
-  // Strip before the already-enqueued reindex runs.
-  if (willBePrivate && effChanged) await applyMovePrivacyBoundary(db, fga, driver, { rootId: args.pageId, tenantId: page.tenant_id, userId: args.userId, stripSweep: true, reindex: false, wasDeliverable: movePrivatiseWasDeliverable })
+  // Strip before the already-enqueued reindex runs. A grant that could not be removed is raised after it,
+  // so the index still reflects the move.
+  let stripFailure: unknown
+  if (willBePrivate) {
+    await applyMoveIntoPrivacy(db, fga, driver, { rootId: args.pageId, tenantId: page.tenant_id, userId: args.userId, revokeLinks: effChanged, wasDeliverable: movePrivatiseWasDeliverable })
+      .catch((e) => { stripFailure = e })
+  }
   for (const o of outboxIds) processOutboxAsync(driver, o.id, { tenantId: page.tenant_id, pageId: o.pageId, operation: 'upsert' })
+  if (stripFailure) throw stripFailure
+  if (effChanged) invalidatePageBadge(page.tenant_id, args.pageId)
   emit({ type: 'page.moved', tenantId: page.tenant_id, pageId: page.id, actorId: args.userId, ...movedSettled })
-  return toPage(row as PageRow)
+  return toPage(row)
 }
 
 // ── page trash (soft delete) ─────────────────────────────────────────────────
@@ -2799,9 +2790,10 @@ export async function trashPage(
   emit({ type: 'page.trashed', tenantId: meta.tenant_id, pageId: args.pageId, actorId: args.userId })
 }
 
-// Restore a trash root and the rows trashed with it (by deleted_root_id). Markers are deleted first:
-// a crash then leaves the page still listed in the trash for a retry, never invisible everywhere.
-// Missing, non-root and unauthorized all answer 404.
+// Restore a trash root and the rows trashed with it (by deleted_root_id). When its folder is trashed or
+// gone the page goes to the space root, keeping the privacy it took from that folder (settlePageParent).
+// The markers come off last, inside the transaction: a failure at any step leaves the page listed in the
+// trash for a retry. Missing, non-root and unauthorized all answer 404.
 export async function restorePage(
   db: TenantDb,
   fga: OpenFgaClient,
@@ -2811,42 +2803,49 @@ export async function restorePage(
   // Whoever may trash may restore.
   const canTrash = await check(fga, `user:${args.userId}`, 'trash', { type: 'page', id: args.pageId })
   if (!canTrash) throw Object.assign(new Error('not found'), { statusCode: 404 })
-  const [root] = await db.sql<[{ tenant_id: string; parent_id: string | null; deleted_root_id: string | null }?]>`
-    SELECT tenant_id, parent_id, deleted_root_id FROM pages WHERE id = ${args.pageId}
-  `
-  if (!root || root.deleted_root_id !== args.pageId) throw Object.assign(new Error('not found'), { statusCode: 404 })
-  const rows = (await db.sql<{ id: string; published_at: Date | null }[]>`
-    SELECT id, published_at FROM pages WHERE deleted_root_id = ${args.pageId}
-  `)
-  for (const r of rows) {
-    await deleteTuples(fga, TRASHED_MARKERS(r.id)).catch((e) => {
-      // Already gone is fine. Anything else aborts before the stamps are cleared, or the page would
-      // leave the trash listing while still invisible.
-      if (!isAlreadyConverged(e)) throw e
-    })
-  }
-  // If the original parent is trashed or gone, restore to the space root.
-  let reparented = false
-  if (root.parent_id) {
-    const [p] = await db.sql<[{ deleted_at: Date | null }?]>`SELECT deleted_at FROM pages WHERE id = ${root.parent_id}`
-    if (!p || p.deleted_at) reparented = true
-  }
-  const outboxIds: { id: string; pageId: string }[] = []
-  await db.tx(async (tx) => {
+  const [meta] = await db.sql<[{ tenant_id: string }?]>`SELECT tenant_id FROM pages WHERE id = ${args.pageId}`
+  if (!meta) throw Object.assign(new Error('not found'), { statusCode: 404 })
+  const tenant = { id: meta.tenant_id, plan: await tenantPlanFor(meta.tenant_id) }
+  const { reparented, outboxIds } = await db.tx(async (tx) => {
+    const root = await lockPageRow(tx, args.pageId)
+    if (!root || root.deleted_root_id !== args.pageId) throw Object.assign(new Error('not found'), { statusCode: 404 })
+    let parentId = root.parent_id
+    if (parentId) {
+      const [p] = await tx<[{ deleted_at: Date | null }?]>`SELECT deleted_at FROM pages WHERE id = ${parentId}`
+      if (!p || p.deleted_at) parentId = null
+    }
+    const reparented = parentId !== root.parent_id
+    const settled = await settlePageParent(tx, fga, { tenant, pageId: args.pageId, parentId, actor: `user:${args.userId}` })
+    const rows = await tx<{ id: string; published_at: Date | null }[]>`
+      SELECT id, published_at FROM pages WHERE deleted_root_id = ${args.pageId}`
     await tx`
       UPDATE pages SET deleted_at = NULL, deleted_by = NULL, deleted_root_id = NULL
       WHERE deleted_root_id = ${args.pageId}
     `
     if (reparented) await tx`UPDATE pages SET parent_id = NULL WHERE id = ${args.pageId}`
+    const outboxIds = [...settled.outbox]
     // Drafts are not indexed.
     for (const r of rows) {
       if (!r.published_at) continue
-      outboxIds.push({ id: await enqueueOutbox(tx, { tenantId: root.tenant_id, pageId: r.id, operation: 'upsert' }), pageId: r.id })
+      outboxIds.push({ id: await enqueueOutbox(tx, { tenantId: tenant.id, pageId: r.id, operation: 'upsert' }), pageId: r.id })
     }
+    for (const r of rows) {
+      // Already gone is fine. Anything else aborts, or the page would leave the trash listing while
+      // still invisible.
+      await deleteTuples(fga, TRASHED_MARKERS(r.id)).catch((e) => { if (!isAlreadyConverged(e)) throw e })
+    }
+    return { reparented, outboxIds }
   })
-  for (const o of outboxIds) processOutboxAsync(driver, o.id, { tenantId: root.tenant_id, pageId: o.pageId, operation: 'upsert' })
-  emit({ type: 'page.trash_restored', tenantId: root.tenant_id, pageId: args.pageId, actorId: args.userId })
+  for (const o of outboxIds) processOutboxAsync(driver, o.id, { tenantId: tenant.id, pageId: o.pageId, operation: 'upsert' })
+  invalidatePageBadge(tenant.id, args.pageId)
+  emit({ type: 'page.trash_restored', tenantId: tenant.id, pageId: args.pageId, actorId: args.userId })
   return { reparented }
+}
+
+// The plan comes from the tenant registry, which has no RLS.
+async function tenantPlanFor(tenantId: string): Promise<string> {
+  const [row] = await pool<[TenantPlanRow?]>`SELECT ${pool(TENANT_PLAN_COLUMNS)} FROM tenants WHERE id = ${tenantId}`
+  return row ? resolveTenantPlan(row).plan : ''
 }
 
 // The per-space trash listing (root entries only). Requires space `view`. Each entry is shown only
@@ -3271,17 +3270,16 @@ async function physicalDeletePage(
   // Read deliverability before the tuples go. Afterwards the webhook drain could only retry until
   // the event is dropped.
   const wasDeliverable = (await pageEventDisposition(fga, { pageId: args.pageId })) === 'deliver'
-  for (const id of ids) await deleteObjectTuples(fga, `page:${id}`)
-
-  // Every physical delete is audited in-tx for entitled tenants. The plan comes from the tenant
-  // registry, which has no RLS.
-  const [tenantPlanRow] = await pool<[TenantPlanRow?]>`SELECT ${pool(TENANT_PLAN_COLUMNS)} FROM tenants WHERE id = ${tenantId}`
-  const tenantRow = tenantPlanRow ? { plan: resolveTenantPlan(tenantPlanRow).plan } : undefined
+  // Every physical delete is audited in-tx for entitled tenants.
+  const tenant = { id: tenantId, plan: await tenantPlanFor(tenantId) }
   const auditActor = args.actorId.includes(':') ? args.actorId : `user:${args.actorId}`
+  // A page outside the subtree may still take its privacy from a tuple into it.
+  await rescuePagesPointingInto(db, fga, driver, { tenant, doomedIds: ids, actor: auditActor })
+  for (const id of ids) await deleteObjectTuples(fga, `page:${id}`)
 
   let outboxIds: { id: string; pageId: string }[] = []
   await db.tx(async (tx) => {
-    await auditIfEntitled(tx, { id: tenantId, plan: tenantRow?.plan ?? '' }, { actor: auditActor, action: 'page.purged', target: `page:${args.pageId}` })
+    await auditIfEntitled(tx, tenant, { actor: auditActor, action: 'page.purged', target: `page:${args.pageId}` })
     outboxIds = await deletePageRowsInTx(tx, { tenantId, ids })
   })
   for (const o of outboxIds) processOutboxAsync(driver, o.id, { tenantId, pageId: o.pageId, operation: 'delete' })
@@ -4802,7 +4800,7 @@ export async function pagesPlugin(app: FastifyInstance) {
   // Private toggle (manage-gated): POST cuts space inheritance and public access, DELETE restores
   // inheritance. Who may still see it is managed through /pages/:id/access.
   app.get<{ Params: { pageId: string } }>('/pages/:pageId/private', async (req) => {
-    return { private: await isPagePrivate(req.db, app.fga, { pageId: req.params.pageId, userId: req.user.sub }) }
+    return isPagePrivate(req.db, app.fga, { pageId: req.params.pageId, userId: req.user.sub })
   })
   app.post<{ Params: { pageId: string } }>('/pages/:pageId/private', async (req, reply) => {
     await setPagePrivate(req.db, app.fga, app.searchDriver, {

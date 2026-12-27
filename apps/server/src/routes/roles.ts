@@ -197,8 +197,8 @@ export async function assignRoleInTx(
   return outcome.id!
 }
 
-// Like assignRoleInTx, but inside a transaction the caller owns (invite acceptance), so a crash cannot
-// leave a new member without the role they were invited with.
+// Like assignRoleInTx, but inside a transaction the caller owns: invite acceptance, so a crash cannot
+// leave a new member without the role they were invited with, and grants carried off a folder.
 export async function assignRoleWithinTx(
   tx: Sql, fga: OpenFgaClient,
   args: {
@@ -206,10 +206,11 @@ export async function assignRoleWithinTx(
     resourceType: 'page' | 'space' | 'tenant'; resourceId: string; principal: string;
     actorSub: string; origin?: 'manual' | 'mapping' | 'default' | 'invite';
     groupName?: string;
+    builtinCapability?: string; skipAudit?: boolean;
     auditAction?: string; onDuplicate?: 'conflict' | 'ignore';
   },
 ): Promise<string | null> {
-  const tuples = args.capabilities.flatMap((c) => expansionTuples(args.resourceType, args.resourceId, args.principal, c, false))
+  const tuples = args.capabilities.flatMap((c) => expansionTuples(args.resourceType, args.resourceId, args.principal, c, args.builtinCapability !== undefined))
   // one principal on one object, bounded by the type's relation count.
   const { tuples: existingTuples } = await fga.read({ user: args.principal, object: `${args.resourceType}:${args.resourceId}` })
   const existing = new Set((existingTuples ?? []).map((t: Tuple) => `${t.key?.relation}|${t.key?.user}`))

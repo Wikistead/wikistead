@@ -1510,7 +1510,7 @@
     "restrictedNote": "{{count}} verwijderd van deze pagina.",
     "restrictedOpen": "Bekijken",
     "accessInvited": "Alleen uitgenodigde mensen",
-    "accessInvitedHint": "Alleen de mensen hierboven kunnen deze pagina openen. Ruimteleden krijgen geen toegang via de ruimte, en subpagina's houden hun eigen instelling.",
+    "accessInvitedHint": "Alleen de mensen hierboven kunnen deze pagina openen. Ruimteleden krijgen via de ruimte geen toegang, ook niet tot de subpagina's.",
     "accessSpace": "Zelfde als {{space}}",
     "accessSpaceHint": "Wie deze ruimte kan openen, opent deze pagina met diens ruimterecht. De mensen hierboven ook.",
     "accessLink": "Iedereen met de link, geen account nodig",
@@ -1525,7 +1525,8 @@
     "linksOffAction": "Stoppen",
     "restrictedCheckFailed": "Kon niet controleren wie van deze pagina is verwijderd.",
     "linksOnDraft": "Deze pagina is nog niet gepubliceerd. Wie de link opent, ziet geen inhoud totdat u haar publiceert.",
-    "thisSpace": "de ruimte"
+    "thisSpace": "de ruimte",
+    "closedAbove": "Een bovenliggende pagina staat op Alleen uitgenodigde mensen, dus deze pagina ook. Wijzig die pagina of verplaats deze om hem open te stellen."
   },
   "permissions": {
     "relation": "Relatie",
@@ -3151,7 +3152,8 @@
     "extensionPackageTooLarge": "Dit extensiepakket is groter dan deze werkruimte toestaat.",
     "nameTooLong": "Namen en titels mogen maximaal 200 tekens lang zijn.",
     "clientSecretRequired": "Voer het clientgeheim opnieuw in. Het opgeslagen geheim wordt niet naar een andere uitgever of client gestuurd.",
-    "connectionChanged": "Iemand anders heeft deze verbinding gewijzigd. Laad de pagina opnieuw en probeer het nog eens."
+    "connectionChanged": "Iemand anders heeft deze verbinding gewijzigd. Laad de pagina opnieuw en probeer het nog eens.",
+    "pageMovedConcurrently": "Iemand anders heeft deze pagina tegelijk verplaatst. Probeer het opnieuw."
   },
   "generalAccess": {
     "invited": "Alleen uitgenodigde mensen",

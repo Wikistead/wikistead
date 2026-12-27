@@ -1510,7 +1510,7 @@
     "restrictedNote": "{{count}} von dieser Seite entfernt.",
     "restrictedOpen": "Ansehen",
     "accessInvited": "Nur eingeladene Personen",
-    "accessInvitedHint": "Nur die Personen oben können diese Seite öffnen. Bereichsmitglieder erhalten keinen Zugriff über den Bereich; Unterseiten behalten ihre eigene Einstellung.",
+    "accessInvitedHint": "Nur die Personen oben können diese Seite öffnen. Bereichsmitglieder erhalten über den Bereich keinen Zugriff, auch nicht auf die Unterseiten.",
     "accessSpace": "Wie {{space}}",
     "accessSpaceHint": "Wer diesen Bereich öffnen kann, öffnet diese Seite mit seiner Bereichsberechtigung. Die oben aufgeführten Personen ebenfalls.",
     "accessLink": "Alle mit dem Link, ohne Konto",
@@ -1525,7 +1525,8 @@
     "linksOffAction": "Beenden",
     "restrictedCheckFailed": "Es konnte nicht geprüft werden, wer von dieser Seite entfernt wurde.",
     "linksOnDraft": "Diese Seite ist noch nicht veröffentlicht. Wer den Link öffnet, sieht keinen Inhalt, bis Sie sie veröffentlichen.",
-    "thisSpace": "der Bereich"
+    "thisSpace": "der Bereich",
+    "closedAbove": "Eine übergeordnete Seite ist auf „Nur eingeladene Personen“ gestellt, daher gilt das auch für diese Seite. Um sie zu öffnen, ändern Sie jene Seite oder verschieben Sie diese."
   },
   "permissions": {
     "relation": "Beziehung",
@@ -3151,7 +3152,8 @@
     "extensionPackageTooLarge": "Dieses Erweiterungspaket ist größer, als dieser Workspace erlaubt.",
     "nameTooLong": "Namen und Titel dürfen höchstens 200 Zeichen lang sein.",
     "clientSecretRequired": "Gib das Client-Secret erneut ein. Das gespeicherte wird nicht an einen anderen Aussteller oder Client gesendet.",
-    "connectionChanged": "Jemand anderes hat diese Verbindung geändert. Lade die Seite neu und versuche es noch einmal."
+    "connectionChanged": "Jemand anderes hat diese Verbindung geändert. Lade die Seite neu und versuche es noch einmal.",
+    "pageMovedConcurrently": "Jemand anderes hat diese Seite gleichzeitig verschoben. Versuche es erneut."
   },
   "generalAccess": {
     "invited": "Nur eingeladene Personen",

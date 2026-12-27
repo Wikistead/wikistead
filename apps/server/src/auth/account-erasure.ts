@@ -3,6 +3,7 @@
 // person's own rows, personal space and private drafts are deleted. Database changes commit in one
 // transaction, then tuples are flushed and read back. The erasure stays pending until the read-back
 // is empty.
+import { rescuePagesPointingInto } from '../page-parent.js'
 import { randomUUID } from 'node:crypto'
 import type { Sql } from 'postgres'
 import type { Tenant } from '@wikistead/types'
@@ -192,6 +193,8 @@ export async function eraseMember(
     : []
   const draftIds = await erasableDraftIds(db, deps, sub, personal?.id ?? null)
   const doomedPageIds = [...personalPages.map((p) => p.id), ...draftIds]
+  // First, so the grants it may copy onto another page are among the tuples read below.
+  await rescuePagesPointingInto(db, deps.fga, deps.searchDriver, { tenant, doomedIds: doomedPageIds, actor: 'system' })
   // Tuples to delete are queued inside the transaction, so a crash after commit cannot leave a
   // grant behind.
   const scope: TupleScope = {
