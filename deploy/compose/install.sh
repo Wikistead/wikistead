@@ -116,7 +116,16 @@ stop_if_a_step_failed() {
   done
 }
 
-docker compose up -d || { stop_if_a_step_failed; die 'docker compose up failed; its message is above (see also: docker compose ps -a)'; }
+# A server that refuses to start says why in its log and is restarted by Docker.
+stop_if_the_server_exited() {
+  cid=$(docker compose ps -a -q server 2>/dev/null || true)
+  [ -n "$cid" ] || return 0
+  [ "$(docker inspect -f '{{.RestartCount}}' "$cid" 2>/dev/null || echo 0)" -gt 0 ] || return 0
+  docker logs --tail 40 "$cid" >&2
+  die 'the server stopped right after starting; its log is above'
+}
+
+docker compose up -d || { stop_if_a_step_failed; stop_if_the_server_exited; die 'docker compose up failed; its message is above (see also: docker compose ps -a)'; }
 
 # Wait for the server's health check.
 deadline=$(( $(date +%s) + 600 ))

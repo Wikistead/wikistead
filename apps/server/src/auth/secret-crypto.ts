@@ -50,7 +50,8 @@ export function assertNoPublishedSecretsInProduction(env: NodeJS.ProcessEnv = pr
   }
 }
 
-// Returns base64(iv || ciphertext || tag).
+// Returns base64(iv || ciphertext || tag). Store it in a text column named `*_enc`: the boot check in
+// db/encryption-key-guard.ts finds stored secrets by that name.
 export function encryptSecret(plaintext: string): string {
   const key = loadKey()
   const iv = randomBytes(IV_LEN)

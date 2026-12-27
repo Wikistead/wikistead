@@ -635,8 +635,35 @@ you put the old value back or do step 1, and then run `./install.sh` again.
 
 **Do not change `OIDC_SECRET_ENC_KEY`.** It encrypts the client secrets of sign-in connections, authenticator-app
 secrets, webhook secrets, invitation links and AI provider keys, and there is no command that encrypts them again
-under a new key. With another value the site starts, but those stop working. Putting the old value back
-restores them.
+under a new key. With a value that can read none of them, the server refuses to start and says so in its log. Put the
+old value back and run `./install.sh` again.
+
+#### If OIDC_SECRET_ENC_KEY is lost
+
+Without the old value, the secrets it encrypted cannot be recovered. Pages, files, accounts and passwords are not
+affected. To continue with a new value:
+
+1. Set a new `OIDC_SECRET_ENC_KEY` in `.env` (`openssl rand -base64 32`). The database must be running
+   (`docker compose up -d postgres`).
+2. Remove the unreadable secrets. This turns off authenticator apps for every member, and deletes invitation links,
+   webhooks and AI provider keys:
+
+   ```bash
+   docker compose exec -T postgres psql -U postgres -d app --single-transaction -v ON_ERROR_STOP=1 <<'SQL'
+   DELETE FROM member_factors WHERE kind = 'totp';
+   DELETE FROM invite_links;
+   DELETE FROM webhooks;
+   DELETE FROM ai_provider_configs;
+   UPDATE tenant_oidc SET client_secret_enc = NULL;
+   SQL
+   ```
+
+3. Run `./install.sh`. Then set up authenticator apps and invitation links again, and enter the client secret of each
+   sign-in connection, the webhooks and the AI provider keys again.
+
+To start the server without removing anything, for example to look at the site first, set
+`WIKISTEAD_SKIP_ENCRYPTION_KEY_GUARD=true` in `.env` (with Helm, in `extraEnv`). Until step 2 is done, members with an
+authenticator app can sign in only with a recovery code.
 
 ### Maintenance commands
 
