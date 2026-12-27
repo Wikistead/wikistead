@@ -22,7 +22,7 @@ function t(key: string, params?: Record<string, string>): string {
   return raw.replace(/\{\{(\w+)\}\}/g, (_, k: string) => params[k] ?? "");
 }
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t, i18n: { language: "en" } }) }));
+vi.mock("react-i18next", () => ({ initReactI18next: { type: "3rdParty", init: () => {} }, useTranslation: () => ({ t, i18n: { language: "en" } }) }));
 vi.mock("../session/SessionProvider", () => ({ useSession: () => ({ token: "session-token", status: "authed" }) }));
 vi.mock("../data/queries", () => ({ useMemberIdentity: () => ({ data: undefined }) })); // AuthorChip's resolver, unused (server-resolved names)
 vi.mock("../ui/toast", () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
