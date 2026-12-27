@@ -41,4 +41,6 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /out /app
 COPY LICENSE NOTICE /app/
+# The base image ships this user. Nothing in /app needs to be written.
+USER node
 CMD ["node", "dist/index.js"]
