@@ -317,7 +317,7 @@
   /* Fonts:
        --font-ui   : chrome and labels. Wikistead Sans JP (Latin + JP) with Inter / Noto fallbacks,
                      self-hosted woff2 (OFL).
-       --font-meta : timestamps, counts, keyboard hints. Wikistead Code, then the UI chain.
+       --font-meta : counts, keyboard hints. Wikistead Code, then the UI chain.
        --font-body : editor and reading prose. The same proportional chain as the UI, so a screen
                      never shows two Japanese faces.
        --font-code : fenced and inline code. Wikistead Code with vim off. With vim on it follows
@@ -340,7 +340,7 @@
   --font: "Wikistead Sans JP", "Inter", "Noto Sans JP", "Noto Sans SC", "Noto Sans KR", system-ui, sans-serif;
   --font-ui: var(--font);
   --font-body: var(--font);
-  /* Meta text and <kbd>: Wikistead Code for Latin digits and key names, falling back to the UI chain
+  /* Counts and <kbd>: Wikistead Code for Latin digits and key names, falling back to the UI chain
      (kanji in a date, a ⌘ glyph) before any system monospace. */
   --font-meta: "Wikistead Code", var(--font);
   /* Base face for every locale without its own override below (ja included: Sarasa Fixed J covers
@@ -512,10 +512,9 @@ body {
   font-feature-settings: "calt" 1;
 }
 
-/* Every <time>, <kbd> and shadcn shortcut slot uses --font-meta, via one rule instead of a class at
-   each site. */
+/* Every <kbd> and shadcn shortcut slot uses --font-meta, via one rule instead of a class at each
+   site. A <time> keeps the face of the text around it. */
 kbd,
-time,
 [data-slot="command-shortcut"],
 [data-slot="dropdown-menu-shortcut"] {
   font-family: var(--font-meta);
