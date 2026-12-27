@@ -128,6 +128,14 @@ routes answer 404 and the admin screens stay hidden.
 
 Pull requests are not accepted at this time (see below).
 
+## AI usage
+
+Wikistead is developed with extensive use of AI coding tools: much of the code is written with them.
+The maintainer decides what is built and what is released, and a release goes out only after the
+automated tests pass. If something is wrong, please open an issue.
+
+AI features inside the app are a separate matter. They are off by default and use your own key.
+
 ## Contributing
 
 Wikistead has a [Code of Conduct](CODE_OF_CONDUCT.md). **Security issues** must go through the
