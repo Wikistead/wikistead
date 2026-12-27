@@ -2209,7 +2209,10 @@
       "htmlElementFlattened": "élément HTML sans équivalent Markdown, conservé comme texte",
       "remoteImageKept": "image hébergée sur un autre site, laissée en lien",
       "docxImageUnsupported": "image dans un format que les pages ici ne peuvent pas afficher, non importée",
-      "docxContentDropped": "contenu Word non repris"
+      "docxContentDropped": "contenu Word non repris",
+      "folderBecamePage": "le dossier est devenu une page",
+      "trashNotImported": "les notes de la corbeille n’ont pas été importées",
+      "nestingFlattened": "page remontée d’un niveau car elle était imbriquée trop profondément"
     },
     "degradedDetail": {
       "embedSizeDropped": "la note écrivait {{target}}|{{label}} ; l'image est arrivée, le dimensionnement non",
@@ -2239,7 +2242,10 @@
       "htmlElementFlattened": "{{tag}}. Son texte a été conservé.",
       "remoteImageKept": "{{url}}. L'image n'a pas été téléchargée ; la page pointe toujours vers son emplacement d'origine.",
       "docxImageUnsupported": "{{type}}. Seules les images PNG, JPEG, GIF et WebP sont importées.",
-      "docxContentDropped": "{{kind}}"
+      "docxContentDropped": "{{kind}}",
+      "folderBecamePage": "{{folder}}. Une page vide qui regroupe les notes du dossier.",
+      "trashNotImported": "{{count}} note(s) dans .trash",
+      "nestingFlattened": "elle se trouvait sous {{parent}}"
     },
     "degradedTitle": "Ce qui n'a pas survécu",
     "degradedHint": "Chacun de ces éléments est nommé avec la page où il se trouvait, afin que vous puissiez décider quoi refaire à la main.",

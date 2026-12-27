@@ -2209,7 +2209,10 @@
       "htmlElementFlattened": "HTML-element zonder Markdown-vorm, als tekst behouden",
       "remoteImageKept": "afbeelding op een andere website, als link gelaten",
       "docxImageUnsupported": "afbeelding in een formaat dat pagina's hier niet kunnen tonen, niet geïmporteerd",
-      "docxContentDropped": "Word-inhoud die niet is meegekomen"
+      "docxContentDropped": "Word-inhoud die niet is meegekomen",
+      "folderBecamePage": "map werd een pagina",
+      "trashNotImported": "notities in de prullenbak zijn niet geïmporteerd",
+      "nestingFlattened": "pagina hoger geplaatst omdat ze te diep genest was"
     },
     "degradedDetail": {
       "embedSizeDropped": "de notitie schreef {{target}}|{{label}}; de afbeelding kwam aan, de dimensionering niet",
@@ -2238,7 +2241,10 @@
       "htmlElementFlattened": "{{tag}}. De tekst is behouden.",
       "remoteImageKept": "{{url}}. De afbeelding is niet gedownload; de pagina linkt nog naar de oorspronkelijke plek.",
       "docxImageUnsupported": "{{type}}. Alleen PNG-, JPEG-, GIF- en WebP-afbeeldingen worden geïmporteerd.",
-      "docxContentDropped": "{{kind}}"
+      "docxContentDropped": "{{kind}}",
+      "folderBecamePage": "{{folder}}. Een lege pagina met daaronder de notities uit de map.",
+      "trashNotImported": "{{count}} notitie(s) in .trash",
+      "nestingFlattened": "stond onder {{parent}}"
     },
     "degradedTitle": "Wat niet heeft overleefd",
     "degradedHint": "Elk van deze items is genoemd naar de pagina waar het zich bevond, zodat u kunt beslissen wat u handmatig opnieuw wilt doen.",

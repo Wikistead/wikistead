@@ -2209,7 +2209,10 @@
       "htmlElementFlattened": "HTML-Element ohne Markdown-Entsprechung, als Text behalten",
       "remoteImageKept": "Bild auf einer anderen Website, als Link belassen",
       "docxImageUnsupported": "Bild in einem Format, das Seiten hier nicht anzeigen können, nicht importiert",
-      "docxContentDropped": "Word-Inhalt, der nicht übernommen wurde"
+      "docxContentDropped": "Word-Inhalt, der nicht übernommen wurde",
+      "folderBecamePage": "Ordner wurde zu einer Seite",
+      "trashNotImported": "Notizen im Papierkorb wurden nicht importiert",
+      "nestingFlattened": "Seite eine Ebene höher eingeordnet, weil sie zu tief verschachtelt war"
     },
     "degradedDetail": {
       "embedSizeDropped": "die Notiz schrieb {{target}}|{{label}}; das Bild kam herüber, die Größenangabe nicht",
@@ -2236,7 +2239,10 @@
       "htmlElementFlattened": "{{tag}}. Der Text wurde behalten.",
       "remoteImageKept": "{{url}}. Das Bild wurde nicht heruntergeladen; die Seite verweist weiter auf den ursprünglichen Ort.",
       "docxImageUnsupported": "{{type}}. Importiert werden nur PNG-, JPEG-, GIF- und WebP-Bilder.",
-      "docxContentDropped": "{{kind}}"
+      "docxContentDropped": "{{kind}}",
+      "folderBecamePage": "{{folder}}. Eine leere Seite, unter der die Notizen aus dem Ordner liegen.",
+      "trashNotImported": "{{count}} Notiz(en) in .trash",
+      "nestingFlattened": "lag unter {{parent}}"
     },
     "degradedTitle": "Was nicht erhalten blieb",
     "degradedHint": "Jedes davon ist mit der Seite benannt, auf der es stand, damit Sie entscheiden können, was Sie von Hand nachholen möchten.",

@@ -245,7 +245,11 @@ export function withFrontmatter(markdown: string, frontmatter: Record<string, un
  * Vault-internal directories: they produce neither pages nor attachments. `.trash` would resurrect
  * deleted notes, and `.git` would arrive as object files.
  */
-const IGNORED_VAULT_DIRS: readonly string[] = ['.obsidian', '.trash', '.git']
+const IGNORED_VAULT_DIRS: readonly string[] = ['.obsidian', '.trash', '.git', '__macosx']
+
+export function isIgnoredPath(path: string): boolean {
+  return path.toLowerCase().split('/').some((seg) => IGNORED_VAULT_DIRS.includes(seg))
+}
 
 /**
  * Vault attachments live in one folder instead of `<dir>/images/` beside each note, so the shared
@@ -264,7 +268,7 @@ export function vaultAttachments(
     // Pages, the manifest and Canvas files are not attachments (Canvas is reported separately).
     if (lower.endsWith('.md') || lower.endsWith('.canvas') || path === 'manifest.json') continue
     // Skip vault config such as `.obsidian/` so settings and theme files are not imported as attachments.
-    if (lower.split('/').some((seg) => IGNORED_VAULT_DIRS.includes(seg))) continue
+    if (isIgnoredPath(lower)) continue
     const name = path.slice(path.lastIndexOf('/') + 1)
     if (!name) continue
     out.push({ relPath: path, name, bytes, mime: opts.mimeOf(name) })

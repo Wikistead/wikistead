@@ -15,6 +15,12 @@ export function splitNotionName(base: string): { title: string; hex: string | nu
   return { title: base.slice(0, m.index).trim(), hex: m[1]!.toLowerCase() }
 }
 
+/** A Notion file name as its folder is usually named: newer exports leave the id off the folder. */
+export function notionFolderName(leaf: string): { title: string; id: string | null } {
+  const { title, hex } = splitNotionName(leaf)
+  return { title, id: hex }
+}
+
 /** True when a folder of files looks like a Notion export (any entry carrying the 32-hex suffix). */
 export function looksLikeNotionExport(paths: readonly string[]): boolean {
   return paths.some((p) => {

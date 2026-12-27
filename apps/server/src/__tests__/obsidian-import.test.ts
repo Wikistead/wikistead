@@ -87,7 +87,7 @@ describe('an Obsidian vault imports end to end', () => {
   it('creates a page per note, resolves wikilinks, and reports what it could not represent', async () => {
     const report = await importVault()
 
-    expect(report.pagesCreated, 'one page per note').toBe(3)
+    expect(report.pagesCreated, 'one page per note, and one for the folder').toBe(4)
 
     const rows = await db.sql<{ title: string; ydoc: Buffer }[]>`
       SELECT title, ydoc FROM pages WHERE tenant_id = ${TENANT} ORDER BY title`

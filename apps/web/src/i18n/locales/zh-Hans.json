@@ -2195,7 +2195,10 @@
       "htmlElementFlattened": "没有 Markdown 写法的 HTML 元素，已保留其中的文字",
       "remoteImageKept": "其他网站上的图片，保留为链接",
       "docxImageUnsupported": "页面无法显示的图片格式，未导入",
-      "docxContentDropped": "未能带过来的 Word 内容"
+      "docxContentDropped": "未能带过来的 Word 内容",
+      "folderBecamePage": "文件夹已变为页面",
+      "trashNotImported": "回收站中的笔记未导入",
+      "nestingFlattened": "嵌套层级过深，页面已上移"
     },
     "degradedDetail": {
       "embedSizeDropped": "该笔记写的是 {{target}}|{{label}}；图片已到达，尺寸设置未到达",
@@ -2221,7 +2224,10 @@
       "htmlElementFlattened": "{{tag}}。其中的文字已保留",
       "remoteImageKept": "{{url}}。未下载图片，页面仍链接到原来的位置",
       "docxImageUnsupported": "{{type}}。只导入 PNG、JPEG、GIF 和 WebP 图片",
-      "docxContentDropped": "{{kind}}"
+      "docxContentDropped": "{{kind}}",
+      "folderBecamePage": "{{folder}}。这是一个空页面，文件夹中的笔记位于其下。",
+      "trashNotImported": ".trash 中的 {{count}} 条笔记",
+      "nestingFlattened": "原来位于“{{parent}}”之下"
     },
     "degradedTitle": "未能保留的内容",
     "degradedHint": "以下每一项都以其所在的页面命名，以便您决定要手动重做哪些内容。",
