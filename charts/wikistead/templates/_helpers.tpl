@@ -35,6 +35,51 @@ generated password is alphanumeric).
 - { name: OPENFGA_DATASTORE_URI, value: {{ include "wikistead.openfgaDatastoreUri" . | quote }} }
 {{- end }}
 
+{{/*
+An init container that waits for what the pod needs. Kubernetes starts every pod of a release at once, so
+without it a pod that is faster than the database crashes until the database is up, and the migration Job
+uses up its retries. It runs the server image, which the chart pulls anyway, so it also works with external
+services. Conditions: see apps/server/src/scripts/wait-for.ts.
+
+  include "wikistead.waitFor" (dict "root" . "conditions" (list "migrations" "openfga"))
+
+DATABASE_URL is mounted only for a condition that reads the database. With "openfgaDatastore" the pod gets
+OpenFGA's own datastore URI and nothing else.
+*/}}
+{{- define "wikistead.waitFor" -}}
+{{- $root := .root -}}
+- name: wait-for
+  image: {{ include "wikistead.image" (list $root.Values.server $root) }}
+  imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+  command:
+    - node
+    - dist/scripts/wait-for.js
+    - --timeout={{ int $root.Values.waitFor.timeoutSeconds }}
+    {{- range .conditions }}
+    - {{ . }}
+    {{- end }}
+  securityContext:
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities: { drop: [ALL] }
+  {{- if .openfgaDatastore }}
+  env:
+    {{- include "wikistead.openfgaDatastoreEnv" $root | nindent 4 }}
+  {{- else }}
+  envFrom:
+    - configMapRef: { name: {{ include "wikistead.fullname" $root }}-config }
+  {{- $needsDb := or (has "database" .conditions) (has "migrations" .conditions) }}
+  {{- if or $needsDb $root.Values.extraEnv }}
+  env:
+    {{- if $needsDb }}
+    - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: {{ $root.Values.secrets.existingSecret }}, key: DATABASE_URL } } }
+    {{- end }}
+    {{- with $root.Values.extraEnv }}{{- toYaml . | nindent 4 }}{{- end }}
+  {{- end }}
+  {{- end }}
+{{- end }}
+
 {{- define "wikistead.labels" -}}
 app.kubernetes.io/name: {{ .Chart.Name }}
 app.kubernetes.io/instance: {{ .Release.Name }}

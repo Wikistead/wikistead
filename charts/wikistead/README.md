@@ -30,6 +30,18 @@ notes print both commands.
 | `workspaceRemovalSweep.enabled` | On by default: a daily Job that removes a workspace once the thirty days after an administrator removed it from its settings have passed. Without something running it, a removed workspace stays frozen forever. Turn it off only if you schedule the same command (`node dist/scripts/workspace-removal-sweep.js`, in the server image) yourself. |
 | `postgres.enabled` and friends | The five bundled middleware services are single replicas with no backup. A production install turns them off and points at managed ones. |
 
+## Start order
+
+Kubernetes starts all pods at once, so the migration Job, OpenFGA, `server` and `collab` each have a `wait-for`
+init container that waits for the database and OpenFGA. The server starts without search and file storage, and
+uses them once they answer. A slow first start needs nothing from you.
+If a service stays unreachable for `waitFor.timeoutSeconds` (300), the init container stops with the reason and
+Kubernetes starts it again. To see what a pod is waiting for:
+
+```bash
+kubectl -n wikistead logs deployment/wikistead-server -c wait-for
+```
+
 ## Ingress: two objects
 
 The annotations below are for the community ingress-nginx controller, which

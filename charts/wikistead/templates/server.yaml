@@ -17,9 +17,10 @@ spec:
       {{- with .Values.image.pullSecrets }}
       imagePullSecrets: {{- toYaml . | nindent 8 }}
       {{- end }}
-      # `/pub` serves HTML built from the SPA's own index.html, copied from the web image. The server
-      # does not start if PUBLIC_SHELL_INDEX is unreadable.
       initContainers:
+        {{- include "wikistead.waitFor" (dict "root" . "conditions" (list "migrations" "openfga")) | nindent 8 }}
+        # `/pub` serves HTML built from the SPA's own index.html, copied from the web image. The server
+        # does not start if PUBLIC_SHELL_INDEX is unreadable.
         - name: copy-web-index
           image: {{ include "wikistead.image" (list .Values.web .) }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}

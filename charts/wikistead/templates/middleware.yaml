@@ -118,8 +118,14 @@ spec:
   template:
     metadata: { labels: { app: {{ $full }}-openfga } }
     spec:
-      # OpenFGA ships its migration in the same image. It must finish before the API starts.
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
       initContainers:
+        {{- if eq .Values.openfga.datastoreEngine "postgres" }}
+        {{- include "wikistead.waitFor" (dict "root" . "conditions" (list "database") "openfgaDatastore" true) | nindent 8 }}
+        {{- end }}
+        # OpenFGA ships its migration in the same image. It must finish before the API starts.
         - name: migrate
           image: {{ .Values.openfga.image }}
           args: ["migrate"]

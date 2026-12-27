@@ -189,6 +189,12 @@ workspaceRemovalSweep:
     requests: { cpu: 25m, memory: 128Mi }
     limits: { memory: 512Mi }
 
+# The migration Job, OpenFGA, server and collab first wait for what they need: the database, the migrations or
+# OpenFGA. After this long the wait ends with a message in the log of the pod's `wait-for` init
+# container, and Kubernetes tries again.
+waitFor:
+  timeoutSeconds: 300
+
 # Extra environment for the application pods, for anything this chart does not name.
 extraEnv: []
 nameOverride: ""
