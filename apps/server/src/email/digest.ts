@@ -146,7 +146,7 @@ registerEmailBuilder('digest', buildDigestEmail)
 export function startDigestProducerWorker(log: (m: string) => void, intervalMs = 3_600_000): () => void {
   const due = (): boolean => {
     const hour = readIntEnv('EMAIL_DIGEST_HOUR', process.env.EMAIL_DIGEST_HOUR, 8, { min: 0 })
-    const tz = process.env.EMAIL_DIGEST_TZ ?? 'UTC'
+    const tz = process.env.EMAIL_DIGEST_TZ?.trim() || 'UTC'
     const nowHour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: tz }).format(new Date()))
     return nowHour === hour
   }

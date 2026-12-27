@@ -90,6 +90,9 @@ images, and restart the proxy at the end, as the guide says.
   sign-in connections, authenticator codes and webhooks failed one by one. It now refuses to start and says why.
 - Running `install.sh` again after setup no longer prints the old setup token, and people who cannot create
   spaces are no longer told to create one.
+- A setting left blank, such as `METRICS_PORT=` or `EMAIL_DIGEST_TZ=`, now uses its default. A number setting
+  that is not a whole number is refused with a message that names it.
+- The bundled proxy sent some security headers twice. They are now sent once.
 - The permission store's log no longer contains the ids of share links.
 - With Helm, a slow database made the migration fail and the pods restart. They now wait for it.
 - The documented Helm command could not start, because nothing created the secrets it needs. It now
