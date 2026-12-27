@@ -4,6 +4,7 @@ import {
   GetObjectCommand,
   DeleteObjectCommand,
   HeadObjectCommand,
+  CopyObjectCommand,
   HeadBucketCommand,
   CreateBucketCommand,
   ListObjectsV2Command,
@@ -40,6 +41,9 @@ export interface StorageDriver {
   getObject(key: string): Promise<Uint8Array>
   // Lists every key under a prefix. Internal use (GC) only, with no authorization check.
   listObjects(prefix: string): Promise<string[]>
+  // Server-side copy within the bucket, without reading the bytes through the server. No authorization
+  // check: the caller must already have authorized access to the source key's resource.
+  copyObject(fromKey: string, toKey: string): Promise<void>
 }
 
 // Single shared bucket, with the tenant prefix embedded in every key.
@@ -133,6 +137,13 @@ export class LogicalStorageDriver implements StorageDriver {
       const result = await this.s3.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }))
       return result.Body!.transformToByteArray()
     }, SpanKind.CLIENT)
+  }
+
+  async copyObject(fromKey: string, toKey: string): Promise<void> {
+    // CopySource is `<bucket>/<key>`, URL-encoded per segment.
+    const source = `${this.bucket}/${fromKey.split('/').map(encodeURIComponent).join('/')}`
+    await withSpan('storage.copy_object', {}, () =>
+      this.s3.send(new CopyObjectCommand({ Bucket: this.bucket, Key: toKey, CopySource: source })), SpanKind.CLIENT)
   }
 
   // Follows continuation tokens: the GC must see every object.

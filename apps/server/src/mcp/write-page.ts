@@ -31,7 +31,7 @@ export const createPageTool: McpTool = {
     let id: string
     try {
       const title = (args.title as string | undefined)?.trim() ? displayName(args.title, 'title') : undefined
-      const page = await createPage(req.db, app.fga, app.searchDriver, { tenantId: principal.tenantId, spaceId, userId: principal.sub, title, parentId, templateId, plan: req.tenant.plan })
+      const page = await createPage(req.db, app.fga, app.searchDriver, { tenantId: principal.tenantId, spaceId, userId: principal.sub, title, parentId, templateId, plan: req.tenant.plan, storage: app.storageDriver })
       id = page.id
     } catch (e) {
       // createPage asks for `edit` on the space first, so its 404 is about the template and its 400 about the parent.
