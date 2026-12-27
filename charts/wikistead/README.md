@@ -30,6 +30,16 @@ notes print both commands.
 | `workspaceRemovalSweep.enabled` | On by default: a daily Job that removes a workspace once the thirty days after an administrator removed it from its settings have passed. Without something running it, a removed workspace stays frozen forever. Turn it off only if you schedule the same command (`node dist/scripts/workspace-removal-sweep.js`, in the server image) yourself. |
 | `postgres.enabled` and friends | The five bundled middleware services are single replicas with no backup. A production install turns them off and points at managed ones. |
 
+## Security context
+
+Every pod that runs a Wikistead image (server, collab, web, the migration hook and the CronJobs) meets the
+"restricted" [Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/):
+no root, no capabilities, no privilege escalation, a read-only root file system. `podSecurityContext` and
+`securityContext` set this for all of them, and `server`, `collab` and `web` each take the same two keys for
+their own additions.
+
+The bundled middleware is not covered, so a namespace that enforces "restricted" needs managed services instead.
+
 ## Start order
 
 Kubernetes starts all pods at once, so the migration Job, OpenFGA, `server` and `collab` each have a `wait-for`

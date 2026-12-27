@@ -17,6 +17,7 @@ spec:
       {{- with .Values.image.pullSecrets }}
       imagePullSecrets: {{- toYaml . | nindent 8 }}
       {{- end }}
+      securityContext: {{- include "wikistead.podSecurityContext" (list .Values.server .) | nindent 8 }}
       initContainers:
         {{- include "wikistead.waitFor" (dict "root" . "conditions" (list "migrations" "openfga")) | nindent 8 }}
         # `/pub` serves HTML built from the SPA's own index.html, copied from the web image. The server
@@ -24,14 +25,17 @@ spec:
         - name: copy-web-index
           image: {{ include "wikistead.image" (list .Values.web .) }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- include "wikistead.securityContext" (list .Values.server .) | nindent 12 }}
           command: ["sh", "-c", "cp /usr/share/nginx/html/index.html /shell/index.html"]
           volumeMounts: [{ name: web-index, mountPath: /shell }]
       volumes:
         - { name: web-index, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
       containers:
         - name: server
           image: {{ include "wikistead.image" (list .Values.server .) }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- include "wikistead.securityContext" (list .Values.server .) | nindent 12 }}
           # The metrics port is token-gated, in-cluster only, and never published by the ingress.
           ports:
             - { name: http, containerPort: 4000 }
@@ -52,6 +56,7 @@ spec:
             {{- with .Values.extraEnv }}{{- toYaml . | nindent 12 }}{{- end }}
           volumeMounts:
             - { name: web-index, mountPath: /shell, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
           readinessProbe: { httpGet: { path: /readyz, port: 4000 } }
           livenessProbe: { httpGet: { path: /healthz, port: 4000 } }
           {{- with .Values.server.resources }}

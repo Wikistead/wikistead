@@ -8,7 +8,7 @@
 #   SITE_HOST        public host, e.g. app.wikistead.com
 #   SERVER_UPSTREAM  BFF/API service           {server:4000}
 #   COLLAB_UPSTREAM  Hocuspocus collab service {collab:4100}
-#   WEB_UPSTREAM     static SPA service        {web:80}
+#   WEB_UPSTREAM     static SPA service        {web:8080}
 #   CADDY_GLOBAL_OPTIONS  a line for the global block; `local_certs` uses the internal certificate
 
 # Caddy logs requests it could not proxy, with the client address, headers and full URI. Strip the
@@ -116,7 +116,7 @@
 	handle {
 		@assets path /assets/*
 		header @assets Cache-Control "public, max-age=31536000, immutable"
-		reverse_proxy {$WEB_UPSTREAM:web:80}
+		reverse_proxy {$WEB_UPSTREAM:web:8080}
 	}
 }
 

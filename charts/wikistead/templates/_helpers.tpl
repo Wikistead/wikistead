@@ -58,11 +58,7 @@ OpenFGA's own datastore URI and nothing else.
     {{- range .conditions }}
     - {{ . }}
     {{- end }}
-  securityContext:
-    runAsNonRoot: true
-    allowPrivilegeEscalation: false
-    readOnlyRootFilesystem: true
-    capabilities: { drop: [ALL] }
+  securityContext: {{- include "wikistead.securityContext" (list dict $root) | nindent 4 }}
   {{- if .openfgaDatastore }}
   env:
     {{- include "wikistead.openfgaDatastoreEnv" $root | nindent 4 }}
@@ -169,4 +165,17 @@ Only the `{slug}.<host>` form is routed by the `*.<host>` wildcard rule. A templ
 {{- fail (printf "workspaceHostTemplate's host (%s) does not match %s, which is the one shape ingress.wildcardHost's *.%s rule actually routes. Set workspaceHostTemplate to https://%s (keeping your own scheme/port)." $host $expected .Values.host $expected) }}
 {{- end }}
 {{- end }}
+{{- end }}
+
+{{/*
+The pod's and the container's securityContext: the chart-wide block with a service's own merged over it.
+Called with (list <service values or an empty dict> .).
+*/}}
+{{- define "wikistead.podSecurityContext" -}}
+{{- $svc := index . 0 -}}{{- $root := index . 1 -}}
+{{- toYaml (mergeOverwrite (deepCopy ($root.Values.podSecurityContext | default dict)) ($svc.podSecurityContext | default dict)) -}}
+{{- end }}
+{{- define "wikistead.securityContext" -}}
+{{- $svc := index . 0 -}}{{- $root := index . 1 -}}
+{{- toYaml (mergeOverwrite (deepCopy ($root.Values.securityContext | default dict)) ($svc.securityContext | default dict)) -}}
 {{- end }}
