@@ -3,7 +3,8 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import {
-  CSP_DIRECTIVES, CSP_POLICY, injectCspMeta, cspMetaPlugin, excalidrawFontsDir, excalidrawProdDir, excalidrawFontsPlugin, listFilesUnder, EXCALIDRAW_ASSET_PATH,
+  CSP_DIRECTIVES, CSP_POLICY, injectCspMeta, cspMetaPlugin, excalidrawFontsDir, excalidrawProdDir, excalidrawFontsPlugin, excalidrawFontSourcePlugin,
+  listFilesUnder, EXCALIDRAW_ASSET_PATH,
 } from "../csp-policy";
 import viteConfig from "../vite.config";
 
@@ -54,6 +55,7 @@ describe("build plugins", () => {
     const names = plugins.flat(Infinity).filter((p): p is { name?: string } => !!p && typeof p === "object").map((p) => p.name);
     expect(names, "cspMetaPlugin missing from the build").toContain("wikistead:csp-meta");
     expect(names, "excalidrawFontsPlugin missing from the build").toContain("wikistead:excalidraw-fonts");
+    expect(names, "excalidrawFontSourcePlugin missing from the build").toContain("wikistead:excalidraw-font-source");
   });
 });
 
@@ -102,27 +104,33 @@ describe("self-hosted Excalidraw fonts", () => {
     expect(missing, "referenced fonts missing from the copy").toEqual([]);
   });
 
-  // Reads the library's font URL resolver to check that it tries EXCALIDRAW_ASSET_PATH before
-  // falling back to the esm.sh CDN.
-  it("Excalidraw's resolver tries EXCALIDRAW_ASSET_PATH before the CDN fallback", () => {
-    const prod = excalidrawProdDir();
-    const hits: { chunk: string; gap: number }[] = [];
-    for (const chunk of listFilesUnder(prod).filter((f) => f.endsWith(".js"))) {
-      const src = readFileSync(chunk, "utf8");
-      const fallbackDeclaredAt = src.indexOf("ASSETS_FALLBACK_URL");
-      if (fallbackDeclaredAt === -1) continue;
-      const checksAssetPath = src.indexOf("typeof window.EXCALIDRAW_ASSET_PATH");
-      expect(checksAssetPath, `${chunk} uses ASSETS_FALLBACK_URL without checking EXCALIDRAW_ASSET_PATH`).toBeGreaterThan(-1);
-      // Both terms are in one small method. The window avoids unrelated matches in the large chunk.
-      const fallbackUsedAfterCheck = src.indexOf("ASSETS_FALLBACK_URL", checksAssetPath);
-      expect(fallbackUsedAfterCheck, "fallback should be used after the EXCALIDRAW_ASSET_PATH check").toBeGreaterThan(checksAssetPath);
-      const gap = fallbackUsedAfterCheck - checksAssetPath;
-      expect(gap, "check and fallback should be in the same method").toBeLessThan(800);
-      const between = src.slice(checksAssetPath, fallbackUsedAfterCheck);
-      expect(between, "no self-hosted candidate URL queued before the fallback").toMatch(/push\(new URL\(/);
-      hits.push({ chunk, gap });
-    }
-    expect(hits.length, "expected exactly one chunk with the resolver").toBe(1);
+  it("the build drops Excalidraw's CDN font source when an asset path is set", () => {
+    const { transform } = excalidrawFontSourcePlugin();
+    const run = transform as unknown as (this: { error(message: string): never }, code: string, id: string) => { code: string } | null;
+    const ctx = { error: (message: string): never => { throw new Error(message); } };
+    const changed = listFilesUnder(join(excalidrawProdDir(), "..", "prod"))
+      .filter((f) => f.endsWith(".js"))
+      .flatMap((f) => run.call(ctx, readFileSync(f, "utf8"), f)?.code ?? []);
+    expect(changed.length, "expected exactly one chunk with the font sources").toBe(1);
+
+    // Run the library's own method.
+    const method = /static (createUrls\(.*?)static getFormat/s.exec(changed[0]!)![1]!;
+    const local = /startsWith\((\w+)\)\)return\[\]/.exec(method)![1]!;
+    const owner = /(\w+)\.ASSETS_FALLBACK_URL/.exec(method)![1]!;
+    const urlsFor = (assetPath?: string | string[]): string[] => {
+      const self = { ASSETS_FALLBACK_URL: "https://cdn.example/", normalizeBaseUrl: (base: string) => `https://wiki.example${base}` };
+      const createUrls = new Function("window", local, owner, `return ({ ${method} }).createUrls`)({ EXCALIDRAW_ASSET_PATH: assetPath }, "local:", self);
+      return createUrls.call(self, "./fonts/a.woff2").map(String);
+    };
+    expect(urlsFor("/excalidraw/")).toEqual(["https://wiki.example/excalidraw/fonts/a.woff2"]);
+    expect(urlsFor(["/a/", "/b/"])).toEqual(["https://wiki.example/a/fonts/a.woff2", "https://wiki.example/b/fonts/a.woff2"]);
+    expect(urlsFor(), "without an asset path the CDN is still used").toEqual(["https://cdn.example/fonts/a.woff2"]);
+  });
+
+  it("the build stops when Excalidraw's font source code changes", () => {
+    const { transform } = excalidrawFontSourcePlugin();
+    const ctx = { error: (message: string): never => { throw new Error(message); } };
+    expect(() => (transform as unknown as (this: typeof ctx, code: string, id: string) => unknown).call(ctx, "x.ASSETS_FALLBACK_URL", "/node_modules/@excalidraw/excalidraw/dist/prod/a.js")).toThrow(/has changed/);
   });
 
   it("the app's asset path matches the plugin's output directory", () => {
