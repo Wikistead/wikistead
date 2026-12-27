@@ -132,6 +132,8 @@ spec:
           image: {{ .Values.openfga.image }}
           args: ["run"]
           env:
+            # The default level logs every request body, and a guest's check names the share link, whose id is its credential.
+            - { name: OPENFGA_LOG_LEVEL, value: warn }
             - { name: OPENFGA_DATASTORE_ENGINE, value: {{ .Values.openfga.datastoreEngine | quote }} }
             {{- include "wikistead.openfgaDatastoreEnv" . | nindent 12 }}
           ports: [{ containerPort: 8080 }, { containerPort: 8081 }]

@@ -90,6 +90,9 @@ services:
     environment:
       OPENFGA_DATASTORE_ENGINE: postgres
       OPENFGA_DATASTORE_URI: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/openfga?sslmode=disable
+      # The default level logs every request body, and a guest's check names the share link, whose id
+      # is its credential.
+      OPENFGA_LOG_LEVEL: warn
       # FGA shares Postgres with the app, so the cap bounds its share of connections.
       OPENFGA_DATASTORE_MAX_OPEN_CONNS: "10"
       OPENFGA_PLAYGROUND_ENABLED: "false"
