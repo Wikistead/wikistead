@@ -899,6 +899,10 @@ kbd,
    rebuild. Plain block atoms keep their fat cursor. */
 .cm-atomsel-hide-fatcursor .cm-fat-cursor { background-color: transparent !important; color: transparent !important; }
 
+/* While the vim ":" or "/" prompt is open the caret is in the prompt. The buffer cursor is hidden, as in
+   Vim: with keys pending the vim theme draws it as a half-height outline that reads as misaligned. */
+.cm-editor:has(> .cm-panels .cm-vim-panel input) > .cm-scroller > .cm-vimCursorLayer { display: none; }
+
 /* A focused nested editor (slot island, diagram source panels) must show its own vim cursor. The vim
    theme's `:not(.cm-focused) .cm-fat-cursor` and `.cm-vimMode .cm-line{caret-color:transparent}` also
    match it as a descendant of the unfocused outer editor. `.cm-editor .cm-editor.cm-focused …` has
