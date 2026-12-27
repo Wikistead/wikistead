@@ -99,21 +99,29 @@ elif [ "${1:-}" != "" ] && grep -q '^CADDY_GLOBAL_OPTIONS=local_certs$' .env; th
 fi
 
 echo 'Starting Wikistead (the first start pulls the images and can take a few minutes)...'
-docker compose up -d
 
-# Wait for the server's health check. Watch for failure too: a one-shot step that exited non-zero
-# never lets the server start, and waiting out the timeout would only hide why.
-deadline=$(( $(date +%s) + 600 ))
-while :; do
+# Stops with the log of a one-shot step that exited non-zero: the server never starts after that.
+stop_if_a_step_failed() {
   for job in migrate openfga-migrate web-shell; do
     cid=$(docker compose ps -a -q "$job" 2>/dev/null || true)
     [ -n "$cid" ] || continue
     state=$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' "$cid" 2>/dev/null || true)
     case "$state" in
       'exited 0'|'') ;;
-      exited*) docker compose logs --tail 40 "$job" >&2; die "the one-shot step '$job' failed ($state); its log is above" ;;
+      exited*)
+        # Only this run: the container keeps the output of earlier starts.
+        docker logs --since "$(docker inspect -f '{{.State.StartedAt}}' "$cid")" --tail 40 "$cid" >&2
+        die "the one-shot step '$job' failed ($state); its log is above" ;;
     esac
   done
+}
+
+docker compose up -d || { stop_if_a_step_failed; die 'docker compose up failed; its message is above (see also: docker compose ps -a)'; }
+
+# Wait for the server's health check.
+deadline=$(( $(date +%s) + 600 ))
+while :; do
+  stop_if_a_step_failed
   cid=$(docker compose ps -q server 2>/dev/null || true)
   health=''
   [ -n "$cid" ] && health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$cid" 2>/dev/null || true)

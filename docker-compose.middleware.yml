@@ -46,7 +46,7 @@ services:
       OPENFGA_DATASTORE_ENGINE: postgres
       # The role created by openfga-db-role (dev fixture password).
       OPENFGA_DATASTORE_URI: postgres://openfga:openfga@postgres:5432/openfga?sslmode=disable
-    restart: on-failure
+    restart: "no"
 
   openfga:
     image: openfga/openfga:v1.18.3

@@ -95,6 +95,42 @@ export function checkRoleUrls(env: NodeJS.ProcessEnv): { admin: RoleUrl; runtime
   return { admin, runtime }
 }
 
+/** Each connection, with a note on where the Docker Compose bundle takes its password from. */
+const PASSWORD_SOURCE = {
+  DATABASE_ADMIN_URL: 'DATABASE_ADMIN_URL; with Docker Compose, POSTGRES_PASSWORD in .env',
+  DATABASE_URL: 'DATABASE_URL; with Docker Compose, POSTGRES_APP_PASSWORD in .env',
+  OPENFGA_DATASTORE_URI: 'OPENFGA_DATASTORE_URI',
+} as const
+
+/**
+ * Runs `use` and turns a rejected password (28P01) into a refusal that says what to do. Any other error passes through.
+ * PostgreSQL reads POSTGRES_PASSWORD only when it creates the data directory, so editing a password in the
+ * configuration alone locks the application out.
+ */
+export async function explainRejectedPassword<T>(name: keyof typeof PASSWORD_SOURCE, user: string, use: () => Promise<T>): Promise<T> {
+  try { return await use() } catch (e) {
+    if ((e as { code?: string })?.code !== '28P01') throw e
+    throw new EnsureRolesRefusal(
+      `The database refused the password of "${user}" (${PASSWORD_SOURCE[name]}).\n`
+      + 'Changing a password in the configuration does not change it in the database. Do one of these, then start again:\n'
+      + '  - put the previous password back in the configuration, or\n'
+      + '  - set the new password in the database too. With Docker Compose:\n'
+      + `      docker compose exec postgres psql -U postgres -c '\\password ${user}'\n`
+      + 'See "Changing passwords" in docs/self-hosting.md.',
+    )
+  }
+}
+
+/** Opens one connection as a role the application will use, so a wrong password stops here and not in a restarting service. */
+export async function assertRoleLogin(name: keyof typeof PASSWORD_SOURCE, user: string, connect: () => postgres.Sql): Promise<void> {
+  const sql = connect()
+  try {
+    await explainRejectedPassword(name, user, () => sql`SELECT 1`)
+  } finally {
+    await sql.end({ timeout: 1 })
+  }
+}
+
 interface RoleRow {
   oid: number
   rolsuper: boolean

@@ -14,8 +14,8 @@
 #   - OpenFGA runs on the persistent Postgres datastore, never the in-memory engine.
 #
 # Start order, gated by health checks:
-#   postgres ─┬─ migrate (schema + the restricted `app` role, then exits)
-#             └─ openfga-migrate ─ openfga
+#   postgres ─ migrate (checks the passwords, schema + the restricted `app` role, then exits)
+#              └─ openfga-migrate ─ openfga
 #   valkey, meilisearch, seaweedfs, web-shell
 #   ─────────► server (waits for every one of the above) ─► collab ─► proxy
 #
@@ -78,9 +78,11 @@ services:
       # Connects as the Postgres superuser. The dedicated non-superuser OpenFGA role the development
       # middleware and the Helm chart use is not wired into this stack yet.
       OPENFGA_DATASTORE_URI: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/openfga?sslmode=disable
+    # After `migrate`, which has checked the passwords. No restarts: Compose would wait for a failing
+    # step forever instead of reporting it.
     depends_on:
-      postgres: { condition: service_healthy }
-    restart: on-failure
+      migrate: { condition: service_completed_successfully }
+    restart: "no"
 
   openfga:
     image: openfga/openfga:v1.18.3
