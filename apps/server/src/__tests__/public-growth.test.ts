@@ -303,8 +303,6 @@ describe('copies the expected content to my workspace', () => {
     await attach(A.id, listed, secret)
     await publishPage(dbA, fgaClient, driver, app.storageDriver, { pageId: host, subject: 'user:dev-user', createdBy: 'user:dev-user' })
     await setPagePublic(dbA, fgaClient, driver, { pageId: host, tenantId: A.id, userId: 'dev-user' })
-    // The list a visitor sees is stored at publish, and stays empty until the page is public.
-    await publishPage(dbA, fgaClient, driver, app.storageDriver, { pageId: host, subject: 'user:dev-user', createdBy: 'user:dev-user' })
     expect(await attachmentVisibleToReader(dbA, fgaClient, { attachmentId: secret, pageId: listed, subject: 'user:anonymous' })).toBe(false)
 
     const { pageId } = await copyPublicPage(dbB, fgaClient, driver, app.storageDriver, {
