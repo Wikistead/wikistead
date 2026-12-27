@@ -137,7 +137,10 @@ else
   echo "  Open https://${site_host} (setup has already been completed on this database)."
 fi
 if is_private_name "$site_host"; then
-  echo "  The certificate is Caddy's own, so the browser warns until you trust it."
+  echo "  The certificate is Caddy's own, so the browser warns. Accept the warning on the address above and,"
+  echo "  once, on https://s3.${site_host} (an error page there is normal), or images and files will not load."
+  echo "  To end both warnings, trust Caddy's certificate on each device:"
+  echo "    docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ."
   case "$site_host" in
     localhost|*.localhost) ;;
     *) echo "  Both ${site_host} and s3.${site_host} must point at this machine in your DNS or hosts file." ;;

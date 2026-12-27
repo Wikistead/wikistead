@@ -73,17 +73,21 @@ Docker with the Compose plugin (v2.23 or newer) and nothing else — no checkout
    one-time setup token. If you fill `.env` yourself instead, `docker compose up -d` starts the same
    stack and refuses to start while a required secret is empty.
 3. Open the printed address (**https://localhost/setup** by default). For a `.localhost` name the
-   certificate is Caddy's internal one, so the browser warns until you trust it; a real
+   certificate is Caddy's internal one, so the browser warns. Accept the warning there and, once, at
+   **https://s3.localhost** (an error page there is normal): images and files come from that address and
+   do not load until you do. To end both warnings, trust the certificate as described below. A real
    host name that resolves to the machine gets a certificate over ACME. Attachments are served from
    `s3.<host>`, which has to resolve to the same machine.
 
    **On your own network without a public domain**, use a name such as `wiki.home.arpa` or `wiki.lan`:
    `./install.sh wiki.lan`. Point both `wiki.lan` and `s3.wiki.lan` at the machine in your router's DNS
    or in each computer's hosts file. No public authority can issue a certificate for such a name, so
-   Caddy signs it itself (`CADDY_GLOBAL_OPTIONS=local_certs` in `.env`, which `install.sh` sets). To stop
-   the browser warning, copy the authority's certificate out with
-   `docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt .` and trust it on each device.
+   Caddy signs it itself (`CADDY_GLOBAL_OPTIONS=local_certs` in `.env`, which `install.sh` sets).
    An IP address does not work, because attachments need the `s3.` name.
+
+   **To end the browser warnings**, for `localhost` too, copy the authority's certificate out with
+   `docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt .` and trust it on each device.
+   Without that, accept the warning at both `https://<name>` and `https://s3.<name>` in each browser.
 4. On `/setup`, enter the token, name the workspace and create the first administrator (details
    below). The token is also in `docker compose logs server | grep "setup token"`.
 
