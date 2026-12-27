@@ -79,6 +79,8 @@
     --callout-tip: #2ea043;
     --callout-warning: #d29922;
     --callout-danger: #cf222e;
+    --state-success-fg: #176e30;
+    --state-warning-fg: #815700;
     color-scheme: light; /* native controls and caret follow the sheet's theme */
   }
   [data-print-root],
