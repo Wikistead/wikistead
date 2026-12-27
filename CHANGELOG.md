@@ -4,13 +4,50 @@ Notable changes to Wikistead, newest first.
 
 ## 0.4.2 (2026-12-28)
 
+This release fixes two ways to damage a page's text and several permission problems. Updating is
+recommended for everyone.
+
+### Security
+
+- **Sign-in connections.** Changing the provider, client or claims of an existing connection, and
+  trusting its groups or email addresses, now needs a workspace admin. Someone who was only given
+  "manage sign-in connections" can still add, name, order, enable and remove connections. A new issuer
+  or client ID needs its client secret entered again.
+- **Private pages.** A page restored from the trash, or left behind when its private parent was
+  deleted, stays private. A page under a private page can no longer be published to the web.
+- **Unpublished drafts.** The real-time editing server now only admits people who can edit the page.
+  Readers see the published version, as before.
+- **Paused seats.** A member whose seat is paused loses access at once, including in tabs that are
+  already open. They can still export their data, delete their account or leave the workspace.
+
 ### Fixed
 
+- When one person deleted a whole block, such as a table or a diagram, while others had the page open,
+  text after that block could be deleted too.
 - A page that had been edited for a long time could show its whole text twice after a tab left open
   reconnected, for example when a computer woke from sleep. Reconnecting no longer duplicates the text.
 
-After you update, reload any page that was already open in a browser. A page whose text was already
-doubled is not changed by the update: restore an earlier version from its history.
+### Removed
+
+- The API and the editing server no longer accept a token issued by your identity provider as a bearer
+  token. Signing in through your identity provider is not affected. `OIDC_ISSUER` and `OIDC_JWKS_URI`
+  no longer do anything.
+
+### Upgrading
+
+1. If a script sends your identity provider's token as `Authorization: Bearer`, create an API key and
+   use that instead. Without this it gets a 401.
+2. Update as usual. There is no database migration.
+3. With the server running, check the page tree once. This only reports:
+   `docker compose run --rm server node dist/scripts/page-parents-repair.js`
+   With Helm: `kubectl -n <namespace> exec deploy/<release>-server -- node dist/scripts/page-parents-repair.js`
+4. If it lists anything under "repair", run the same command again with `--apply`. Review the entries
+   marked "report only" yourself: a page that is already public under a private page stays public until
+   you change it.
+5. Reload any page that was already open in a browser.
+
+A page whose text was already doubled or cut is not changed by the update: restore an earlier version
+from its history.
 
 ## 0.4.1 (2026-12-25)
 
