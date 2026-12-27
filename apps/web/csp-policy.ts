@@ -113,21 +113,31 @@ export function excalidrawFontsPlugin(): Plugin {
   };
 }
 
-// Excalidraw 0.18.1 adds its CDN as a second source for every font even when the asset path is set, and
-// the browser reports each one as blocked. Until a release includes the fix, make the same change as it does:
-// add the CDN only when there is no other source.
-// https://github.com/excalidraw/excalidraw/issues/12609
-// https://github.com/excalidraw/excalidraw/pull/12618
-const CDN_FONT_SOURCE = /(\w+)\.push\(new URL\((\w+),\s*(\w+)\.ASSETS_FALLBACK_URL\)\)/;
+// Two changes to Excalidraw 0.18.1, which has no option for either. Remove each one when a release makes it
+// unnecessary. The build stops if the code they change is no longer there.
+const EXCALIDRAW_CHANGES: ReadonlyArray<{ find: RegExp; replace: string }> = [
+  // It adds its CDN as a second source for every font even when the asset path is set, and the browser reports
+  // each one as blocked. Add the CDN only when there is no other source, as the open upstream fix does:
+  // https://github.com/excalidraw/excalidraw/issues/12609
+  // https://github.com/excalidraw/excalidraw/pull/12618
+  { find: /(\w+)\.push\(new URL\((\w+),\s*(\w+)\.ASSETS_FALLBACK_URL\)\)/, replace: "$1.length||$1.push(new URL($2,$3.ASSETS_FALLBACK_URL))" },
+  // It gives up on its font worker when an answer takes over a second, start included. The page then does the
+  // work, with code the policy blocks. Wait 30 seconds, for slow devices.
+  { find: /(?<option>\.workerTTL\s*=\s*\w+\.ttl\s*\|\|\s*)1e3/, replace: "$<option>30000" },
+];
 
-export function excalidrawFontSourcePlugin(): Plugin {
+export function excalidrawChangesPlugin(): Plugin {
   return {
-    name: "wikistead:excalidraw-font-source",
+    name: "wikistead:excalidraw-changes",
     apply: "build",
     transform(code, id) {
       if (!id.includes("/@excalidraw/excalidraw/dist/") || !code.includes("ASSETS_FALLBACK_URL")) return null;
-      if (!CDN_FONT_SOURCE.test(code)) this.error("Excalidraw's font source code has changed. Check whether this plugin is still needed.");
-      return { code: code.replace(CDN_FONT_SOURCE, "$1.length||$1.push(new URL($2,$3.ASSETS_FALLBACK_URL))"), map: null };
+      let out = code;
+      for (const { find, replace } of EXCALIDRAW_CHANGES) {
+        if (!find.test(out)) this.error(`Excalidraw's code has changed: ${find} not found. Check whether this change is still needed.`);
+        out = out.replace(find, replace);
+      }
+      return { code: out, map: null };
     },
   };
 }

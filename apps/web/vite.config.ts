@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { PROXIED_ROUTES, type OriginRoute } from "../../infra/routes/origin-routes.mjs";
 // The app shell's CSP is a meta tag in the built index.html (build only). Excalidraw's fonts are
 // bundled so the policy needs no third-party font origin.
-import { cspMetaPlugin, excalidrawFontsPlugin, excalidrawFontSourcePlugin, excalidrawWorkerChunks } from "./csp-policy";
+import { cspMetaPlugin, excalidrawFontsPlugin, excalidrawChangesPlugin, excalidrawWorkerChunks } from "./csp-policy";
 
 const proxiedRoutes: OriginRoute[] = PROXIED_ROUTES;
 
@@ -31,7 +31,7 @@ const devProxy = Object.fromEntries(
 );
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), cspMetaPlugin(), excalidrawFontsPlugin(), excalidrawFontSourcePlugin()],
+  plugins: [react(), tailwindcss(), cspMetaPlugin(), excalidrawFontsPlugin(), excalidrawChangesPlugin()],
   // The e2e harness runs two dev servers from this directory with identical optimizer hashes. On a
   // cold cache they would pre-bundle into the same deps directory and clobber each other. The
   // harness gives the second server its own cache directory. Unset, Vite's default applies.
