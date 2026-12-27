@@ -32,6 +32,10 @@ notes print both commands.
 
 ## Ingress: two objects
 
+The annotations below are for the community ingress-nginx controller, which
+[was retired in March 2026](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) and gets no more
+security fixes. This chart does not install it. Other controllers have not been tested yet.
+
 The chart renders two Ingress resources. The api one carries `rewrite-target: /$1` so `/api/x`
 reaches the server as `/x`, and an nginx rewrite annotation applies to a whole Ingress; merging them
 would make that rewrite eat `/auth`, `/collab` and everything else.
