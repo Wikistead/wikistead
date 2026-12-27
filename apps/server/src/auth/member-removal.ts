@@ -164,14 +164,15 @@ export async function sweepMemberDirectGrants(
   ]
   // Delete assignment rows too, regardless of `origin`, or they show as an unknown member. Keyed by
   // principal under RLS instead of being derived from tuples, so rows whose tuple is already gone are caught.
-  await db.sql`DELETE FROM role_assignments WHERE principal = ${user}`
-    .catch((err) => console.error('[members:sweep] assignment rows remain', { sub: args.sub, err }))
-  for (const t of doomed) {
-    await deleteTuples(fga, [t]).catch((err) => {
-      // Log, never block.
-      console.error('[members:sweep] direct-grant delete failed (residual grant remains)', { tuple: t, err })
-    })
-  }
+  // The tuple deletes are queued in the same transaction: once the rows are gone nothing else records
+  // these grants, and a rejoining member would get back any that stayed in the store.
+  const intents: TupleIntent[] = doomed.map((t) => ({ subject: t.user, relation: t.relation, object: t.object }))
+  await db.tx(async (tx) => {
+    await tx`DELETE FROM role_assignments WHERE principal = ${user}`
+    await enqueueTupleDeletes(tx, args.tenantId, intents)
+  }).catch((err) => console.error('[members:sweep] assignment rows remain and tuple deletes are not queued', { sub: args.sub, err }))
+  // Never throws. A delete that fails stays queued for the drain.
+  await flushTupleDeletes(fga, args.tenantId, intents)
   // Reindex pages whose viewers may have changed, directly or via their space.
   const touchedPages = doomed.filter((t) => t.object.startsWith('page:')).map((t) => id(t.object))
   if (touchedPages.length) {
