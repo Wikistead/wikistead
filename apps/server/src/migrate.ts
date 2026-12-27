@@ -11,7 +11,7 @@ import { judgeRecordedChecksum, migrationChecksum, parseLegacyLedger, type Legac
 import { requireAdminUrl } from './db/admin-url.js'
 import { bootErrorTracking } from '@wikistead/hooks'
 import {
-  assertRoleLogin, checkOpenFgaUrl, checkRoleUrls, ensureOpenFgaRole, ensureRoles, EnsureRolesRefusal, explainRejectedPassword, type OpenFgaTarget,
+  assertRoleLogin, assertRuntimeLogin, checkOpenFgaUrl, checkRoleUrls, ensureOpenFgaRole, ensureRoles, EnsureRolesRefusal, explainRejectedPassword, type OpenFgaTarget,
 } from './db/ensure-roles.js'
 
 // Session-level advisory lock for the whole run, so concurrent runners during a rolling deploy do not
@@ -70,7 +70,7 @@ try {
   try {
     const report = await ensureRoles(sql, runtimeRole, (m) => console.log(m))
     console.log(`ensure-roles: ${report.mode} mode as ${report.principal}${report.created.length + report.aligned.length ? '' : ' — nothing to change'}`)
-    await assertRoleLogin('DATABASE_URL', runtimeRole.user, () => postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} }))
+    await assertRuntimeLogin(runtimeRole.user)
     if (fgaTarget.kind === 'here') {
       const { fga: fgaRole } = fgaTarget
       const onDb = (database: string) => {

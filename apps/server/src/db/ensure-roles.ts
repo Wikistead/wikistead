@@ -1,4 +1,4 @@
-import type postgres from 'postgres'
+import postgres from 'postgres'
 
 // The migration runner manages the database roles the application needs, since initdb scripts only run on
 // a fresh volume. Called from migrate.ts under the advisory lock (so concurrent runners do not race CREATE ROLE),
@@ -129,6 +129,11 @@ export async function assertRoleLogin(name: keyof typeof PASSWORD_SOURCE, user: 
   } finally {
     await sql.end({ timeout: 1 })
   }
+}
+
+/** The same check for the runtime role, on the URL the servers will use. */
+export function assertRuntimeLogin(user: string): Promise<void> {
+  return assertRoleLogin('DATABASE_URL', user, () => postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} }))
 }
 
 interface RoleRow {
