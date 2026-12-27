@@ -60,8 +60,7 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
 
 ### Changed
 
-- The `server` and `collab` images run as an unprivileged user instead of root. Nothing needs to be changed
-  for the compose bundle or the Helm chart.
+- The `server` and `collab` images run as an unprivileged user (uid 1000) instead of root.
 - The images carry the standard OCI labels, including the commit they were built from.
 
 ### Removed

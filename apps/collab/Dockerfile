@@ -41,6 +41,7 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /out /app
 COPY LICENSE NOTICE /app/
-# The base image ships this user. Nothing in /app needs to be written.
-USER node
+# The base image's `node` user, by number so Kubernetes can check runAsNonRoot. Nothing in /app needs to be
+# written.
+USER 1000:1000
 CMD ["node", "dist/index.js"]
