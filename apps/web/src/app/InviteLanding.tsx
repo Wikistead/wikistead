@@ -10,6 +10,7 @@ import { useInviteDoors } from "../data/queries";
 import { useProductName } from "./product-name";
 import { mailFor } from "../data/mail-claims";
 import { roleDisplayName } from "../settings/role-nouns";
+import { LoadingRows } from "../ui/Skeleton";
 
 // Invite acceptance. The ?token is opaque, so the server says how the invite can be accepted. Any
 // sign-in method the workspace currently offers is allowed, whatever it offered when the invite went out.
@@ -43,7 +44,7 @@ export function InviteLanding() {
     // A server failure shows the retry message instead of "invalid link".
     body = <LoadFailed testId="invite-unavailable" variant="inline" onRetry={() => void doors.refetch()} />;
   } else if (!d) {
-    body = <p className="text-sm text-fg-dim">{t("common.loading")}</p>;
+    body = <LoadingRows />;
   } else if (!d.password && d.connections.length === 0) {
     body = <p className="text-sm text-fg-dim" data-testid="invite-no-door">{t("auth.inviteNoDoor")}</p>;
   } else {

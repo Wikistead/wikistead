@@ -13,6 +13,7 @@ import { SettingsPane } from "./SettingsShell";
 import { Badge } from "../ui/Badge";
 import { problemToast } from "../data/problem-message";
 import { ScrollBox } from "../ui/ScrollBox";
+import { LoadingRows } from "../ui/Skeleton";
 
 interface SpaceCtx { spaceId: string; name: string; accentKey: string | null }
 
@@ -144,7 +145,7 @@ export function SpacePagesTab() {
   return (
     // Wide pane with a fixed table layout, so long titles cannot squeeze the status column.
     <SettingsPane width="wide" testId="space-pages" title={t("spacePages.title")}>
-      {pages.isLoading && <p className="text-sm text-fg-dim">{t("common.loading")}</p>}
+      {pages.isLoading && <LoadingRows rows={3} />}
       {/* A failed load must not read as "no pages": an admin might then delete the space. */}
       {pages.isError && <LoadFailed testId="space-pages-failed" onRetry={() => { void pages.refetch(); }} />}
       {!pages.isLoading && !pages.isError && rows.length === 0 && <p className="text-sm text-fg-dim">{t("spacePages.empty")}</p>}

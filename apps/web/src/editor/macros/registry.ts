@@ -157,6 +157,8 @@ export interface MacroTier {
 }
 
 export interface FenceMacro {
+  /** The skeleton shown while the block waits. Default: "diagram" for a diagram, else "rect". */
+  readonly loadingShape?: "diagram" | "rect" | "rows";
   readonly kind: "fence";
   // e.g. "mermaid".
   readonly lang: string;
@@ -189,6 +191,8 @@ export interface FenceMacro {
 // A :::name macro is either a container (CSS box, content stays Markdown) or a block (display widget).
 // The union keeps them exclusive. Each lists the other's fields as `never`.
 interface DirectiveMacroBase {
+  /** The skeleton shown while the block waits. Default: "diagram" for a diagram, else "rect". */
+  readonly loadingShape?: "diagram" | "rect" | "rows";
   readonly kind: "directive";
   readonly name: string; // :::name
   // Static wrapper. The server renders inner Markdown.

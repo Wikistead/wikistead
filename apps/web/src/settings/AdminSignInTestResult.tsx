@@ -5,6 +5,7 @@ import { useSignInTestResult, SIGN_IN_TEST_CHANNEL, type SignInTestMatch } from 
 import { SettingsSection } from "../ui/SettingsSection";
 import { NoticeBand } from "../ui/NoticeBand";
 import { Button } from "../ui/Button";
+import { LoadingRows } from "../ui/Skeleton";
 
 // Result of a test sign-in (in its own tab): success or why not, and the claims a real sign-in would use,
 // never a token. Only the session that started the test can read it.
@@ -35,7 +36,7 @@ export function AdminSignInTestResult() {
   const d = result.data;
   return (
     <SettingsSection testId="sign-in-test-result" heading={t("signInTest.resultTitle")} description={t("signInTest.resultBody")}>
-      {result.isPending && <p className="text-sm text-fg-dim">{t("common.loading")}</p>}
+      {result.isPending && <LoadingRows />}
       {result.isError && <p className="text-sm text-fg-dim" data-testid="sign-in-test-missing">{t("signInTest.resultMissing")}</p>}
       {d && (
         <div className="flex flex-col gap-3">

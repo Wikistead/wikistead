@@ -9,6 +9,7 @@ import { RenameDialog, ConfirmDialog } from "../ui/dialogs";
 import { notify } from "../ui/toast";
 import { MemberPageLayout } from "./MemberPageLayout";
 import { problemToast } from "../data/problem-message";
+import { LoadingRows } from "../ui/Skeleton";
 
 // The /templates page. The server filters the list and re-checks rename and delete. `canManage` only
 // hides the actions.
@@ -28,7 +29,7 @@ export function TemplatesRoute() {
         query={{ isLoading, isError, data, refetch }}
         fallback={[]}
         isEmpty={(rows) => rows.length === 0}
-        loading={<p className="text-fg-dim">{t("common.loading")}</p>}
+        loading={<LoadingRows rows={3} />}
         empty={<p className="text-fg-dim" data-testid="templates-empty">{t("templates.empty")}</p>}
         variant="page"
         testId="templates-failed"
@@ -110,7 +111,7 @@ function TemplatePreview({ tpl, onClose }: { tpl: TemplateSummary; onClose: () =
       </div>
       <div className="flex h-[24rem] flex-col overflow-hidden">
         {isLoading || !data ? (
-          <p className="p-3 text-fg-dim">{t("common.loading")}</p>
+          <LoadingRows rows={3} className="p-3" />
         ) : (
           <TemplateBodyPreview body={data.body} templateId={tpl.id} testid="template-preview-body" />
         )}

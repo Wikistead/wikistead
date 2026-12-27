@@ -3,7 +3,9 @@ import katex from "katex";
 import { parseDirectiveOpen } from "./directive-parser";
 import { findDirectiveMacro, findFenceMacro, isDiagramFence, type MacroContext, type MacroSource, type MacroTheme } from "./registry";
 import { currentMacroTheme } from "./theme";
-import { macroDisplayName, macroPlaceholderWithDetail, PLACEHOLDER_ATTR } from "./placeholder";
+import { macroDisplayName, macroPlaceholderWithDetail, PLACEHOLDER_ATTR, macroFailed, macroPlaceholder } from "./placeholder";
+import { renderWhenReady } from "./render-when-ready";
+import { imageLoading, loadingBlock, recallSize, trackSize } from "../../ui/loading-block";
 import { markFigure } from "./figure";
 import { markTableFit } from "./table-fit";
 import { createMacroSdk, declaredCapabilities, effectiveOf, withCallerCapabilities, currentCallerCapabilities } from "./macro-sdk";
@@ -318,24 +320,35 @@ export function mountHostList(source: "tagged" | "children", query: string, env:
   const holder = document.createElement("div");
   holder.className = "cm-lp-macro cm-lp-query-placeholder";
   holder.setAttribute("data-testid", `macro-${source}-slot`);
-  // The raw body goes to the server. Anything unresolvable is an empty result.
-  void env.list.fetch(source, query).then((items) => {
-    holder.classList.remove("cm-lp-query-placeholder");
-    holder.replaceChildren();
-    if (items && items.length > 0) {
-      holder.appendChild(buildLinkList(items, env.label ?? null, env.list, source));
-    } else if (env.editable) {
-      const ph = document.createElement("div");
-      ph.className = "cm-lp-backlinks-empty";
-      ph.setAttribute("data-testid", `macro-${source}-empty`);
-      ph.textContent = macroPlaceholderWithDetail(source, env.list.emptyLabel);
-      ph.setAttribute(PLACEHOLDER_ATTR, "empty-edit");
-      holder.appendChild(ph);
-    } else {
-      holder.style.display = "none"; // read surface
-    }
-    env.onMeasure?.();
+  const sizeKey = `${source}:${query}`;
+  // The raw body goes to the server. Anything unresolvable is an empty result, and `null` is a request
+  // that failed.
+  renderWhenReady(holder, {
+    macro: source,
+    key: sizeKey,
+    load: () => env.list.fetch(source, query).then((items) => {
+      if (items === null) throw new Error("page list failed");
+      return items;
+    }),
+    draw: (items) => {
+      holder.classList.remove("cm-lp-query-placeholder");
+      holder.replaceChildren();
+      if (items.length > 0) {
+        holder.appendChild(buildLinkList(items, env.label ?? null, env.list, source));
+      } else if (env.editable) {
+        const ph = document.createElement("div");
+        ph.className = "cm-lp-backlinks-empty";
+        ph.setAttribute("data-testid", `macro-${source}-empty`);
+        ph.textContent = macroPlaceholderWithDetail(source, env.list.emptyLabel);
+        ph.setAttribute(PLACEHOLDER_ATTR, "empty-edit");
+        holder.appendChild(ph);
+      } else {
+        holder.style.display = "none"; // read surface
+      }
+      env.onMeasure?.();
+    },
   });
+  trackSize(holder, sizeKey);
   return holder;
 }
 
@@ -473,8 +486,17 @@ class DomSink implements MdSink {
     img.className = "cm-lp-image";
     img.alt = args.alt;
     img.setAttribute("data-testid", "macro-image");
-    void host.resolve(args.id).then((url) => { if (url) img.src = url; }, () => {});
     this.top().appendChild(img);
+    const name = i18n.t("palette.image");
+    const load = () => { void host.resolve(args.id).then((url) => { if (url) img.src = url; else loading.failed(); }, () => loading.failed()); };
+    const loading = imageLoading(img, {
+      key: `img:${args.id}`,
+      label: macroPlaceholder(name, "loading"),
+      sibling: true,
+      failure: { message: macroPlaceholder(name, "unreachable"), retry: { label: i18n.t("common.loadRetry"), run: load } },
+    });
+    img.addEventListener("error", () => loading.failed());
+    load();
     return true;
   }
 
@@ -565,18 +587,32 @@ class DomSink implements MdSink {
           // Host-rendered diagrams replace their source card, as at top level.
           const diagramHost = activeDiagramHost;
           if (diagramHost && lang && diagramHost.handles(lang) && !staticRender) {
-            void diagramHost.render(lang, body).then((res) => {
-              const blob = res instanceof Blob ? res : res && "ok" in res && res.ok ? res.blob : null;
-              if (!blob) return; // failure keeps the source
-              const img = document.createElement("img");
-              img.src = URL.createObjectURL(blob);
-              img.alt = "";
-              img.setAttribute("data-testid", "macro-diagram-nested");
-              img.className = "cm-lp-macro-diagram";
-              // Keep the host's edit button.
-              el.replaceChildren(img, ...Array.from(el.children).filter((c) => c.classList.contains("cm-lp-macro-edit")));
-              if (macro) markFigure(el, { name: () => macroDisplayName(macro) });
-            });
+            const sizeKey = `${lang}:${body.trim()}`;
+            trackSize(el, sizeKey);
+            // A failed request leaves the source and offers to try again.
+            const attempt = () => {
+              const pending = loadingBlock({ shape: "diagram", label: macroPlaceholder(lang, "loading"), height: recallSize(sizeKey)?.height });
+              el.appendChild(pending);
+              const failed = () => { pending.remove(); el.appendChild(macroFailed(lang, attempt)); };
+              void diagramHost.render(lang, body).then((res) => {
+                const blob = res instanceof Blob ? res : res && "ok" in res && res.ok ? res.blob : null;
+                if (!blob) {
+                  if (res && "reason" in res && res.reason === "unavailable") failed();
+                  else pending.remove();
+                  return;
+                }
+                pending.remove();
+                const img = document.createElement("img");
+                img.src = URL.createObjectURL(blob);
+                img.alt = "";
+                img.setAttribute("data-testid", "macro-diagram-nested");
+                img.className = "cm-lp-macro-diagram";
+                // Keep the host's edit button.
+                el.replaceChildren(img, ...Array.from(el.children).filter((c) => c.classList.contains("cm-lp-macro-edit")));
+                if (macro) markFigure(el, { name: () => macroDisplayName(macro) });
+              }, failed);
+            };
+            attempt();
           }
           // Diagrams are centred by default.
           if (isDiagramFence(lang!)) el.classList.add(`cm-lp-align-${fence!.align ?? "center"}`);
@@ -641,19 +677,26 @@ class DomSink implements MdSink {
       holder.setAttribute("data-testid", "macro-embed-page-nested");
       this.drewMacro = true;
       into.appendChild(holder);
-      void host.resolve(body.trim()).then((content) => {
-        holder.replaceChildren();
-        if (content == null) {
-          const ph = document.createElement("div");
-          ph.className = "cm-lp-embed-page-denied";
-          ph.setAttribute("data-testid", "macro-embed-page-denied");
-          ph.textContent = host.deniedLabel; // denied, cycle and missing look alike
-          ph.setAttribute(PLACEHOLDER_ATTR, "hidden");
-          holder.appendChild(ph);
-        } else {
-          appendMarkdownInto(holder, content);
-        }
+      const sizeKey = `embed-page:${body.trim()}`;
+      renderWhenReady(holder, {
+        macro: "embed-page",
+        key: sizeKey,
+        load: () => host.resolve(body.trim()),
+        draw: (content) => {
+          holder.replaceChildren();
+          if (content == null) {
+            const ph = document.createElement("div");
+            ph.className = "cm-lp-embed-page-denied";
+            ph.setAttribute("data-testid", "macro-embed-page-denied");
+            ph.textContent = host.deniedLabel; // denied, cycle and missing look alike
+            ph.setAttribute(PLACEHOLDER_ATTR, "hidden");
+            holder.appendChild(ph);
+          } else {
+            appendMarkdownInto(holder, content);
+          }
+        },
       });
+      trackSize(holder, sizeKey);
       return;
     }
     // Static mode: chip, except containers whose body should show.

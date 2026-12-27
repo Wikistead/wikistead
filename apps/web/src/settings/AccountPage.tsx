@@ -44,6 +44,7 @@ import { useAdminSurfaces } from "../data/queries";
 import { FullPageLoader } from "../ui/FullPageLoader";
 import { notifyProblem, problemToast } from "../data/problem-message";
 import { prepareAvatar } from "./avatar-file";
+import { Skeleton } from "../ui/Skeleton";
 
 // Personal account settings. The server scopes every read and write to the authenticated member
 // (WHERE sub = req.user.sub). No FGA check is involved.
@@ -223,7 +224,7 @@ function ActivitySection() {
   const tz = useMemo(() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } }, []);
   const activity = useMyActivity(tz);
   if (activity.isError) return <p className="text-xs text-fg-dim">{t("account.activityFailed")}</p>;
-  if (activity.isLoading || !activity.data) return <div className="h-[98px] w-full animate-pulse rounded bg-panel-2 motion-reduce:animate-none" aria-hidden="true" />;
+  if (activity.isLoading || !activity.data) return <Skeleton h="h-[98px]" />;
   return <ActivityHeatmap days={activity.data.days} />;
 }
 

@@ -1,5 +1,5 @@
 import { asMacroSource, type FenceMacro } from "./registry";
-import { macroPlaceholder, showPlaceholder } from "./placeholder";
+import { showPlaceholder, showMacroLoading, macroFailed } from "./placeholder";
 import { diagramVerdict } from "../live-preview/decorations";
 import { plantumlHtmlRender } from "@wikistead/macro-render";
 import { mountSourceEditor } from "./source-editor";
@@ -57,17 +57,25 @@ export const plantumlMacro: FenceMacro = {
         const host = editEnv?.renderDiagram;
         if (!host) { showSource(code); return; }
         const mine = ++seq;
+        if (!preview.querySelector("img, pre, .wks-loading")) showMacroLoading(preview, plantumlMacro, `plantuml:${code.trim()}`);
+        const settled = () => preview.removeAttribute("data-wks-placeholder");
         void host(asMacroSource(code)).then((res) => {
           if (mine !== seq) return; // superseded
+          settled();
           // Invalid diagram and unreachable renderer get distinct messages. Unconfigured shows source.
           const v = diagramVerdict(res);
           if (!("blob" in v)) {
             showSource(code); // keep the source, never a broken embed
-            if (v.reason !== "degrade") {
+            if (v.reason === "unavailable") {
+              const msg = macroFailed(plantumlMacro, () => renderPreview(code));
+              msg.classList.add("cm-lp-macro-error-msg");
+              msg.setAttribute("data-testid", "plantuml-edit-error");
+              preview.prepend(msg);
+            } else if (v.reason !== "degrade") {
               const msg = document.createElement("div");
               msg.className = "cm-lp-macro-error-msg";
               msg.setAttribute("data-testid", "plantuml-edit-error");
-              showPlaceholder(msg, plantumlMacro, v.reason === "invalid" ? "invalid" : "unreachable");
+              showPlaceholder(msg, plantumlMacro, "invalid");
               preview.prepend(msg);
             }
             return;
@@ -80,7 +88,11 @@ export const plantumlMacro: FenceMacro = {
           img.setAttribute("data-testid", "plantuml-edit-rendered");
           img.src = objectUrl;
           preview.replaceChildren(img);
-        }).catch(() => { if (mine === seq) showSource(code); });
+        }).catch(() => { if (mine === seq) {
+            settled();
+            showSource(code);
+            preview.prepend(macroFailed(plantumlMacro, () => renderPreview(code)));
+          } });
       };
       // Debounced (each render is a round-trip). The first one is immediate.
       let idle: ReturnType<typeof setTimeout> | undefined;

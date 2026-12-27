@@ -4,6 +4,8 @@ import { FIGURE_SCROLL_CLASS, markFigure } from "../../../editor/macros/figure";
 import { applyIntrinsicSvgSize } from "../../../editor/macros/svg-intrinsic-size";
 import { mountSourceEditor } from "../../../editor/macros/source-editor";
 import { macroDisplayName, showPlaceholder } from "../../../editor/macros/placeholder";
+import { renderWhenReady } from "../../../editor/macros/render-when-ready";
+import { trackSize } from "../../../ui/loading-block";
 
 // ```mermaid renders a diagram. The editor reaches it only through the registry.
 
@@ -47,6 +49,7 @@ function loadMermaid(theme: MacroContext["theme"]) {
       initedTheme = mermaidTheme(theme);
       return mermaid;
     });
+    mermaidP.catch(() => { mermaidP = null; }); // the next attempt downloads it again
   }
   return mermaidP.then((mermaid) => {
     const want = mermaidTheme(theme);
@@ -107,6 +110,7 @@ export const mermaidMacro: FenceMacro = {
     let paintedWidth = 0; // the width the current SVG was laid out at (0 = never at a real width)
     let painting = false;
     const showSvg = (svg: string) => {
+      fig.removeAttribute("data-wks-placeholder");
       fig.innerHTML = svg; // sanitized by mermaid (securityLevel: strict)
       applyIntrinsicSvgSize(fig, { readableFloor: true });
       markFigure(el, { name: () => macroDisplayName(mermaidMacro) });
@@ -118,19 +122,26 @@ export const mermaidMacro: FenceMacro = {
       // Read the width before the await: after it, a fast scroll may have detached the widget and
       // dropped clientWidth to 0, which would skip caching a good render.
       const renderWidth = el.clientWidth;
-      void loadMermaid(ctx.theme).then(async (mermaid) => {
-        try {
-          // Measure in an off-flow sandbox at the element's real width, so the window never overflows.
-          const { svg } = await renderMermaidOffscreen(mermaid, id, code, renderWidth);
-          showSvg(svg);
-          paintedWidth = renderWidth;
-          if (renderWidth > 0) svgCacheSet(cacheKey, svg); // cache any real-width render for scroll re-entry
-        } catch {
+      renderWhenReady(fig, {
+        macro: mermaidMacro,
+        key: `mermaid:${code}`,
+        load: () => loadMermaid(ctx.theme),
+        keep: () => !!fig.querySelector("svg"),
+        draw: async (mermaid) => {
+          try {
+            // Measure in an off-flow sandbox at the element's real width, so the window never overflows.
+            const { svg } = await renderMermaidOffscreen(mermaid, id, code, renderWidth);
+            showSvg(svg);
+            paintedWidth = renderWidth;
+            if (renderWidth > 0) svgCacheSet(cacheKey, svg); // cache any real-width render for scroll re-entry
+          } finally {
+            painting = false; // the sandbox (with mermaid's temp node) is disposed inside renderMermaidOffscreen
+          }
+        },
+        invalid: () => {
           el.classList.add("cm-lp-macro-error");
           showPlaceholder(fig, mermaidMacro, "invalid"); // in-macro only (see suppressErrorRendering)
-        } finally {
-          painting = false; // the sandbox (with mermaid's temp node) is disposed inside renderMermaidOffscreen
-        }
+        },
       });
     };
     // On a cache hit, inject the SVG synchronously and mark it painted so the ResizeObserver does not
@@ -142,6 +153,7 @@ export const mermaidMacro: FenceMacro = {
     } else {
       paint();
     }
+    trackSize(fig, `mermaid:${code}`);
     const ro = new ResizeObserver(() => { if (paintedWidth === 0 && el.clientWidth > 0) paint(); });
     ro.observe(el);
     return el;
@@ -171,15 +183,25 @@ export const mermaidMacro: FenceMacro = {
         // collapse the pane and make it flicker.
         const held = preview.offsetHeight;
         if (held > 0) preview.style.minHeight = `${held}px`;
-        void loadMermaid(ctx.theme).then(async (mermaid) => {
-          try {
+        renderWhenReady(preview, {
+          macro: mermaidMacro,
+          key: `mermaid:${trimmed}`,
+          load: () => loadMermaid(ctx.theme),
+          // A later render keeps the previous drawing meanwhile.
+          keep: () => !!preview.querySelector("svg"),
+          stale: () => mine !== gen,
+          draw: async (mermaid) => {
             // Off-flow sandbox, as above.
             const { svg } = await renderMermaidOffscreen(mermaid, myId, trimmed, preview.clientWidth);
-            if (mine === gen) { preview.innerHTML = svg; applyIntrinsicSvgSize(preview); preview.style.minHeight = ""; } // release the held height once the new size is in
-          } catch {
-            if (mine === gen) showPlaceholder(preview, mermaidMacro, "invalid"); // keep min-height → no collapse
-          }
-        }).catch(() => { /* mermaid failed to load (offline/test env), so the preview just stays empty */ });
+            if (mine !== gen) return;
+            preview.removeAttribute("data-wks-placeholder");
+            preview.innerHTML = svg;
+            applyIntrinsicSvgSize(preview);
+            preview.style.minHeight = ""; // release the held height once the new size is in
+          },
+          // Keeps min-height, so the pane does not collapse.
+          invalid: () => showPlaceholder(preview, mermaidMacro, "invalid"),
+        });
       };
       // Debounce so typing produces one render after a pause.
       const renderPreview = (code: string) => {

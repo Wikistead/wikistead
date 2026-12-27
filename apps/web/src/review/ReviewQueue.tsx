@@ -11,7 +11,7 @@ import { LoadFailed } from "../ui/LoadFailed";
 import { ConfirmDialog } from "../ui/dialogs";
 import { notify } from "../ui/toast";
 import { relTime } from "../ui/relative-time";
-import { PanelRowsSkeleton, useDelayedFlag } from "../ui/Skeleton";
+import { PanelRowsSkeleton, useDelayedFlag, LoadingRows } from "../ui/Skeleton";
 import { eventLabel, actorLabel } from "../notifications/feedLabels";
 import { isGuestSub } from "../comments/AuthorChip";
 import { useRevisionContent } from "../data/queries";
@@ -60,7 +60,7 @@ function ShortDiff({ pageId, revisionId, previousRevisionId }: { pageId: string;
     return lineDiff(prev.data ?? "", next.data).filter((l) => l.type !== "same");
   }, [next.data, prev.data, previousRevisionId]);
   if (next.isError || prev.isError) return <p className="m-0 text-xs text-fg-dim" data-testid="review-diff-failed">{t("reviewQueue.diffFailed")}</p>;
-  if (!changed) return <p className="m-0 text-xs text-fg-dim">{t("reviewQueue.diffLoading")}</p>;
+  if (!changed) return <LoadingRows label={t("reviewQueue.diffLoading")} />;
   if (!changed.length) return <p className="m-0 text-xs text-fg-dim" data-testid="review-diff-none">{t("reviewQueue.diffNone")}</p>;
   return (
     <div data-testid="review-diff" className="overflow-hidden rounded-md border border-border font-mono text-xs">

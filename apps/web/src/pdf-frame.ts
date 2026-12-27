@@ -20,7 +20,7 @@ const msg = document.getElementById("msg")!;
 const pages = document.getElementById("pages")!;
 
 async function render(data: ArrayBuffer): Promise<void> {
-  msg.textContent = "Loading…";
+  msg.textContent = ""; // the parent covers the frame with the shared skeleton until "rendered"
   pages.replaceChildren();
   try {
     const doc = await pdfjs.getDocument({ data }).promise;
@@ -41,6 +41,7 @@ async function render(data: ArrayBuffer): Promise<void> {
   } catch {
     msg.style.display = "";
     msg.textContent = "Could not display this PDF.";
+    try { window.parent?.postMessage({ type: "pdf-frame:failed" }, "*"); } catch { /* parent gone */ }
   }
 }
 

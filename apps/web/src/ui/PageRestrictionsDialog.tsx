@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 // problemToast reports why an action failed.
 import { problemToast } from "../data/problem-message";
 import { ACTION_ICONS } from "../components/ui/action-icons";
+import { LoadingRows } from "./Skeleton";
 
 // A group the server did not name: the raw id followed by the word "group". Prefer the server's
 // `groupName` when a payload carries one (the FGA id is a tenant-salted hash).
@@ -65,7 +66,7 @@ export function PageRestrictionsPanel({ pageId, open }: { pageId: string; open: 
       <div className="mt-3 flex flex-col gap-2" data-testid="restrict-list">
         {/* A failed fetch must not read as "nobody is restricted". */}
         {isLoading
-          ? <p className="m-0 text-xs text-fg-dim" data-testid="restrict-loading">{t("common.loading")}</p>
+          ? <LoadingRows testid="restrict-loading" />
           : isError
             ? <LoadFailed testId="restrict-failed" onRetry={() => { void refetch(); }} />
             : (restrictions ?? []).length === 0

@@ -10,6 +10,7 @@ import { notify } from "../ui/toast";
 import {
   listInviteLinkRequests, approveInviteLinkRequest, denyInviteLinkRequest, ApiError, type InviteLinkRequest,
 } from "../data/membersApi";
+import { LoadingRows } from "../ui/Skeleton";
 
 // Join requests for a link that requires approval. Approve runs the same checks as a direct join, so a full
 // workspace keeps the request pending (no seats are bought). Deny is confirmed and emails the requester.
@@ -66,7 +67,7 @@ export function InviteLinkRequests({ token, pending, onChanged }: {
       {failed ? (
         <LoadFailed testId="invite-link-requests-load-failed" variant="inline" onRetry={load} />
       ) : !data ? (
-        <p className="m-0 text-sm text-fg-dim">{t("common.loading")}</p>
+        <LoadingRows />
       ) : (
         <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
           {data.requests.map((r) => (
