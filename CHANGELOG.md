@@ -36,6 +36,8 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
 - A duplicated page, or one made from a template, used the original page's files, so deleting the original
   for good also deleted the files the new page showed. The new page now gets its own copies. Pages
   duplicated before this update still use the original's files: keep the original, or duplicate it again.
+- With Docker Compose, a start or an update could stop halfway with "server is unhealthy" and leave the site
+  unreachable, because the server was started before the file store was ready.
 - Exporting or printing a code block inside a list or a quote kept only its first line. The page itself
   was not affected.
 - The compose bundle ignored several documented settings when they were put in `.env`. It now passes

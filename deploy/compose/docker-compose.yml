@@ -143,9 +143,9 @@ services:
       S3S: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env (./install.sh generates it)}
     volumes:
       - seaweeddata:/data
-    # Any HTTP answer on :8333 means "listening". The gateway takes ~15s on a first start.
+    # Checks the port only: BusyBox wget exits 1 for a refused connection and for an HTTP error alike. The gateway takes ~15s on a first start.
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333 || [ $$? -le 8 ]"]
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8333"]
       interval: 3s
       timeout: 3s
       retries: 40
