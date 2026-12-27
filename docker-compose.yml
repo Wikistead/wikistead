@@ -164,6 +164,7 @@ services:
     image: caddy:2-alpine
     environment:
       SITE_HOST: ${SITE_HOST:-dev.localhost}
+      CADDY_GLOBAL_OPTIONS: ${CADDY_GLOBAL_OPTIONS:-}
     volumes:
       - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data

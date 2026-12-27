@@ -9,12 +9,14 @@
 #   SERVER_UPSTREAM  BFF/API service           {server:4000}
 #   COLLAB_UPSTREAM  Hocuspocus collab service {collab:4100}
 #   WEB_UPSTREAM     static SPA service        {web:80}
+#   CADDY_GLOBAL_OPTIONS  a line for the global block; `local_certs` uses the internal certificate
 
 # Caddy logs requests it could not proxy, with the client address, headers and full URI. Strip the
 # client, headers, the query string (it carries reset, invitation and sign-in tokens) and anything
 # after /share/ (a share link's id is the credential), as apps/web/nginx.conf does. An access log
 # added with `log` inside a site block needs this `format` repeated there.
 {
+	{$CADDY_GLOBAL_OPTIONS}
 	log default {
 		format filter {
 			request>remote_ip delete

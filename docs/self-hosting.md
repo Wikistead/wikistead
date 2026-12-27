@@ -41,8 +41,8 @@ Two invariants shape every deployment:
   ingress controller + cert-manager (production).
 - Node.js 22+ and pnpm only if you build images yourself. Running migrations does
   not need them — the server image carries the schema and can apply it.
-- An OIDC identity provider for member login (anything spec-compliant: Authentik,
-  Keycloak, Entra ID, Google, …). Guests via share links need no IdP.
+- Optional: an OIDC identity provider for member login (anything spec-compliant: Authentik,
+  Keycloak, Entra ID, Google, …). Without one, members sign in with an email address and a password.
 - DNS: one host per deployment. A self-host serves **one workspace on that host**
   (single-workspace mode, the default of the compose profile and the Helm chart), so no
   wildcard DNS or certificate is needed. Only a multi-workspace deployment adds
@@ -72,9 +72,17 @@ Docker with the Compose plugin (v2.23 or newer) and nothing else — no checkout
    one-time setup token. If you fill `.env` yourself instead, `docker compose up -d` starts the same
    stack and refuses to start while a required secret is empty.
 3. Open the printed address (**https://localhost/setup** by default). For a `.localhost` name the
-   certificate is Caddy's internal one, so the browser warns until you run `caddy trust`; a real
+   certificate is Caddy's internal one, so the browser warns until you trust it; a real
    host name that resolves to the machine gets a certificate over ACME. Attachments are served from
    `s3.<host>`, which has to resolve to the same machine.
+
+   **On your own network without a public domain**, use a name such as `wiki.home.arpa` or `wiki.lan`:
+   `./install.sh wiki.lan`. Point both `wiki.lan` and `s3.wiki.lan` at the machine in your router's DNS
+   or in each computer's hosts file. No public authority can issue a certificate for such a name, so
+   Caddy signs it itself (`CADDY_GLOBAL_OPTIONS=local_certs` in `.env`, which `install.sh` sets). To stop
+   the browser warning, copy the authority's certificate out with
+   `docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt .` and trust it on each device.
+   An IP address does not work, because attachments need the `s3.` name.
 4. On `/setup`, enter the token, name the workspace and create the first administrator (details
    below). The token is also in `docker compose logs server | grep "setup token"`.
 
@@ -446,44 +454,15 @@ The ones a deployment almost always sets:
 | `OIDC_SECRET_ENC_KEY` | **required**; AES-256 key for tenant OIDC secrets at rest |
 | `GUEST_TOKEN_SECRET` / `GUEST_TOKEN_TTL_SECONDS` | share-link token signing; short TTL bounds the revocation window |
 | `SMTP_*` / `EMAIL_FROM` | leave `SMTP_HOST` empty to disable email (invites become copy-links) |
-| `WKS_PUBLIC_BASE_URL` | the zone **above** your site host — see below. Unset (the shipped default) means mention and digest mail is not sent |
+| `WKS_PUBLIC_BASE_URL` | this workspace's address, used for links in mail. The compose bundle and the Helm chart set it to your site host. With several workspaces and no `WKS_TENANT_URL_TEMPLATE`, it is the zone the workspace's name is put in front of. Unset, mention and digest mail is not sent |
 | `PLANTUML_RENDER_URL` | optional Kroki-compatible base URL; unset → PlantUML fences degrade to source |
 | `METRICS_TOKEN` / `METRICS_PORT` | Prometheus `/metrics` on its own listener (default port 9464, never published by the ingress); unset token = metrics off, said at boot — see Operations |
-
-### Mention and digest email needs an address to link to
-
-Background email has no request to take a host from, so it composes one — and the composition
-prefixes the workspace's slug. **The shipped compose profile sets nothing**, which means those two
-kinds of mail are **not sent** rather than sent with a link that goes nowhere. (Invitations, password
-setup and recovery mail carry no such link and are unaffected.)
-
-To turn them on, put one line in `docker-compose.override.yml` naming **the zone above your site
-host**:
-
-```yaml
-services:
-  server:
-    environment:
-      WKS_PUBLIC_BASE_URL: https://example.com     # for SITE_HOST=wiki.example.com
-```
-
-The composed address is then `https://wiki.example.com` — your site host itself, which the shipped
-Caddyfile already serves. No wildcard DNS, no second certificate.
-
-**Two things this rests on, and nothing checks either.** It works because your one workspace is
-named after the host's first label (`wiki`), and because the parent zone is yours. If you create a
-second workspace, its mail will point at a host nobody serves. If the parent zone is shared with
-other people — a free subdomain provider, a company zone you do not control — then one-click
-unsubscribe links, which carry a token, are delivered to somebody else's host.
-
-The override file is the mechanism because the compose file sets the value in the service's own
-`environment:`, which wins over `.env`.
 
 ## Upgrading
 
 Before any upgrade:
 
-1. Read the [release notes](https://docs.wikistead.com/releases/) of every version between yours and the
+1. Read the [changelog](../CHANGELOG.md) of every version between yours and the
    new one. A step you have to take first is at the top, under "Before you upgrade". You can skip versions:
    the database migrations of all of them run in order.
 2. Back up Postgres (the app database and the OpenFGA database), the object storage, and your secrets

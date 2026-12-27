@@ -6,8 +6,12 @@ link, no account required.
 ```
 helm install wikistead oci://ghcr.io/wikistead/charts/wikistead \
   --namespace wikistead --create-namespace \
-  --set host=wiki.example.com
+  --set host=wiki.example.com \
+  --set secrets.generate=true
 ```
+
+`secrets.generate=true` creates the passwords and keys on the first install. To supply your own Secrets
+instead, leave it out and create them first: see `secrets` in `values.yaml`.
 
 Then read the one-time setup token from the server log (`kubectl -n wikistead logs deploy/wikistead-server | grep "setup token"`),
 open `https://wiki.example.com/setup`, and create the workspace and its first administrator in the browser. The install
