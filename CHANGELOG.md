@@ -32,6 +32,9 @@ recommended for everyone.
 - The API and the editing server no longer accept a token issued by your identity provider as a bearer
   token. Signing in through your identity provider is not affected. `OIDC_ISSUER` and `OIDC_JWKS_URI`
   no longer do anything.
+- The compose bundle no longer lists `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` and `OIDC_REDIRECT_URI`,
+  which had no effect. Add an identity provider in the admin console, under "Sign-in connections".
+  Keep `OIDC_SECRET_ENC_KEY`: it is still required.
 
 ### Upgrading
 
