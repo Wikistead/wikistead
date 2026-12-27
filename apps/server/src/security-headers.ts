@@ -5,8 +5,8 @@ import { isHttpsRequest } from './auth/request-protocol.js'
 // `configuration-snippet` by default. The web image sets the same ones (apps/web/security-headers.conf).
 //
 // - nosniff: always.
-// - Referrer-Policy: a default only. A route with a stricter one keeps it (account pages send
-//   `no-referrer` because reset and verification tokens ride their URL).
+// - Referrer-Policy: a default only. A route with a stricter one keeps it (the extension
+//   frame sends `no-referrer`).
 // - HSTS: only over HTTPS, since HSTS on a plaintext host locks browsers out.
 // - `frame-ancestors 'self'`: a separate CSP header, never merged into a route's own. Browsers
 //   intersect CSP headers, so this can only narrow what a route sends.
