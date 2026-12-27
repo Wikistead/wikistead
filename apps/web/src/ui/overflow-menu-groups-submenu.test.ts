@@ -97,3 +97,15 @@ describe("OverflowMenu groups and submenu", () => {
     expect(document.activeElement).toBe(exp);
   });
 });
+
+describe("every entry is announced as a menu item", () => {
+  it("keeps the menu item role on plain entries, and the checkbox role on toggles", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const items: OverflowItem[] = [{ value: "a", label: "A" }, { value: "b", label: "B", checked: true }];
+    await act(async () => { root = createRoot(host); root.render(createElement(OverflowMenu, { items, onSelect: vi.fn(), testId: "m" })); });
+    await act(async () => { key(document.querySelector('[data-testid="m-trigger"]')!, "Enter"); await flush(); });
+    const roles = Array.from(document.querySelector('[data-testid="m"]')!.children).map((el) => el.getAttribute("role"));
+    expect(roles).toEqual(["menuitem", "menuitemcheckbox"]);
+  });
+});

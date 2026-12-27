@@ -223,10 +223,12 @@ function menuTooltip(v: MenuState): Tooltip {
       const dom = document.createElement("div");
       dom.className = "lp-context-menu";
       dom.setAttribute("data-testid", "context-menu");
+      dom.setAttribute("role", "menu");
       const item = (id: string, label: string, run: () => void) => {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "lp-context-item";
+        b.setAttribute("role", "menuitem");
         b.textContent = label;
         b.setAttribute("data-testid", `ctx-item-${id}`);
         b.addEventListener("mousedown", (e) => { e.preventDefault(); run(); });
@@ -235,6 +237,7 @@ function menuTooltip(v: MenuState): Tooltip {
       const sep = () => {
         const s = document.createElement("div");
         s.className = "lp-context-sep";
+        s.setAttribute("role", "separator");
         dom.appendChild(s);
       };
 

@@ -41,10 +41,16 @@ async function draw() {
   await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
   return host;
 }
-const q = (sel: string) => host.querySelector(sel);
-const qa = (sel: string) => Array.from(host.querySelectorAll(sel));
+// The menu is portalled, so the whole document is searched.
+const q = (sel: string) => document.querySelector(sel);
+const qa = (sel: string) => Array.from(document.querySelectorAll(sel));
 async function click(el: Element | null) {
-  await act(async () => { el!.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+  await act(async () => {
+    // The shared menu opens from the keyboard or pointer-down, not from a synthetic click.
+    if (el!.getAttribute("data-testid") === "workspace-switcher") {
+      el!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    } else el!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
   await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 }
 
@@ -76,6 +82,9 @@ describe("the workspace name block and when it becomes a switcher", () => {
     await click(q('[data-testid="workspace-switcher"]'));
     expect(qa('[data-testid="workspace-option"]').map((b) => b.getAttribute("data-slug"))).toEqual(["acme", "beta"]);
     expect(q('[data-slug="acme"]')?.getAttribute("aria-current")).toBe("true");
+    expect(qa('[data-testid="workspace-option"]').map((b) => b.getAttribute("role"))).toEqual(["menuitem", "menuitem"]);
+    // The shared menu's keyboard model: opening puts focus inside, on an entry or the menu itself.
+    expect(q('[data-testid="workspace-menu"]')!.contains(document.activeElement)).toBe(true);
     expect(Object.keys(W.readRecentWorkspaces())).toEqual(["acme"]);
   });
 });
