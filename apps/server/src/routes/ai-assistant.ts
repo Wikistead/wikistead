@@ -16,6 +16,7 @@ import { resolveConfirmation } from '../ai/confirmation-gate.js'
 import { mcpEditDraft, CollabUnavailableError } from '../collab-mcpedit.js'
 import { MAX_EDIT_BODY_CHARS } from '../ai/assistant-tools.js'
 import { problem, problemFromLegacy, tooManyRequests } from '../problem.js'
+import { readIntEnv } from '../env-number.js'
 
 // The assistant panel: a multi-turn tool-calling loop (unlike /ai/transform and /ai/ask, which get no
 // tools). The open page, space and selection are passed as system context, never as tool arguments,
@@ -27,8 +28,8 @@ const MAX_HISTORY_TURNS = 40
 const MAX_HISTORY_TURN_CHARS = 20_000
 const USAGE_ALERT_THRESHOLDS = [0.8, 1.0]
 
-const AI_RATE_LIMIT_PER_TENANT = Number(process.env.AI_RATE_LIMIT_PER_TENANT ?? 60)
-const AI_RATE_LIMIT_WINDOW_S = Number(process.env.AI_RATE_LIMIT_WINDOW_S ?? 60)
+const AI_RATE_LIMIT_PER_TENANT = readIntEnv('AI_RATE_LIMIT_PER_TENANT', process.env.AI_RATE_LIMIT_PER_TENANT, 60, { min: 0 })
+const AI_RATE_LIMIT_WINDOW_S = readIntEnv('AI_RATE_LIMIT_WINDOW_S', process.env.AI_RATE_LIMIT_WINDOW_S, 60, { min: 0 })
 
 // The loop deadline is fixed at start, and a confirm prompt can wait up to DEFAULT_CONFIRM_TIMEOUT_MS,
 // which alone exceeds the default deadline. This route is the only one that pauses, so it adds the

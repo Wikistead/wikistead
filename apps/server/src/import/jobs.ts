@@ -16,9 +16,10 @@ import type { SearchDriver } from '../search/index.js'
 import { runPreparedImport, type ImportReport, type PreparedImport, resolveImportPublish, ImportTooLargeError, ImportInvalidError } from './index.js'
 import { prepareAnyImport, declaredFileLimit, importErrorCode, ImportFileError } from './file-import.js'
 import { captureError } from '@wikistead/hooks'
+import { readIntEnv } from '../env-number.js'
 
 // A starting value to be tuned. Env-overridable without a release.
-export const IMPORT_SYNC_MAX_NODES = Number(process.env.IMPORT_SYNC_MAX_NODES ?? 200)
+export const IMPORT_SYNC_MAX_NODES = readIntEnv('IMPORT_SYNC_MAX_NODES', process.env.IMPORT_SYNC_MAX_NODES, 200, { min: 0 })
 
 // Longer than the shared outbox window. The claim is refreshed as pages are created, so this bounds
 // "worker died" and leaves a slow worker alone.
@@ -78,13 +79,13 @@ interface JobDeps { fga: OpenFgaClient; storage: StorageDriver; driver: SearchDr
 // Memory: a worker holds the archive (up to this cap) while the unzip inflates up to
 // IMPORT_MAX_TOTAL_BYTES more. Budget about 600 MiB per running import, and two spaces can import at once.
 // Read on each call so deployments and tests can override it.
-export const importMaxArchiveBytes = (): number => Number(process.env.IMPORT_MAX_ARCHIVE_BYTES ?? 200 * 1024 * 1024)
+export const importMaxArchiveBytes = (): number => readIntEnv('IMPORT_MAX_ARCHIVE_BYTES', process.env.IMPORT_MAX_ARCHIVE_BYTES, 200 * 1024 * 1024, { min: 0 })
 // The issued destination stays usable this long. A row still waiting a grace period after that is swept.
 const IMPORT_UPLOAD_TTL_S = 15 * 60
 const IMPORT_UPLOAD_SWEEP_GRACE = '10 minutes'
 // Staged archives under `imports/<tenant>/` are not counted against storage quota. The per-member issue
 // limit (routes/spaces.ts) and the size cap bound them, and the sweep below removes abandoned ones.
-export const importUploadIssueMax = (): number => Number(process.env.IMPORT_UPLOAD_ISSUE_MAX ?? 20) // per member per hour
+export const importUploadIssueMax = (): number => readIntEnv('IMPORT_UPLOAD_ISSUE_MAX', process.env.IMPORT_UPLOAD_ISSUE_MAX, 20, { min: 0 }) // per member per hour
 
 /** The upload does not exist, is not the caller's, or has expired. All three get the same answer. */
 export class ImportUploadNotFoundError extends Error {

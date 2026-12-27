@@ -13,11 +13,12 @@ import { htmlToMarkdown, genericHtmlDialect, escapeMarkdownText } from './html-t
 import { convertDocxInWorker, DocxConversionError, UNSUPPORTED_IMAGE_SRC } from './docx.js'
 import { prepareImport, prepareFiles, streamingUnzip, ImportTooLargeError, ImportInvalidError, type PreparedImport, type ImportDegradation } from './index.js'
 import { walkNodes } from './obsidian.js'
+import { readIntEnv } from '../env-number.js'
 
 const MiB = 1024 * 1024
 // Same limit for every plan. Read on each call so it can be changed without a rebuild.
-export const importMaxTextFileBytes = (): number => Number(process.env.IMPORT_MAX_TEXT_FILE_BYTES ?? 10 * MiB)
-export const importMaxDocxBytes = (): number => Number(process.env.IMPORT_MAX_DOCX_BYTES ?? 50 * MiB)
+export const importMaxTextFileBytes = (): number => readIntEnv('IMPORT_MAX_TEXT_FILE_BYTES', process.env.IMPORT_MAX_TEXT_FILE_BYTES, 10 * MiB, { min: 0 })
+export const importMaxDocxBytes = (): number => readIntEnv('IMPORT_MAX_DOCX_BYTES', process.env.IMPORT_MAX_DOCX_BYTES, 50 * MiB, { min: 0 })
 
 /** What a single uploaded file turned out to be. */
 export type ImportFileKind = 'zip' | 'docx' | 'markdown' | 'html'

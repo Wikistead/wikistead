@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { Registry, Counter } from 'prom-client'
-import { buildMetricsApp, startMetricsListener } from '../metrics.js'
+import { buildMetricsApp, metricsPort, startMetricsListener } from '../metrics.js'
 
 function freshRegistry(): Registry {
   const r = new Registry()
@@ -48,5 +48,18 @@ describe('an unset token means the route does not exist', () => {
     const app = await startMetricsListener({ token: '', port: undefined }, (m) => lines.push(m))
     expect(app).toBeNull()
     expect(lines.some((l) => /metrics: disabled/.test(l) && /METRICS_TOKEN/.test(l)), lines.join('\n')).toBe(true)
+  })
+})
+
+describe('METRICS_PORT', () => {
+  it('uses the default when unset or blank, as Docker Compose passes an empty line in .env', () => {
+    expect(metricsPort(undefined)).toBe(9464)
+    expect(metricsPort('')).toBe(9464)
+    expect(metricsPort('9100')).toBe(9100)
+  })
+
+  it('refuses a value that is not a port number instead of listening somewhere else', () => {
+    expect(() => metricsPort('0')).toThrow(/METRICS_PORT=0/)
+    expect(() => metricsPort('http')).toThrow(/METRICS_PORT=http/)
   })
 })

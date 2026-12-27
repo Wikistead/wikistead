@@ -7,6 +7,7 @@ import nodemailer, { type Transporter } from 'nodemailer'
 import { unwrapEmailDriver, resolveTenantEmailDriver, type EmailDriver, type EmailMessage } from '@wikistead/hooks'
 import { productName } from '../product-name.js'
 import { readBoolEnv } from '../env-bool.js'
+import { readIntEnv } from '../env-number.js'
 
 class SmtpEmailDriver implements EmailDriver {
   private readonly transporter: Transporter
@@ -40,7 +41,7 @@ export function smtpDriverFromEnv(env: NodeJS.ProcessEnv = process.env): SmtpEma
   if (!host) return null
   return new SmtpEmailDriver({
     host,
-    port: Number(env.SMTP_PORT ?? 587),
+    port: readIntEnv('SMTP_PORT', env.SMTP_PORT, 587, { min: 0 }),
     secure: readBoolEnv('SMTP_SECURE', env.SMTP_SECURE),
     user: env.SMTP_USER || undefined,
     pass: env.SMTP_PASS || undefined,
@@ -56,7 +57,7 @@ export function resolveEmailDriver(announce?: (msg: string) => void): EmailDrive
     announce?.('email: SMTP not configured — email disabled (invites work via copy-link)')
     return new NoopEmailDriver()
   }
-  announce?.(`email: SMTP enabled via ${process.env.SMTP_HOST}:${process.env.SMTP_PORT ?? '587'}`)
+  announce?.(`email: SMTP enabled via ${process.env.SMTP_HOST}:${process.env.SMTP_PORT || '587'}`)
   return smtp
 }
 

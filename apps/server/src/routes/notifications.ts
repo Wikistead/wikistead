@@ -8,6 +8,7 @@ import { resolveAuthorIdentities, authorFields } from '../author-identity.js'
 import { problem } from '../problem.js'
 import { openCursor, sealCursor, limitParam } from '../pagination-cursor.js'
 import { captureError } from '@wikistead/hooks'
+import { readIntEnv } from '../env-number.js'
 
 // Watches, notifications and the cross-space feed. RLS isolates tenants, and every query also filters
 // on `member_sub` to isolate members. The read path requires the live resource row and re-checks FGA
@@ -191,7 +192,7 @@ export async function fanOutMention(
   // Queue the email in the same transaction (outbox pattern), only for notification rows just
   // inserted and members with email_immediate on. The hold on next_attempt_at is the fold window:
   // mentions inside it are sent as one message.
-  const holdS = Number(process.env.EMAIL_FOLD_WINDOW_S ?? 30)
+  const holdS = readIntEnv('EMAIL_FOLD_WINDOW_S', process.env.EMAIL_FOLD_WINDOW_S, 30, { min: 0 })
   await tx`
     WITH ins AS (
       INSERT INTO notifications (tenant_id, member_sub, event_id)
@@ -405,7 +406,7 @@ export type AbuseEventType = (typeof ABUSE_EVENT_TYPES)[number]
 
 // One flag per (actor, target, type) per window, so a guest hammering a capped endpoint cannot
 // flood the feed with one row per refusal.
-const ABUSE_FLAG_WINDOW_S = Number(process.env.ABUSE_FLAG_WINDOW_S ?? 600)
+const ABUSE_FLAG_WINDOW_S = readIntEnv('ABUSE_FLAG_WINDOW_S', process.env.ABUSE_FLAG_WINDOW_S, 600, { min: 0 })
 
 // Record an abuse flag. Not via fanOutFeedEvent: that skips unpublished pages, which would lose
 // first-publish rejections, and abuse events must not notify watchers. Writes outside any

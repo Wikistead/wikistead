@@ -16,13 +16,14 @@ import type IORedis from 'ioredis'
 import { problem, problemFromLegacy, tooManyRequests } from '../problem.js'
 import { openCursor, sealNext } from '../pagination-cursor.js'
 import { maskLinkId, maskLogLine } from '../log-url.js'
+import { readIntEnv } from '../env-number.js'
 
 // Rate limits for the public share-link exchange: fixed-window counters in Valkey, shared across
 // replicas. The per-IP bucket guards against brute force, and the per-link bucket caps hammering one id.
 // Overridable by env (e2e raises them because the whole suite runs from one IP).
 const EXCHANGE_RL_WINDOW_S = 60
-const EXCHANGE_RL_IP_MAX = Number(process.env.EXCHANGE_RL_IP_MAX ?? 30)
-const EXCHANGE_RL_LINK_MAX = Number(process.env.EXCHANGE_RL_LINK_MAX ?? 10)
+const EXCHANGE_RL_IP_MAX = readIntEnv('EXCHANGE_RL_IP_MAX', process.env.EXCHANGE_RL_IP_MAX, 30, { min: 0 })
+const EXCHANGE_RL_LINK_MAX = readIntEnv('EXCHANGE_RL_LINK_MAX', process.env.EXCHANGE_RL_LINK_MAX, 10, { min: 0 })
 
 // How long a guest session may keep renewing, counted from the visitor's first entry (the `ses` claim),
 // not from the current token. Twelve hours: a working session never reaches it, but a token taken
@@ -32,9 +33,9 @@ export const GUEST_SESSION_CEILING_SECONDS = 12 * 60 * 60
 // The refresh has its own budget. Sharing the exchange buckets would cap a link at roughly 25
 // concurrent guests. A per-session bucket works because the pseudonym is stable across refreshes. The
 // per-IP bucket is checked before the token is parsed, so unauthenticated floods are bounded too.
-const REFRESH_RL_IP_MAX = Number(process.env.REFRESH_RL_IP_MAX ?? 120)
-const REFRESH_RL_LINK_MAX = Number(process.env.REFRESH_RL_LINK_MAX ?? 600)
-const REFRESH_RL_SESSION_MAX = Number(process.env.REFRESH_RL_SESSION_MAX ?? 20)
+const REFRESH_RL_IP_MAX = readIntEnv('REFRESH_RL_IP_MAX', process.env.REFRESH_RL_IP_MAX, 120, { min: 0 })
+const REFRESH_RL_LINK_MAX = readIntEnv('REFRESH_RL_LINK_MAX', process.env.REFRESH_RL_LINK_MAX, 600, { min: 0 })
+const REFRESH_RL_SESSION_MAX = readIntEnv('REFRESH_RL_SESSION_MAX', process.env.REFRESH_RL_SESSION_MAX, 20, { min: 0 })
 
 // Wrong-password throttle: per (link, IP) 5/min and per link 30/hour, fixed-window, bumped only when a
 // submitted password is rejected.
@@ -115,7 +116,7 @@ function relationForResource(type: ResourceRef['type'], capability: Capability):
 
 const guestCfg = {
   secret: process.env.GUEST_TOKEN_SECRET!,
-  ttlSeconds: Number(process.env.GUEST_TOKEN_TTL_SECONDS ?? 300),
+  ttlSeconds: readIntEnv('GUEST_TOKEN_TTL_SECONDS', process.env.GUEST_TOKEN_TTL_SECONDS, 300, { min: 0 }),
 }
 
 // ── Service functions ──────────────────────────────────────────────────────

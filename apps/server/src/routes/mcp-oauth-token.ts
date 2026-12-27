@@ -4,8 +4,9 @@ import { mintMcpAccessToken } from '@wikistead/auth'
 import { consumeAuthCode } from '../auth/mcp-oauth-store.js'
 import { mintRefreshFamily, redeemAndRotate } from '../auth/mcp-oauth-refresh.js'
 import { bumpRateBucket, API_RATE_LIMIT_WINDOW_S } from '../rate-limit.js'
+import { readIntEnv } from '../env-number.js'
 
-const TOKEN_RL_MAX = Number(process.env.MCP_TOKEN_RL_MAX ?? 60) // per IP per window
+const TOKEN_RL_MAX = readIntEnv('MCP_TOKEN_RL_MAX', process.env.MCP_TOKEN_RL_MAX, 60, { min: 0 }) // per IP per window
 
 // OAuth 2.1 token endpoint. Exchanges a single-use authorization code and PKCE verifier for a
 // tenant-bound access token, checking every binding the code carries (tenant, client_id, redirect_uri,
@@ -14,7 +15,7 @@ const TOKEN_RL_MAX = Number(process.env.MCP_TOKEN_RL_MAX ?? 60) // per IP per wi
 // Out-of-range or non-numeric values fall back to the default with a warning. Clamping would pick
 // a value the operator did not ask for.
 export function ttlFromEnv(name: string, raw: string | undefined, def: number, min: number, max: number): number {
-  const n = Number(raw ?? def)
+  const n = Number(raw?.trim() || def)
   if (!Number.isFinite(n) || n < min || n > max) {
     console.warn(`[mcp-oauth-token] ${name}=${raw} is out of range [${min}, ${max}]s — using the default ${def}s instead`)
     return def

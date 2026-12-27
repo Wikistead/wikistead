@@ -1,6 +1,6 @@
 // The single-use claim needs a real transaction, hence a real TenantDb.
 import { TEST_VALKEY_URL } from './helpers/valkey-url.js'
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'
 import formbody from '@fastify/formbody'
 import IORedis from 'ioredis'
@@ -101,6 +101,12 @@ describe('ttlFromEnv', () => {
     expect(ttlFromEnv('X', '999999999', 3600, 60, 86_400)).toBe(3600)
     expect(ttlFromEnv('X', 'not-a-number', 3600, 60, 86_400)).toBe(3600)
     expect(ttlFromEnv('X', undefined, 3600, 60, 86_400)).toBe(3600)
+  })
+  it('treats a blank value as unset, without a warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(ttlFromEnv('X', '', 3600, 60, 86_400)).toBe(3600)
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
   })
 })
 

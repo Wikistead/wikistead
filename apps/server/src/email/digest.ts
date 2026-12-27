@@ -17,6 +17,7 @@ import { startOutboxDrainWorker } from '../db/outbox-lease.js'
 import { brandName, renderMail, type MailContext } from './layout.js'
 import { digestSubject, openLabel, stopEmails, stopEmailsLabel, updatedFallback } from './catalog.js'
 import type { Lang } from '../locale.js'
+import { readIntEnv } from '../env-number.js'
 
 const DIGEST_PRODUCER_LOCK = 547_004
 
@@ -128,7 +129,7 @@ export async function buildDigestEmail(rows: EmailOutboxRow[], ctx: MailContext)
     // emails instead.
     const { mintUnsubToken } = await import('@wikistead/auth')
     const unsubToken = await mintUnsubToken(
-      { secret: process.env.GUEST_TOKEN_SECRET!, ttlSeconds: Number(process.env.UNSUB_TOKEN_TTL_S ?? 30 * 86400) },
+      { secret: process.env.GUEST_TOKEN_SECRET!, ttlSeconds: readIntEnv('UNSUB_TOKEN_TTL_S', process.env.UNSUB_TOKEN_TTL_S, 30 * 86400, { min: 0 }) },
       { tenantId: ctx.tenantId, sub: rows[0]!.member_sub, action: 'digest' },
     )
     const unsubUrl = `${ctx.baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(unsubToken)}`
@@ -144,7 +145,7 @@ registerEmailBuilder('digest', buildDigestEmail)
 // server entry point, and tests call produceDigestJobs directly.
 export function startDigestProducerWorker(log: (m: string) => void, intervalMs = 3_600_000): () => void {
   const due = (): boolean => {
-    const hour = Number(process.env.EMAIL_DIGEST_HOUR ?? 8)
+    const hour = readIntEnv('EMAIL_DIGEST_HOUR', process.env.EMAIL_DIGEST_HOUR, 8, { min: 0 })
     const tz = process.env.EMAIL_DIGEST_TZ ?? 'UTC'
     const nowHour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: tz }).format(new Date()))
     return nowHour === hour

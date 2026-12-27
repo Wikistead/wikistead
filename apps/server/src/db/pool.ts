@@ -1,5 +1,6 @@
 import postgres from 'postgres'
 import { assertRuntimeRoleRestricted } from '@wikistead/auth'
+import { readIntEnv } from '../env-number.js'
 
 // Runtime pool: connects as the restricted 'app' role (NOSUPERUSER, NOBYPASSRLS).
 // RLS policies apply to every query on this pool. Never use DATABASE_ADMIN_URL here.
@@ -68,7 +69,7 @@ export async function assertRuntimeRoleOk(sql: postgres.Sql = pool): Promise<voi
 
 const gracefulEnd = pool.end.bind(pool)
 ;(pool as { end: typeof pool.end }).end = async (options?: { timeout?: number }) => {
-  const left = await waitForReserved(reservedCount, Number(process.env.POOL_END_QUIESCE_MS ?? 10_000))
+  const left = await waitForReserved(reservedCount, readIntEnv('POOL_END_QUIESCE_MS', process.env.POOL_END_QUIESCE_MS, 10_000, { min: 0 }))
   if (left === 0) return gracefulEnd(options)
   // timeout: 0 terminates connections and rejects queued queries so shutdown does not hang.
   console.warn(`pool.end: ${left} reserved connection(s) never returned — forcing the close (a tenant handle was acquired and never released)`)

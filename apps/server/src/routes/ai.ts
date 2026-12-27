@@ -11,13 +11,14 @@ import { getUsage, currentPeriodStart, estimateTokens, recordThresholdAlert, rec
 import { AI_TOKENS, recordAiSplitUsage } from '../usage-ai.js'
 import { AI_CUSTOM_ENDPOINT_ALLOWED } from '../ai/custom-endpoint-flag.js'
 import { problem, problemFromLegacy, tooManyRequests } from '../problem.js'
+import { readIntEnv } from '../env-number.js'
 
 // Alert at 80% of the allowance and again at 100%.
 const USAGE_ALERT_THRESHOLDS = [0.8, 1.0]
 
 // Coarse per-tenant request limit so cost is never unbounded. Separate from the metered allowance below.
-const AI_RATE_LIMIT_PER_TENANT = Number(process.env.AI_RATE_LIMIT_PER_TENANT ?? 60)
-const AI_RATE_LIMIT_WINDOW_S = Number(process.env.AI_RATE_LIMIT_WINDOW_S ?? 60)
+const AI_RATE_LIMIT_PER_TENANT = readIntEnv('AI_RATE_LIMIT_PER_TENANT', process.env.AI_RATE_LIMIT_PER_TENANT, 60, { min: 0 })
+const AI_RATE_LIMIT_WINDOW_S = readIntEnv('AI_RATE_LIMIT_WINDOW_S', process.env.AI_RATE_LIMIT_WINDOW_S, 60, { min: 0 })
 
 // Nothing is sent to an AI provider unless the plan includes AI, the tenant has configured its own
 // provider key, and an admin has enabled AI (off by default). `ai_enabled` is read from the database,

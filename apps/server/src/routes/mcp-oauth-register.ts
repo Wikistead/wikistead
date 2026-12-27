@@ -2,13 +2,14 @@ import type { FastifyInstance } from 'fastify'
 import { randomBytes } from 'node:crypto'
 import type { TenantDb } from '../db/index.js'
 import { bumpRateBucket, API_RATE_LIMIT_WINDOW_S } from '../rate-limit.js'
+import { readIntEnv } from '../env-number.js'
 
 // RFC 7591 Dynamic Client Registration for the MCP authorization server (remote MCP connectors require
 // it). Registers public clients only (PKCE, no secret), bound to the Host's tenant. Unauthenticated per
 // spec, so it is rate-limited by IP. redirect_uris are stored as the exact-match allowlist that
 // authorize checks against.
 
-const REGISTER_RL_MAX = Number(process.env.MCP_DCR_RL_MAX ?? 20) // per IP per window
+const REGISTER_RL_MAX = readIntEnv('MCP_DCR_RL_MAX', process.env.MCP_DCR_RL_MAX, 20, { min: 0 }) // per IP per window
 
 export interface RegisterRequest {
   redirect_uris?: unknown

@@ -17,6 +17,7 @@ import { startTracing } from './telemetry/tracing.js'
 import { bootErrorTracking } from '@wikistead/hooks'
 import { assertPlatformSubjectNamespaceConfig } from './auth/platform-subject-namespace.js'
 import { assertSecurityContactConfig } from './email/security-contact.js'
+import { readIntEnv } from './env-number.js'
 
 // Server bootstrap (build, listen, background workers), shared by every entry point. Registered
 // route plugins mount through getCloudModules() inside buildApp.
@@ -63,7 +64,7 @@ export async function startServer(): Promise<FastifyInstance> {
     app.log.error({ err }, 'first-run setup: could not prepare the setup token')
   }
 
-  const port = Number(process.env.SERVER_PORT ?? 4000)
+  const port = readIntEnv('SERVER_PORT', process.env.SERVER_PORT, 4000, { min: 0 })
   app.listen({ port, host: '0.0.0.0' }).catch((e) => {
     app.log.error(e)
     process.exit(1)
@@ -79,7 +80,7 @@ export async function startServer(): Promise<FastifyInstance> {
   // Tests call each drain function directly.
   //
   // Search reindex drain, for outbox rows the inline path does not handle (e.g. collab body edits).
-  startOutboxWorker(app.searchDriver, Number(process.env.SEARCH_OUTBOX_POLL_MS ?? 2000), (err) => app.searchHealth.workFailed(err))
+  startOutboxWorker(app.searchDriver, readIntEnv('SEARCH_OUTBOX_POLL_MS', process.env.SEARCH_OUTBOX_POLL_MS, 2000, { min: 0 }), (err) => app.searchHealth.workFailed(err))
   // Watches the search engine: the `search_up` metric, the outage report, and index settings after a restart.
   app.searchHealth.startTimer()
   // Adds the owner-only marker to older personal spaces and reindexes their pages. Runs at boot and
@@ -88,19 +89,19 @@ export async function startServer(): Promise<FastifyInstance> {
   startPersonalSpaceMarkerReconcile(fgaClient, app.searchDriver, (m) => app.log.info(m), (m) => app.log.warn(m))
 
   // Retries share-link FGA deletes that failed when a page was made private.
-  startShareLinkSweepWorker(fgaClient, Number(process.env.SHARE_LINK_SWEEP_POLL_MS ?? 60000))
+  startShareLinkSweepWorker(fgaClient, readIntEnv('SHARE_LINK_SWEEP_POLL_MS', process.env.SHARE_LINK_SWEEP_POLL_MS, 60000, { min: 0 }))
   // Re-checks custom domains. A domain that no longer points here must stop being used for links.
   startCustomDomainRecheckWorker(recheckIntervalFromEnv(process.env.CUSTOM_DOMAIN_RECHECK_MS))
 
   // Webhook delivery: signs (HMAC) and POSTs each event through the SSRF-safe client.
-  startWebhookDrainWorker(fgaClient, Number(process.env.WEBHOOK_OUTBOX_POLL_MS ?? 5000))
+  startWebhookDrainWorker(fgaClient, readIntEnv('WEBHOOK_OUTBOX_POLL_MS', process.env.WEBHOOK_OUTBOX_POLL_MS, 5000, { min: 0 }))
 
   // Email delivery. Messages are built and authorized at send time, with per-tenant transport.
-  startEmailDrainWorker({ fallback: app.email, log: (m) => app.log.info(m) }, Number(process.env.EMAIL_OUTBOX_POLL_MS ?? 5000))
+  startEmailDrainWorker({ fallback: app.email, log: (m) => app.log.info(m) }, readIntEnv('EMAIL_OUTBOX_POLL_MS', process.env.EMAIL_OUTBOX_POLL_MS, 5000, { min: 0 }))
 
   // Body-mention scans that could not finish at publish time.
   const { startMentionScanWorker } = await import('./mention-scan.js')
-  startMentionScanWorker(fgaClient, Number(process.env.MENTION_SCAN_POLL_MS ?? 5000))
+  startMentionScanWorker(fgaClient, readIntEnv('MENTION_SCAN_POLL_MS', process.env.MENTION_SCAN_POLL_MS, 5000, { min: 0 }))
 
   // Digest producer: hourly tick, fires at EMAIL_DIGEST_HOUR (EMAIL_DIGEST_TZ, default UTC).
   const { startDigestProducerWorker } = await import('./email/digest.js')
@@ -110,26 +111,26 @@ export async function startServer(): Promise<FastifyInstance> {
   const { startImportJobWorker } = await import('./import/jobs.js')
   startImportJobWorker(
     { fga: fgaClient, storage: app.storageDriver, driver: app.searchDriver },
-    Number(process.env.IMPORT_JOB_POLL_MS ?? 5000),
+    readIntEnv('IMPORT_JOB_POLL_MS', process.env.IMPORT_JOB_POLL_MS, 5000, { min: 0 }),
   )
 
   // Retries FGA tuple deletes that a member removal could not complete.
   const { startTupleOutboxWorker } = await import('./db/tuple-outbox.js')
-  startTupleOutboxWorker(fgaClient, Number(process.env.TUPLE_OUTBOX_POLL_MS ?? 30000), (m) => app.log.info(m))
+  startTupleOutboxWorker(fgaClient, readIntEnv('TUPLE_OUTBOX_POLL_MS', process.env.TUPLE_OUTBOX_POLL_MS, 30000, { min: 0 }), (m) => app.log.info(m))
 
   // Permanently deletes trash entries older than TRASH_RETENTION_DAYS (30). Hourly.
-  startTrashRetentionWorker(fgaClient, app.searchDriver, Number(process.env.TRASH_SWEEP_POLL_MS ?? 60 * 60 * 1000))
+  startTrashRetentionWorker(fgaClient, app.searchDriver, readIntEnv('TRASH_SWEEP_POLL_MS', process.env.TRASH_SWEEP_POLL_MS, 60 * 60 * 1000, { min: 0 }))
 
   // Deletes storage objects queued for purge once their grace period has passed. Tenant-less inventory
   // rows are handled by scripts/storage-purge-inventory.ts.
-  startStoragePurgeOutboxWorker(app.storageDriver, Number(process.env.STORAGE_PURGE_OUTBOX_POLL_MS ?? 60000), (m) => app.log.info(m))
+  startStoragePurgeOutboxWorker(app.storageDriver, readIntEnv('STORAGE_PURGE_OUTBOX_POLL_MS', process.env.STORAGE_PURGE_OUTBOX_POLL_MS, 60000, { min: 0 }), (m) => app.log.info(m))
 
   // Hard-deletes accounts past their deletion grace, retries unconfirmed erasures, and prunes the
   // erasure journal. Hourly.
   const { startAccountErasureWorker } = await import('./auth/account-erasure-job.js')
   startAccountErasureWorker(
     { fga: fgaClient, valkey: app.valkey, searchDriver: app.searchDriver, storage: app.storageDriver },
-    Number(process.env.ACCOUNT_ERASURE_POLL_MS ?? 60 * 60 * 1000),
+    readIntEnv('ACCOUNT_ERASURE_POLL_MS', process.env.ACCOUNT_ERASURE_POLL_MS, 60 * 60 * 1000, { min: 0 }),
     (m, extra) => app.log.info(extra ?? {}, m),
   )
 
