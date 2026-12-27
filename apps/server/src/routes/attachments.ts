@@ -179,7 +179,7 @@ export function bodyReferencesAttachment(md: string, id: string): boolean {
   return false
 }
 export async function attachmentVisibleToReader(
-  db: TenantDb,
+  db: Pick<TenantDb, 'sql'>,
   fga: OpenFgaClient,
   args: { attachmentId: string; pageId: string; subject: string; context?: { current_time: string } },
 ): Promise<boolean> {

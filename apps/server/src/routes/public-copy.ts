@@ -25,6 +25,7 @@ import { bumpRateBucket } from '../rate-limit.js'
 import { platformSubjectNamespace } from '../auth/platform-subject-namespace.js'
 import { problem, tooManyRequests } from '../problem.js'
 import { referencedAttachmentIds } from '../attachment-copy.js'
+import { attachmentVisibleToReader } from './attachments.js'
 
 const ANON = 'user:anonymous'
 
@@ -157,6 +158,9 @@ async function collectPublicAttachments(storage: StorageDriver, sourceTenantId: 
     if (!row || row.status !== 'confirmed') continue
     if (!(await checkRelation(fgaClient, ANON, 'view', { type: 'page', id: row.page_id }))) continue
     if (!(await loadPublicPage(sourceTenantId, row.page_id))) continue
+    // The download gate, as an anonymous reader: a copy never carries a file a visitor cannot download.
+    if (!(await (withTenantTx(sourceTenantId, (tx) =>
+      attachmentVisibleToReader({ sql: tx }, fgaClient, { attachmentId: row.id, pageId: row.page_id, subject: ANON })) as Promise<boolean>))) continue
     const size = Number(row.size_bytes ?? 0)
     if (size <= 0 || size > COPY_MAX_ATTACHMENT_BYTES || total + size > COPY_MAX_TOTAL_BYTES) continue
     const bytes = await storage.getObject(row.s3_key)
