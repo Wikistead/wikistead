@@ -19,14 +19,18 @@ const TUPLES = [
   { user: `user:${OUTSIDER}`, relation: "edit_direct", object: `page:${PAGE}` },
 ];
 
-let jwks: { url: string; mint: (sub: string, claims?: Record<string, unknown>) => Promise<string>; close: () => Promise<void> };
+const mint = (sub: string) => mintMemberCollabToken(cfg, { tenantId: "tenant_dev", sub, groups: [] });
+
+let jwks: Awaited<ReturnType<typeof startJwksIssuer>>;
 let authenticate: typeof import("../authenticate.js").authenticate;
 
 async function startJwksIssuer(issuerUrl: string) {
   const { publicKey, privateKey } = await generateKeyPair("RS256");
   const jwk = await exportJWK(publicKey);
   Object.assign(jwk, { kid: "collab-membership", alg: "RS256", use: "sig" });
+  let requests = 0;
   const server: Server = createServer((_req, res) => {
+    requests++;
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({ keys: [jwk] }));
   });
@@ -34,6 +38,7 @@ async function startJwksIssuer(issuerUrl: string) {
   const port = (server.address() as { port: number }).port;
   return {
     url: `http://127.0.0.1:${port}/jwks`,
+    requests: () => requests,
     mint: (sub: string, claims: Record<string, unknown> = {}) =>
       new SignJWT(claims)
         .setProtectedHeader({ alg: "RS256", kid: "collab-membership" })
@@ -48,7 +53,7 @@ beforeAll(async () => {
   jwks = await startJwksIssuer(issuer);
   process.env.OIDC_ISSUER = issuer;
   process.env.OIDC_JWKS_URI = jwks.url;
-  // imported after the env is set: the verifier is built at module load
+  // imported after the env is set, as the removed verifier was built at module load
   ({ authenticate } = await import("../authenticate.js"));
   for (const t of TUPLES) await deleteTuples(fgaClient, [t]).catch(() => {});
   await writeTuples(fgaClient, TUPLES);
@@ -62,26 +67,16 @@ afterAll(async () => {
 });
 
 describe("collab room membership", () => {
-  it("refuses an OIDC bearer from outside the tenant, even one who may edit the page", async () => {
-    const token = await jwks.mint(OUTSIDER);
+  it("refuses someone outside the tenant, even one who may edit the page", async () => {
+    const token = await mint(OUTSIDER);
     await expect(authenticate({ token, documentName: DOC })).rejects.toThrow(/not a member/);
   });
 
   it("admits the same subject once they are a member", async () => {
     await writeTuples(fgaClient, [{ user: `user:${OUTSIDER}`, relation: "member", object: "tenant:tenant_dev" }]);
-    const r = await authenticate({ token: await jwks.mint(OUTSIDER), documentName: DOC });
+    const r = await authenticate({ token: await mint(OUTSIDER), documentName: DOC });
     expect(r.principal).toMatchObject({ kind: "member", tenantId: "tenant_dev", userId: OUTSIDER });
     expect(r.readOnly).toBe(false);
-  });
-
-  it("accepts a tenant claim naming the tenant by slug, as HTTP does", async () => {
-    await writeTuples(fgaClient, [{ user: `user:${OUTSIDER}`, relation: "member", object: "tenant:tenant_dev" }]).catch(() => {});
-    const bySlug = await jwks.mint(OUTSIDER, { tenant: "dev" });
-    const r = await authenticate({ token: bySlug, documentName: DOC });
-    expect(r.principal).toMatchObject({ kind: "member", userId: OUTSIDER });
-    // a claim naming another tenant is still refused
-    await expect(authenticate({ token: await jwks.mint(OUTSIDER, { tenant: "somewhere-else" }), documentName: DOC }))
-      .rejects.toThrow(/tenant mismatch/);
   });
 
   it("refuses a member-collab token whose subject has since been removed", async () => {
@@ -91,16 +86,22 @@ describe("collab room membership", () => {
   });
 });
 
-// The reserved sub is a tenant member and the page is public, so only the reserved-prefix check refuses it.
-describe("reserved subs on the collab bearer path", () => {
-  const RESERVED = "wc00000000_collab-intruder";
-  it("refuses a reserved-prefix bearer sub even when it is a member", async () => {
-    await writeTuples(fgaClient, [{ user: `user:${RESERVED}`, relation: "member", object: "tenant:tenant_dev" }]);
-    try {
-      await expect(authenticate({ token: await jwks.mint(RESERVED), documentName: DOC }))
-        .rejects.toThrow(/not a member/);
-    } finally {
-      await deleteTuples(fgaClient, [{ user: `user:${RESERVED}`, relation: "member", object: "tenant:tenant_dev" }]).catch(() => {});
+// A correctly signed token from the issuer the removed settings name, for someone who may edit here.
+describe("a token from an identity provider", () => {
+  it("is refused exactly like any unknown token", async () => {
+    await writeTuples(fgaClient, [{ user: `user:${OUTSIDER}`, relation: "member", object: "tenant:tenant_dev" }]).catch(() => {});
+    expect((await authenticate({ token: await mint(OUTSIDER), documentName: DOC })).readOnly, "the person may join").toBe(false);
+    const refusal = async (token: string) => {
+      const e = await authenticate({ token, documentName: DOC }).then(() => null, (err: Error & { reason?: string }) => err);
+      return e && { message: e.message, reason: e.reason };
+    };
+    expect(await refusal(await jwks.mint(OUTSIDER)), "admitted").not.toBeNull();
+    const unknown = await refusal("not-a-token");
+    expect(unknown).toMatchObject({ message: expect.stringContaining("forbidden") });
+    expect(unknown!.reason, "a bad credential, not a permission").toBeUndefined();
+    for (const claims of [{}, { tenant: "tenant_dev" }, { aud: "wikistead" }]) {
+      expect(await refusal(await jwks.mint(OUTSIDER, claims))).toEqual(unknown);
     }
+    expect(jwks.requests(), "its keys are never fetched").toBe(0);
   });
 });

@@ -8,19 +8,13 @@ import {
   verifyGuestToken,
   looksLikeMemberCollabToken,
   verifyMemberCollabToken,
-  makeMemberVerifier,
 } from "@wikistead/auth";
 import { fgaClient, check, checkMemberAccess, isTenantMember } from "@wikistead/authz";
-import { externalSubViolation } from "@wikistead/hooks";
 import { pool, withTenant } from "./db.js";
 import { readShareLinkExpiry } from "./guest-expiry.js";
 
 // No lifetime here: verification reads the expiry from the token itself.
 const guestCfg = { secret: process.env.GUEST_TOKEN_SECRET! };
-const verifyMember = makeMemberVerifier({
-  issuer: process.env.OIDC_ISSUER!,
-  jwksUri: process.env.OIDC_JWKS_URI!,
-});
 
 export interface AuthResult {
   principal:
@@ -59,17 +53,6 @@ function assertAccess(cond: unknown, msg: string): asserts cond {
   if (!cond) throw Object.assign(new Error(`forbidden: ${msg}`), { reason: ACCESS_DENIED_REASON });
 }
 
-// Cached so the tenant claim comparison below does not add a query to every join.
-const slugCache = new Map<string, string>();
-async function tenantSlug(tenantId: string): Promise<string> {
-  const hit = slugCache.get(tenantId);
-  if (hit !== undefined) return hit;
-  const [row] = await pool<{ slug: string }[]>`SELECT slug FROM tenants WHERE id = ${tenantId}`;
-  const slug = row?.slug ?? "";
-  if (slug) slugCache.set(tenantId, slug);
-  return slug;
-}
-
 // A workspace in its removal grace period is read-only, over HTTP and here. Not cached: a stale
 // answer would let an editor keep writing. A failed read throws, which rejects a connect and is
 // retried on the next re-authorization pass.
@@ -104,8 +87,8 @@ async function authenticatePrincipal(args: { token: string; documentName: string
   const { tenantId, pageId } = parseDocName(args.documentName);
   const token = args.token;
 
-  // Members must belong to the room's tenant. The token's tenant claim is not enough: an OIDC token
-  // from another tenant could otherwise join any public page's room and appear in presence.
+  // Members must still belong to the room's tenant. The token's claim says only that they did when it was
+  // minted.
   const asMember = async (userId: string, groups: string[], via?: "dev-token"): Promise<AuthResult> => {
     assertAccess(await isTenantMember(fgaClient, userId, tenantId), "not a member of this tenant");
     assertAccess(!(await memberIsHeld(tenantId, userId)), "member is held");
@@ -156,16 +139,8 @@ async function authenticatePrincipal(args: { token: string; documentName: string
     return asMember(c.sub, c.groups);
   }
 
-  // OIDC bearer member token. A tenant claim, if present, must match the room's tenant by id or slug
-  // (as over HTTP). Membership is then checked.
-  const m = await verifyMember(token);
-  // An external sub with a reserved internal prefix (or invalid for OpenFGA) would impersonate
-  // another principal. Refused with the same error as a non-member. The other token kinds are
-  // minted by this server and need no such check.
-  assertAccess(!externalSubViolation(m.sub), "not a member of this tenant");
-  assert(!m.tenantId || m.tenantId === tenantId || m.tenantId === (await tenantSlug(tenantId)), "tenant mismatch");
-  await assertMemberEdits(m.sub);
-  return asMember(m.sub, m.groups);
+  // Nothing else is a credential, a token from an identity provider included.
+  throw new Error("forbidden: token not accepted");
 }
 
 // Re-authorization of an open connection (driven by reauth.ts).

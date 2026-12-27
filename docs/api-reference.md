@@ -59,6 +59,8 @@ curl -H "Authorization: Bearer wks_..." "https://team.example.com/api/v1/search?
 - Browser sessions use a cookie (BFF) instead; this document describes the API-key surface. Share-link
   guests use short-lived app-signed tokens and can reach only the guest-enabled subset — API keys are the
   supported integration path.
+- A token issued by your identity provider is not a credential for the API or for real-time editing. It is refused with
+  the same `401` as any other unknown token. Create an API key instead.
 - The session cookie's `Secure` attribute follows the request's actual protocol (including
   `X-Forwarded-Proto` behind a reverse proxy), not a build-time flag — so it is correctly absent on a
   self-hosted deployment that intentionally runs without TLS (`ingress.tls.enabled: false` in the Helm

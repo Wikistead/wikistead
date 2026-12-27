@@ -337,7 +337,6 @@ export const ENV_DOCS = {
     indirect: true,
     what: 'Base64 AES-256 key that encrypts tenant OIDC client secrets at rest. The server refuses to start without it rather than storing those secrets in plaintext, and refuses to start on the development key shipped in the compose and env files.',
   },
-  OIDC_ISSUER: { group: 'Sign-in', default: 'unset', what: 'Issuer the collaboration server validates member tokens against. Per-workspace OIDC is configured in the product; this is the deployment-wide one collab checks.' },
   OIDC_CLIENT_ID: {
     group: 'Sign-in',
     default: 'unset',
@@ -353,7 +352,6 @@ export const ENV_DOCS = {
     default: 'unset',
     what: 'Redirect URI for the seeded development connection. It has to match what the identity provider has registered, including port.',
   },
-  OIDC_JWKS_URI: { group: 'Sign-in', default: 'unset', what: 'JWKS endpoint matching OIDC_ISSUER.' },
   OIDC_ALLOW_PRIVATE_ISSUER: {
     group: 'Sign-in',
     default: 'off',
@@ -543,6 +541,7 @@ export const ENV_DOCS = {
     default: 'unset (the schema default)',
     what: 'Plan the seed puts on the development workspace, for working on a screen that only appears above a certain tier.',
   },
+  DEV_OIDC_ISSUER: { group: 'Development and tooling', default: '`https://auth.example.com/` (a placeholder)', what: "Issuer the seed writes into the development workspace's OIDC connection." },
   DEV_CUSTOM_DOMAIN: {
     group: 'Development and tooling',
     default: 'unset',

@@ -1,6 +1,10 @@
 // Extension point for authentication. The onRequest hook tries registered providers before the
-// built-in API key and OIDC paths. A provider returns null if it cannot handle the token. With an
-// empty list, only the built-in paths run. Nothing registers here today.
+// built-in API key path. A provider returns null if it cannot handle the token, and a token nobody
+// handles is refused. Nothing registers here today.
+//
+// Checking that the token was meant for this application is the provider's job. One that accepts tokens
+// from an issuer shared with other applications must require its own audience (RFC 8725 section 3.9), or
+// a token issued for one of those applications signs its holder in here.
 export interface AuthProvider {
   readonly name: string
   verify(

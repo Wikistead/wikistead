@@ -1,9 +1,10 @@
 // Token minting and verification.
-// Members authenticate with OIDC tokens verified against the IdP JWKS.
+// Every token here is signed by this deployment. An identity provider's token is only ever read inside a
+// sign-in, never accepted as a bearer.
 // Guests get short-lived, app-signed share tokens. Guests are never OIDC accounts,
 // tenant members or billing seats. Revocation deletes the share_link tuple.
 
-import { SignJWT, jwtVerify, createRemoteJWKSet } from "jose";
+import { SignJWT, jwtVerify } from "jose";
 import { createHmac, randomBytes } from "node:crypto";
 import type { GuestTokenClaims, Principal, Capability, ResourceRef } from "@wikistead/types";
 
@@ -152,32 +153,6 @@ export async function mintUnsubToken(
 export async function verifyUnsubToken(cfg: TokenSecret, token: string): Promise<UnsubTokenClaims> {
   const { payload } = await jwtVerify(token, enc.encode(cfg.secret), { typ: "unsub+jwt" });
   return payload as unknown as UnsubTokenClaims;
-}
-
-export interface OidcConfig {
-  issuer: string;
-  jwksUri: string;
-  audience?: string;
-}
-
-/** Verify an OIDC member access/id token against the IdP JWKS. */
-export function makeMemberVerifier(cfg: OidcConfig) {
-  // Created lazily so the server starts when OIDC is not configured in development.
-  let jwks: ReturnType<typeof createRemoteJWKSet> | null = null
-  return async function verifyMemberToken(token: string): Promise<{ sub: string; tenantId: string; groups: string[] }> {
-    if (!jwks) jwks = createRemoteJWKSet(new URL(cfg.jwksUri))
-    const { payload } = await jwtVerify(token, jwks, {
-      issuer: cfg.issuer,
-      audience: cfg.audience,
-    });
-    // The Host header decides the tenant. app.ts uses this claim only to
-    // reject tokens minted for another tenant.
-    return {
-      sub: String(payload.sub),
-      tenantId: String((payload as any).tenant ?? ""),
-      groups: ((payload as any).groups as string[]) ?? [],
-    };
-  };
 }
 
 /** Best-effort discriminator so a single endpoint can accept both token kinds. */
