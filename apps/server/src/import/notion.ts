@@ -156,7 +156,9 @@ export function databaseDegradation(name: string, rowCount: number): ImportDegra
 // The leading `!` is captured so embeds are skipped: assets live under `Page <32hex>/asset.png`, and
 // matching that hex would turn an image into a link to its page. The attachment map handles embeds.
 const MD_LINK = /(!?)\[([^\]]*)\]\(([^)\s]+)\)/g
-const HEX_ANYWHERE = /([0-9a-f]{32})/i
+// The id counts only in the linked page's own name. A file stored under `Page <hex>/` is not that page.
+const PAGE_FILE_HEX = /([0-9a-f]{32})(?:_all)?\.(?:md|csv|html?)$/i
+const PAGE_URL_HEX = /^https?:\/\/(?:www\.)?notion\.so\/(?:[^?#]*[-/])?([0-9a-f]{32})\/?(?:[?#]|$)/i
 
 export function rewriteNotionLinks(
   markdown: string,
@@ -167,7 +169,7 @@ export function rewriteNotionLinks(
     if (bang) return whole // embed, handled by the attachment map
     if (/^(https?:\/\/(?!(www\.)?notion\.so)|mailto:|wks-attachment:)/i.test(target)) return whole
     const decoded = safeDecode(target)
-    const hex = HEX_ANYWHERE.exec(decoded)?.[1]?.toLowerCase()
+    const hex = (PAGE_URL_HEX.exec(decoded) ?? PAGE_FILE_HEX.exec(decoded.split(/[?#]/)[0]!))?.[1]?.toLowerCase()
     if (!hex) return whole
     const href = hrefByHex.get(hex)
     if (!href) { deadLinks++; return whole }
