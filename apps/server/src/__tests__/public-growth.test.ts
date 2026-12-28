@@ -19,6 +19,7 @@ import { createPage, publishPage, setPagePublic, setPagePrivate, trashPage } fro
 import { createShareLink } from '../routes/share-links.js'
 import { copyPublicPage, parsePublicSource, rewriteAttachmentRefs, sourceNote, PUBLIC_COPY_MAX_PER_HOUR } from '../routes/public-copy.js'
 import { articleJsonLd } from '../routes/public-shell.js'
+import { attachmentVisibleToReader } from '../routes/attachments.js'
 import { buildApp } from '../app.js'
 import type { Tenant } from '@wikistead/types'
 import { privateTenant, type PrivateTenant } from './helpers/private-tenant.js'
@@ -289,6 +290,28 @@ describe('copies the expected content to my workspace', () => {
     for (const id of [attPublic, attMember, attOtherTenant]) expect(text, id).not.toContain(id)
     expect(text).toContain('secret file')
     expect(text).not.toContain('[secret file](')
+  })
+
+  // A copy may carry only what a public reader can download: the source's list blocks are filled in
+  // with page titles, and a title that spells an attachment id is not a reference to it.
+  it('copies no file that the public download gate refuses', async () => {
+    const host = await page(dbA, A.id, spaceA, 'List host', ':::children\n:::\n', { publish: false })
+    // A public page with a file uploaded after its publish: private to readers.
+    const secret = randomUUID()
+    const listed = await page(dbA, A.id, spaceA, `see wks-attachment:${secret} here`, 'listed body', { parentId: host })
+    await setPagePublic(dbA, fgaClient, driver, { pageId: listed, tenantId: A.id, userId: 'dev-user' })
+    await attach(A.id, listed, secret)
+    await publishPage(dbA, fgaClient, driver, app.storageDriver, { pageId: host, subject: 'user:dev-user', createdBy: 'user:dev-user' })
+    await setPagePublic(dbA, fgaClient, driver, { pageId: host, tenantId: A.id, userId: 'dev-user' })
+    expect(await attachmentVisibleToReader(dbA, fgaClient, { attachmentId: secret, pageId: listed, subject: 'user:anonymous' })).toBe(false)
+
+    const { pageId } = await copyPublicPage(dbB, fgaClient, driver, app.storageDriver, {
+      tenantId: B.id, plan: 'business', userId: 'dev-user', spaceId: spaceB, source: srcUrl(host),
+    })
+    expect(await ydocText(pageId)).toContain(`(/p/${listed})`) // the list itself was copied
+    const rows = await admin<{ s3_key: string }[]>`SELECT s3_key FROM attachments WHERE page_id = ${pageId}`
+    for (const r of rows) putKeys.push(r.s3_key)
+    expect(rows).toEqual([])
   })
 
   it('rewrites mapped ids and drops the rest to their label (pure)', () => {
