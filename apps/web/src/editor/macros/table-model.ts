@@ -1,5 +1,7 @@
 // Table grid shared by GFM pipes and :::table HTML: origin cells, null where covered by a span.
 
+import { pipeCellToText, textToPipeCell } from "@wikistead/macro-render";
+
 // Styling pipes can't express (promotes to :::table). Strict allowlist of properties and values: this
 // is the XSS boundary for :::table HTML, including hand-edited source.
 export interface CellStyle {
@@ -68,7 +70,7 @@ export function htmlToCellText(html: string): string {
   return unesc(html.replace(/<br\s*\/?>/gi, "\n"));
 }
 
-// Split a table row into trimmed cells, dropping the outer pipes.
+// Split a table row into the text of its cells, dropping the outer pipes. `<br>` becomes a newline.
 export function splitPipeRow(line: string): string[] {
   let s = line.trim();
   if (s.startsWith("|")) s = s.slice(1);
@@ -82,7 +84,7 @@ export function splitPipeRow(line: string): string[] {
     cur += s[i];
   }
   cells.push(cur);
-  return cells.map((c) => c.trim());
+  return cells.map((c) => pipeCellToText(c.trim()));
 }
 const isDelim = (cells: string[]) => cells.length > 0 && cells.every((c) => /^:?-+:?$/.test(c));
 
@@ -172,8 +174,8 @@ const hasStyle = (grid: Grid): boolean =>
   grid.some((row) => row.some((cell, c) => cell?.style && (Object.keys(cell.style).some((k) => k !== "align") || cell.style.align !== columnAlign(grid, c))));
 // Pipes only have a header row 0.
 const complexHeader = (grid: Grid): boolean => grid.some((row, r) => r > 0 && row.some((c) => c && c.header));
-// Pipe rows are single-line.
-const hasMultilineCell = (grid: Grid): boolean => grid.some((row) => row.some((c) => c && c.text.includes("\n")));
+// Text whose line breaks a pipe row can't carry.
+const hasUnpipeableText = (grid: Grid): boolean => grid.some((row) => row.some((c) => c && textToPipeCell(c.text) === null));
 export function toHtml(grid: Grid): string {
   let s = "<table>";
   for (const row of grid) {
@@ -196,7 +198,7 @@ const DELIM = { none: "---", left: ":---", center: ":---:", right: "---:" };
 export function toPipe(grid: Grid): string {
   if (!grid.length) return "";
   const ncols = grid[0]!.length;
-  const row = (cells: (TCell | null)[]) => "| " + cells.map((c) => (c ? c.text.replace(/\|/g, "\\|") : "")).join(" | ") + " |";
+  const row = (cells: (TCell | null)[]) => "| " + cells.map((c) => (c ? (textToPipeCell(c.text) ?? c.text).replace(/\|/g, "\\|") : "")).join(" | ") + " |";
   const out = [row(grid[0]!), "| " + Array.from({ length: ncols }, (_, c) => DELIM[columnAlign(grid, c) ?? "none"]).join(" | ") + " |"];
   for (let r = 1; r < grid.length; r++) out.push(row(grid[r]!));
   return out.join("\n");
@@ -312,7 +314,7 @@ export function deleteRowAt(grid: Grid, at: number): Grid {
 
 // Pipe-representable: no spans, no body header, no cell style but a whole column's align.
 export function representableAsPipe(grid: Grid): boolean {
-  return !hasSpans(grid) && !hasStyle(grid) && !complexHeader(grid) && !hasMultilineCell(grid);
+  return !hasSpans(grid) && !hasStyle(grid) && !complexHeader(grid) && !hasUnpipeableText(grid);
 }
 
 // What toHtml writes, plus the grouping tags. Anything else in a cell or around it would be dropped.

@@ -1,8 +1,9 @@
 import { mergeRect, unmergeAt, toHtml, styleToCss, insertColAt, insertRowAt, deleteColAt, deleteRowAt, parseTableSource, tableAlignOf, tableFence, type Grid, type CellStyle } from "../macros/table-model";
 import type { InnerEditHost, InlineEditor, InlineController } from "../macros/registry";
 import { asMacroSource } from "../macros/registry";
-import { renderCellInline, renderCellLine, cellElToText, insertBrAtCaret, insertTextAtCaret, dropZeroWidthBeforeCaret, stripZeroWidth } from "../macros/table-cell-dom";
+import { renderCellInline, renderCellFragment, cellElToText, insertBrAtCaret, insertTextAtCaret, dropZeroWidthBeforeCaret, stripZeroWidth } from "../macros/table-cell-dom";
 import { markCellFit, setFixedFit, sizedColumns, tableScrollBox } from "../macros/table-fit";
+import { pipeCellToText } from "@wikistead/macro-render";
 import { mountCellFormatToolbar } from "./cell-inline-format";
 import { linkifyPaste } from "./paste-linkify";
 
@@ -293,7 +294,9 @@ export const tableInlineEditor: InlineEditor = {
           if (keyboardSession) table.focus({ preventScroll: true });
           return;
         }
-        const text = stripZeroWidth(read);
+        // A typed `<br>` is a break, unless the cell already showed one as text.
+        const typed = stripZeroWidth(read);
+        const text = pipeCellToText(cur.text) === cur.text ? pipeCellToText(typed) : typed;
         const next: Grid = grid.map((row) => row.map((cl) => (cl ? { ...cl } : null)));
         const target = next[r]?.[c];
         if (target) target.text = text;
@@ -325,7 +328,7 @@ export const tableInlineEditor: InlineEditor = {
         const md = plainPaste ? null : linkifyPaste({ text: plain, html: ev.clipboardData?.getData("text/html") ?? "", selectedText: window.getSelection()?.toString() ?? "" });
         plainPaste = false;
         // Rendered <a> now. cellElToText turns it back into `[text](url)` on commit.
-        if (md != null) insertInlineDomAtCaret(renderCellLine(md, true));
+        if (md != null) insertInlineDomAtCaret(renderCellFragment(md, true));
         else insertTextAtCaret(plain);
       };
       // Dropping re-creates the dragged elements from HTML, which would leave an atom without its source.

@@ -116,6 +116,25 @@ test("editing one cell keeps the pipes and align of the others", async ({ browse
   expect(await source(page)).toContain(["| op | price |", "| --- | ---: |", "| `a \\| b` | 10 |", "| x\\|z | y |"].join("\n"));
 });
 
+test("<br> in a cell is a line break and survives an edit", async ({ browser }) => {
+  const page = await (await newContext(browser)).newPage();
+  await openEditor(page, ["| A | B |", "| --- | --- |", `| ${MENTION}<br/>two | b |`]);
+  await expect(cellAt(page, 0).locator("br")).toHaveCount(1);
+  await expect(cellAt(page, 0)).not.toContainText("<br");
+  await cellAt(page, 0).dblclick({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("End"); // the end of the first line, after the mention
+  await page.keyboard.type(" one");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type("three");
+  await page.keyboard.press("Enter");
+  await sleep(200);
+  await expect(cellAt(page, 0).locator("br")).toHaveCount(2);
+  expect(await source(page)).toContain(`| ${MENTION} one<br>two<br>three | b |`);
+});
+
 test("a table with HTML the grid can't hold opens as source", async ({ browser }) => {
   const page = await (await newContext(browser)).newPage();
   const html = '<table><tr><th>a</th><td><strong>b</strong> <a href="https://example.com">link</a></td></tr></table>';

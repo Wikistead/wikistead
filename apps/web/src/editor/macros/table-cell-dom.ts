@@ -2,7 +2,7 @@
 // nodes, <br> and allowlisted marks. innerHTML is never touched (no XSS).
 
 import type { MdInlineSource } from "@wikistead/macro-render";
-import { renderInlineMarkdownToDom } from "./md-render";
+import { renderCellMarkdownToDom } from "./md-render";
 
 // Newlines become <br>.
 export function setCellText(el: HTMLElement, text: string): void {
@@ -23,10 +23,10 @@ const sources = new WeakMap<HTMLElement, CellSource>();
 // Everything not listed here is an atom, including whatever the renderer learns to draw later.
 const EDITABLE_ROLES = new Set<string>(["em", "strong", "s", "mark", "link", "inlineCode"]);
 
-// One line of a cell. `editing` locks the atoms, so the caret steps over them.
-export function renderCellLine(line: string, editing = false): DocumentFragment {
+// The text of a cell. `editing` locks the atoms, so the caret steps over them.
+export function renderCellFragment(text: string, editing = false): DocumentFragment {
   const drawn: HTMLElement[] = [];
-  const frag = renderInlineMarkdownToDom(line, (el, source, role, data) => {
+  const frag = renderCellMarkdownToDom(text, (el, source, role, data) => {
     // A blocked link has no visible destination, so it is an atom too.
     const editable = EDITABLE_ROLES.has(role) && !(role === "link" && !data?.href);
     if (editing && !editable) el.setAttribute("contenteditable", "false");
@@ -36,16 +36,22 @@ export function renderCellLine(line: string, editing = false): DocumentFragment 
   // Children first, since a parent's content includes their source.
   for (const el of drawn.reverse()) sources.get(el)!.inner = cellElToText(el);
   if (editing) {
-    // With an atom at the edge of the line, Home and End would leave the cell. stripZeroWidth cleans up.
-    if (atomAtEdge(frag, "firstChild")) frag.prepend(ZWSP);
-    if (atomAtEdge(frag, "lastChild")) frag.append(ZWSP);
+    // With an atom at the edge of a line, Home and End would leave the line. A break at the end of the
+    // cell also needs a place for the caret. stripZeroWidth cleans up.
+    const breaks = Array.from(frag.childNodes).filter((n) => n.nodeName === "BR") as HTMLBRElement[];
+    if (atomAtEdge(frag.firstChild, "firstChild")) frag.prepend(ZWSP);
+    for (const br of breaks) {
+      if (atomAtEdge(br.previousSibling, "lastChild")) br.before(ZWSP);
+      if (!br.nextSibling || atomAtEdge(br.nextSibling, "firstChild")) br.after(ZWSP);
+    }
+    if (atomAtEdge(frag.lastChild, "lastChild")) frag.append(ZWSP);
   }
   return frag;
 }
 
 const ZWSP = "\u200b";
-function atomAtEdge(root: Node, edge: "firstChild" | "lastChild"): boolean {
-  for (let n = root[edge]; n; n = n[edge]) if (n instanceof HTMLElement && sources.get(n)?.editable === false) return true;
+function atomAtEdge(node: Node | null, edge: "firstChild" | "lastChild"): boolean {
+  for (let n = node; n; n = n[edge]) if (n instanceof HTMLElement && sources.get(n)?.editable === false) return true;
   return false;
 }
 
@@ -59,11 +65,7 @@ export function dropZeroWidthBeforeCaret(): void {
 
 // Render inline Markdown with the allowlist renderer. cellElToText reads it back.
 export function renderCellInline(el: HTMLElement, text: string, editing = false): void {
-  el.textContent = "";
-  text.split("\n").forEach((line, i) => {
-    if (i > 0) el.appendChild(document.createElement("br"));
-    el.appendChild(renderCellLine(line, editing));
-  });
+  el.replaceChildren(renderCellFragment(text, editing));
 }
 
 // Move edge whitespace outside the delimiter: `**one **` is not emphasis in CommonMark.
