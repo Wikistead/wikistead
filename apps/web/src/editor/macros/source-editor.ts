@@ -1,7 +1,7 @@
 import { EditorView, minimalSetup } from "codemirror";
 import { EditorState, type Extension } from "@codemirror/state";
 import { vim, getCM } from "@replit/codemirror-vim";
-import { yCollab } from "y-codemirror.next";
+import { sharedText } from "../shared-text";
 import { cmSelectionTheme } from "../../styles/cm-theme";
 
 // Small CodeMirror editor for macro source panes and layout slot islands, using only @codemirror
@@ -57,8 +57,8 @@ export function mountSourceEditor(opts: SourceEditorOptions): SourceEditorHandle
     state: EditorState.create({
       doc: opts.collab ? opts.collab.text.toString() : opts.doc,
       extensions: [
-        // First, so sync and undo sit under the rest.
-        ...(opts.collab ? [yCollab(opts.collab.text, opts.collab.awareness)] : []),
+        // First, so sync sits under the rest.
+        ...(opts.collab ? [sharedText(opts.collab.text, opts.collab.awareness)] : []),
  // first for precedence
         ...(opts.vim ? [vim()] : []),
         ...(opts.extraExtensions ?? []), // before minimalSetup so its keymap wins

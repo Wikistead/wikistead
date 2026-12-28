@@ -36,6 +36,8 @@ images, and restart the proxy at the end, as the guide says.
 
 - When one person deleted a whole block, such as a table or a diagram, while others had the page open,
   text after that block could be deleted too.
+- When several people edited a page together, undo (Ctrl+Z, or `u` in Vim mode) could remove what someone else had just
+  written. It now only takes back your own changes.
 - A page that had been edited for a long time could show its whole text twice after a tab left open
   reconnected, for example when a computer woke from sleep. Reconnecting no longer duplicates the text.
 - A share link stopped opening for everyone once ten people had opened it within a minute. The limit is now 600 per link
