@@ -1,5 +1,6 @@
 // safeHref is the only URL scheme check for cell links.
 import { safeHref } from "../macros/md-render";
+import { cellElToText } from "../macros/table-cell-dom";
 import { formatButtonContent } from "./format-preview";
 
 // Inline formatting for a table cell being edited. The cell is a contenteditable, so a mark wraps the
@@ -79,9 +80,9 @@ function isolateRangeFromTags(root: HTMLElement, range: Range, tags: readonly st
 
 // Merge same-tag siblings and drop empty ones, to avoid `**ab****cd**`.
 function mergeAdjacent(root: HTMLElement, tags: readonly string[]): void {
-  for (const el of Array.from(root.querySelectorAll(tags.map((t) => t.toLowerCase()).join(",")))) {
+  for (const el of Array.from(root.querySelectorAll<HTMLElement>(tags.map((t) => t.toLowerCase()).join(",")))) {
     if (!el.isConnected) continue;
-    if (!(el.textContent ?? "").length) { el.remove(); continue; }
+    if (!cellElToText(el).length) { el.remove(); continue; } // an image has no text but is not empty
     let next = el.nextSibling;
     while (next instanceof HTMLElement && next.tagName === el.tagName) {
       el.append(...Array.from(next.childNodes));

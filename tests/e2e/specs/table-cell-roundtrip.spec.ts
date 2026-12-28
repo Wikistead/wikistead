@@ -1,0 +1,78 @@
+import { test, expect, type Page } from "@playwright/test";
+import { openScratch, enterEdit, sleep } from "../helpers";
+import { newContext, closeContexts } from "../contexts";
+
+test.afterEach(closeContexts);
+
+// Typing in a table cell must not cost the cell its mention, blocked link, math or image. Real keys in
+// a real contenteditable, because the browser decides what happens to the elements around the caret.
+
+const MENTION = "[@Alice](/members/11111111-2222-4333-8444-555555555555)";
+const IMAGE = "![alt](wks-attachment:fake-id)";
+
+async function openEditor(page: Page, table: string[]) {
+  await openScratch(page, "cell-roundtrip");
+  await enterEdit(page);
+  await page.click("[data-pane=preview] .cm-content");
+  await page.keyboard.insertText([...table, "", "below"].join("\n"));
+  await sleep(300);
+  await page.locator("[data-pane=preview] table.cm-lp-table").click();
+  await sleep(150);
+  await page.keyboard.press("Control+Enter");
+  await expect(page.getByTestId("table-edit")).toBeVisible();
+}
+
+const cellAt = (page: Page, n: number) => page.getByTestId("table-edit").locator("td").nth(n);
+
+async function source(page: Page): Promise<string> {
+  await page.keyboard.press("Escape"); // leave the table editor
+  await sleep(200);
+  await page.getByTestId("displaymode-source").click();
+  await sleep(250);
+  return page.locator("[data-pane=preview] .cm-content").innerText();
+}
+
+test("typing after a mention keeps its destination, and Backspace deletes it whole", async ({ browser }) => {
+  const page = await (await newContext(browser)).newPage();
+  await openEditor(page, ["| A | B |", "| --- | --- |", `| ask ${MENTION} | x ${MENTION} |`, "| [run](javascript:x) | $x^2$ |"]);
+
+  await expect(cellAt(page, 0).locator(".cm-lp-mention")).toHaveText("@Alice");
+  await cellAt(page, 0).dblclick({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("End");
+  await page.keyboard.type(" now");
+  await page.keyboard.press("Home");
+  await page.keyboard.type("please ");
+  await page.keyboard.press("Enter");
+  await sleep(200);
+
+  await cellAt(page, 1).dblclick({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("End");
+  await page.keyboard.press("Backspace");
+  await expect(cellAt(page, 1).locator(".cm-lp-mention")).toHaveCount(0);
+  await page.keyboard.type("y");
+  await page.keyboard.press("Enter");
+  await sleep(200);
+
+  for (const n of [2, 3]) {
+    await cellAt(page, n).dblclick({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("End");
+    await page.keyboard.type("!");
+    await page.keyboard.press("Enter");
+    await sleep(200);
+  }
+
+  const src = await source(page);
+  expect(src).toContain(`| please ask ${MENTION} now | x y |`);
+  expect(src).toContain("| [run](javascript:x)! | $x^2$! |");
+});
+
+test("typing beside an image keeps the image", async ({ browser }) => {
+  const page = await (await newContext(browser)).newPage();
+  await openEditor(page, ["| A |", "| --- |", `| see ${IMAGE} |`]);
+  await cellAt(page, 0).dblclick({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("End");
+  await page.keyboard.type(" here");
+  await page.keyboard.press("Enter");
+  await sleep(200);
+  expect(await source(page)).toContain(`| see ${IMAGE} here |`);
+});

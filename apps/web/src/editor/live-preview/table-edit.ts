@@ -1,9 +1,8 @@
 import { mergeRect, unmergeAt, toHtml, styleToCss, insertColAt, insertRowAt, deleteColAt, deleteRowAt, parseTableSource, tableAlignOf, tableFence, type Grid, type CellStyle } from "../macros/table-model";
 import type { InnerEditHost, InlineEditor, InlineController } from "../macros/registry";
 import { asMacroSource } from "../macros/registry";
-import { renderCellInline, cellElToText, insertBrAtCaret, insertTextAtCaret, stripZeroWidth } from "../macros/table-cell-dom";
+import { renderCellInline, renderCellLine, cellElToText, insertBrAtCaret, insertTextAtCaret, dropZeroWidthBeforeCaret, stripZeroWidth } from "../macros/table-cell-dom";
 import { markCellFit, setFixedFit, sizedColumns, tableScrollBox } from "../macros/table-fit";
-import { renderInlineMarkdownToDom } from "../macros/md-render";
 import { mountCellFormatToolbar } from "./cell-inline-format";
 import { linkifyPaste } from "./paste-linkify";
 
@@ -258,7 +257,7 @@ export const tableInlineEditor: InlineEditor = {
       applySel();
       // Drop the resize handles.
       el.querySelectorAll(".cm-lp-col-resize, .cm-lp-row-resize").forEach((h) => h.remove());
-      renderCellInline(el, overwrite !== undefined ? overwrite : cur.text); // WYSIWYG inline marks
+      renderCellInline(el, overwrite ?? cur.text, true); // WYSIWYG inline marks
       el.contentEditable = "true";
       el.classList.add("cm-lp-cell-editing");
       if (el.dataset.fit !== "fixed") delete el.dataset.fit; // text being typed must wrap, even in a short one-line cell
@@ -278,6 +277,7 @@ export const tableInlineEditor: InlineEditor = {
         el.removeEventListener("blur", onBlur);
         el.removeEventListener("keydown", onKey);
         el.removeEventListener("paste", onPaste);
+        el.removeEventListener("dragstart", onDragStart);
         editHandle?.end(); // hand focus back (view.focus() inline, no-op in the modal)
         editHandle = null;
         if (!commit) {
@@ -310,6 +310,7 @@ export const tableInlineEditor: InlineEditor = {
         if ((ev.ctrlKey || ev.metaKey) && ev.shiftKey && (ev.key === "v" || ev.key === "V")) plainPaste = true;
         if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); finish(true); }
         else if (ev.key === "Enter" && ev.shiftKey) { ev.preventDefault(); insertBrAtCaret(); }
+        else if (ev.key === "Backspace") dropZeroWidthBeforeCaret();
         else if (ev.key === "Escape") { ev.preventDefault(); finish(false); }
         else if (ev.key === "Tab" && keyboardSession) { ev.preventDefault(); finish(true); } // commit, stay in the grid
       };
@@ -320,12 +321,15 @@ export const tableInlineEditor: InlineEditor = {
         const md = plainPaste ? null : linkifyPaste({ text: plain, html: ev.clipboardData?.getData("text/html") ?? "", selectedText: window.getSelection()?.toString() ?? "" });
         plainPaste = false;
         // Rendered <a> now. cellElToText turns it back into `[text](url)` on commit.
-        if (md != null) insertInlineDomAtCaret(renderInlineMarkdownToDom(md));
+        if (md != null) insertInlineDomAtCaret(renderCellLine(md, true));
         else insertTextAtCaret(plain);
       };
+      // Dropping re-creates the dragged elements from HTML, which would leave an atom without its source.
+      const onDragStart = (ev: DragEvent) => { if (el.querySelector("[contenteditable=false]")) ev.preventDefault(); };
       el.addEventListener("blur", onBlur);
       el.addEventListener("keydown", onKey);
       el.addEventListener("paste", onPaste);
+      el.addEventListener("dragstart", onDragStart);
     };
 
     // Display content and resize handles, at mount and after a discarded edit.
