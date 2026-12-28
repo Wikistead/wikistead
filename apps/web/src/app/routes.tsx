@@ -265,7 +265,7 @@ function BodyPlaceholder({ loading, empty, canEdit, onEdit, neverPublished }: { 
             action={canEdit && onEdit && (
               <Button size="sm" className="pointer-events-auto" onClick={onEdit} data-testid="page-empty-start">
                 <PenLine size={14} aria-hidden="true" />
-                {t("page.startWriting")}
+                {t(neverPublished ? "page.edit" : "page.startWriting")}
               </Button>
             )}
           />
@@ -855,6 +855,7 @@ function PageRoute({ pageIdOverride, homeSpaceName }: { pageIdOverride?: string;
               empty={!editing && !pageQ.isLoading && !publishedQ.isLoading && !(published?.publishedMd ?? "").trim()}
               canEdit={canEdit}
               onEdit={() => setEditing(true)}
+              neverPublished={published != null && published.publishedMd == null}
             />
             <Editor key={docName} docName={docName} pageId={pageId} backlinksFooter token={getCollabToken} onLiveness={onLiveness} onUnsyncedChanges={onUnsyncedChanges} onAwareness={onAwareness} collabUrl={COLLAB_URL} user={user} capability={capability} apiToken={token} publishedMd={published?.publishedMd ?? null} editing={editing} vim={effectiveVim} displayMode={editorMode} onUploadImage={onUploadImage} aiAvailable={!!aiCapability.data?.available} inlineComments={inlineComments} anchorGetterRef={anchorGetterRef} docTextRef={docTextRef} iconWriterRef={pageIcon.iconWriterRef} linkAppenderRef={linkAppenderRef} onDraftIcon={pageIcon.onDraftIcon} onHeadings={onHeadings} onActiveHeading={onActiveHeading} onVisibleHeadings={onVisibleHeadings} onScrollActivity={onScrollActivity} tocJumpRef={tocJumpRef} onTaskProgress={onTaskProgress} onDocStats={setDocStats} dirtySignal={dirtySig} onExitEdit={exitEdit} onPublish={publishPage} onPublishStay={publishPageStay} onToggleTask={canEdit ? onToggleTask : undefined} />
             {/* The live CM body is virtualised and would print one screenful, so print uses this. */}
