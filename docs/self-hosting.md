@@ -60,7 +60,7 @@ Docker with the Compose plugin (v2.23 or newer) and nothing else — no checkout
    ```bash
    mkdir wikistead && cd wikistead
    for f in docker-compose.yml .env.example Caddyfile install.sh; do
-     curl -fsSLO "https://raw.githubusercontent.com/wikistead/wikistead/v0.4.1/deploy/compose/$f"
+     curl -fsSLO "https://raw.githubusercontent.com/wikistead/wikistead/v0.4.2/deploy/compose/$f"
    done
    chmod +x install.sh
    ```
