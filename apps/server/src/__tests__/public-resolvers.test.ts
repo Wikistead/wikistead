@@ -68,7 +68,8 @@ beforeAll(async () => {
     ON CONFLICT (tenant_id) DO UPDATE SET public_enabled = true`
   db = await acquireTenantDb(asTenant(TENANT))
   spaceId = (await createSpace(db, fgaClient, { tenantId: TENANT, userId: 'dev-user', plan: 'free', name: `pubresolve-${Date.now().toString(36)}` })).id
-  pubPage = await mkPage('pubresolve page', { body: `intro\n\n\`\`\`plantuml\n${UML}\n\`\`\`\n`, publish: true, makePublic: true })
+  // The published body uses the attachment created below: anonymous readers get only published files.
+  pubPage = await mkPage('pubresolve page', { body: `intro\n\n![x](wks-attachment:attresolve-pub)\n\n\`\`\`plantuml\n${UML}\n\`\`\`\n`, publish: true, makePublic: true })
   draftPub = await mkPage('pubresolve draft', { body: 'draft body', makePublic: true }) // public-toggled, never published
   memberPage = await mkPage('pubresolve member', { body: 'members only', publish: true })
   att = await mkAttachment(TENANT, pubPage, 'pub')

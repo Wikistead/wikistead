@@ -550,6 +550,9 @@ export async function publicPlugin(app: FastifyInstance) {
   // Attachment routes resolve the owning page under tenant RLS (a cross-tenant id is a uniform 404), run
   // the public gate on that page, then call the shared service as user:anonymous, which checks `view`
   // again.
+  // A hidden attachment (pending, deleted, or not referenced by a published body) must answer with the
+  // same body as a missing id, so the service's thrown 404 is re-sent as the route's own 404.
+  const isNotFound = (e: unknown) => (e as { statusCode?: number }).statusCode === 404
   const publicAttachmentPage = async (tenantId: string, attId: string): Promise<string | null> => {
     const rows = await withTenantTx(tenantId, async (tx) =>
       tx<{ page_id: string }[]>`SELECT page_id FROM attachments WHERE id = ${attId}`) as { page_id: string }[]
@@ -566,6 +569,9 @@ export async function publicPlugin(app: FastifyInstance) {
     try {
       const result = await downloadAttachment(db, app.storageDriver, app.fga, { id: req.params.id, subject: ANON })
       return reply.send(result)
+    } catch (e) {
+      if (isNotFound(e)) return problem(reply, 404, 'not_found', 'not found')
+      throw e
     } finally { await db.release() }
   })
 
@@ -586,6 +592,9 @@ export async function publicPlugin(app: FastifyInstance) {
       reply.header('Content-Security-Policy', "default-src 'none'; object-src 'none'; script-src 'none'")
       reply.header('Cache-Control', 'public, max-age=300') // public bytes, briefly cacheable
       return reply.send(Buffer.from(bytes))
+    } catch (e) {
+      if (isNotFound(e)) return problem(reply, 404, 'not_found', 'not found')
+      throw e
     } finally { await db.release() }
   })
 

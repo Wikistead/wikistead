@@ -161,6 +161,48 @@ export async function confirmAttachment(
   return { id: row.id, filename: row.filename, contentType: row.content_type, sizeBytes, createdAt: row.created_at, downloadUrl }
 }
 
+// A reader who cannot edit the owning page sees only attachments that a published body references:
+// a file uploaded while editing stays as private as the draft until a publish shows it. A body may
+// reference another page's attachment, so a published page the reader can view that references it
+// also counts. Callers check `view` on the owning page first. Editors (members and edit-link guests)
+// see every attachment, as they see the draft.
+const ATTACHMENT_SCHEME = 'wks-attachment:'
+const OTHER_REFERRERS_CHECKED = 20
+
+// Whether `md` references attachment `id`: `wks-attachment:<id>` followed by a character that cannot
+// continue an id, so one id is never taken for a longer one that starts with it.
+export function bodyReferencesAttachment(md: string, id: string): boolean {
+  const needle = `${ATTACHMENT_SCHEME}${id}`
+  for (let at = md.indexOf(needle); at !== -1; at = md.indexOf(needle, at + 1)) {
+    if (!/[A-Za-z0-9_-]/.test(md.charAt(at + needle.length))) return true
+  }
+  return false
+}
+export async function attachmentVisibleToReader(
+  db: TenantDb,
+  fga: OpenFgaClient,
+  args: { attachmentId: string; pageId: string; subject: string; context?: { current_time: string } },
+): Promise<boolean> {
+  if (await check(fga, args.subject, 'edit', { type: 'page', id: args.pageId }, args.context)) return true
+  // LIKE narrows the candidates and bodyReferencesAttachment decides. `_` is a LIKE wildcard, which
+  // only widens the candidates.
+  const like = `%${ATTACHMENT_SCHEME}${args.attachmentId.replace(/[\\%]/g, '\\$&')}%`
+  const [own] = await db.sql<{ published_md: string }[]>`
+    SELECT published_md FROM pages
+     WHERE id = ${args.pageId} AND published_at IS NOT NULL AND deleted_at IS NULL AND published_md LIKE ${like}`
+  if (own && bodyReferencesAttachment(own.published_md, args.attachmentId)) return true
+  const others = await db.sql<{ id: string; published_md: string }[]>`
+    SELECT id, published_md FROM pages
+     WHERE id <> ${args.pageId} AND published_at IS NOT NULL AND deleted_at IS NULL AND published_md LIKE ${like}
+     ORDER BY published_at DESC
+     LIMIT ${OTHER_REFERRERS_CHECKED}`
+  for (const o of others) {
+    if (!bodyReferencesAttachment(o.published_md, args.attachmentId)) continue
+    if (await check(fga, args.subject, 'view', { type: 'page', id: o.id }, args.context)) return true
+  }
+  return false
+}
+
 // Presigned GET URL for a confirmed attachment, issued only after `view` on the attachment's own page
 // passes (members and guests alike). Pending and deleted rows are 404.
 //
@@ -178,6 +220,9 @@ export async function downloadAttachment(
   await assertPageViewable(fga, args.subject, row.page_id, args.context)
   if (row.status === 'pending') throw Object.assign(new Error('not found'), { statusCode: 404 })
   if (row.status === 'deleted') throw Object.assign(new Error('not found'), { statusCode: 404 })
+  if (!(await attachmentVisibleToReader(db, fga, { attachmentId: row.id, pageId: row.page_id, subject: args.subject, context: args.context }))) {
+    throw Object.assign(new Error('not found'), { statusCode: 404 })
+  }
 
   // `Content-Disposition: attachment` makes the browser download storage-served bytes without rendering
   // Inline viewing goes through the proxy route instead.
@@ -205,13 +250,17 @@ export async function inlineAttachment(
   await assertPageViewable(fga, args.subject, row.page_id, args.context)
   if (row.status === 'pending') throw Object.assign(new Error('not found'), { statusCode: 404 })
   if (row.status === 'deleted') throw Object.assign(new Error('not found'), { statusCode: 404 })
+  if (!(await attachmentVisibleToReader(db, fga, { attachmentId: row.id, pageId: row.page_id, subject: args.subject, context: args.context }))) {
+    throw Object.assign(new Error('not found'), { statusCode: 404 })
+  }
   if (row.inline_kind !== 'pdf') throw Object.assign(new Error('not inline-viewable'), { statusCode: 415 })
   if (Number(row.size_bytes ?? 0) > INLINE_MAX_BYTES) throw Object.assign(new Error('too large to view inline'), { statusCode: 413 })
   const bytes = await storage.getObject(row.s3_key)
   return { bytes, contentType: INLINE_CONTENT_TYPE[row.inline_kind], filename: row.filename }
 }
 
-// Confirmed attachments on a page. Requires view on the page.
+// Confirmed attachments on a page. Requires view on the page. A reader who cannot edit it sees only
+// the ones its published body references (see attachmentVisibleToReader).
 export const ATTACHMENTS_PAGE_LIMIT = 200
 
 export async function listAttachments(
@@ -220,6 +269,14 @@ export async function listAttachments(
   args: { pageId: string; userId: string },
 ): Promise<AttachmentSummary[]> {
   await assertPageViewable(fga, `user:${args.userId}`, args.pageId)
+  const canEdit = await check(fga, `user:${args.userId}`, 'edit', { type: 'page', id: args.pageId })
+  let published = ''
+  if (!canEdit) {
+    const [p] = await db.sql<{ published_md: string | null }[]>`
+      SELECT published_md FROM pages WHERE id = ${args.pageId} AND published_at IS NOT NULL AND deleted_at IS NULL`
+    published = p?.published_md ?? ''
+    if (!published.includes(ATTACHMENT_SCHEME)) return []
+  }
 
   const rows = await db.sql<AttachmentRow[]>`
     SELECT id, filename, content_type, size_bytes, created_at
@@ -229,7 +286,9 @@ export async function listAttachments(
     ORDER BY created_at, id
     LIMIT ${ATTACHMENTS_PAGE_LIMIT}
   `
-  return rows.map(r => ({ id: r.id, filename: r.filename, contentType: r.content_type, sizeBytes: r.size_bytes, createdAt: r.created_at }))
+  return rows
+    .filter((r) => canEdit || bodyReferencesAttachment(published, r.id))
+    .map(r => ({ id: r.id, filename: r.filename, contentType: r.content_type, sizeBytes: r.size_bytes, createdAt: r.created_at }))
 }
 
 // Delete an attachment and queue its object for purge in one transaction. The object outlives the row
