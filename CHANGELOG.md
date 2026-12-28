@@ -37,6 +37,8 @@ images, and restart the proxy at the end, as the guide says.
   text after that block could be deleted too.
 - A page that had been edited for a long time could show its whole text twice after a tab left open
   reconnected, for example when a computer woke from sleep. Reconnecting no longer duplicates the text.
+- With more than one `collab` server, publishing right after typing could leave out the last edit. Publish now waits
+  until it is saved.
 - A duplicated page, or one made from a template, used the original page's files, so deleting the original
   for good also deleted the files the new page showed. The new page now gets its own copies. Pages
   duplicated before this update still use the original's files: keep the original, or duplicate it again.
