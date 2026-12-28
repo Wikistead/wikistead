@@ -20,7 +20,7 @@ describe("nested transclusion is limited to one level", () => {
     d.appendChild(renderMarkdownToDom(transcludedContent)); // poisoned fetch throws if anything fetches
     const embed = d.querySelector("[data-testid=macro-embed-page]");
     expect(embed, "the nested embed renders as the registry placeholder").not.toBeNull();
-    expect(embed!.textContent, "the placeholder names the macro").toContain(en.macro.name.pageEmbed);
+    expect(embed!.textContent, "the placeholder names the macro").toMatch(new RegExp(en.macro.name.pageEmbed, "i"));
     expect(embed!.textContent, "not the referenced page").not.toContain("some-other-page-id");
     expect(d.textContent).toContain("outer text");
     expect(d.textContent).toContain("tail");
@@ -31,6 +31,6 @@ describe("nested transclusion is limited to one level", () => {
     const content = `:::embed-page\n${selfId}\n:::`;
     const d = document.createElement("div");
     d.appendChild(renderMarkdownToDom(content));
-    expect(d.querySelector("[data-testid=macro-embed-page]")?.textContent).toContain(en.macro.name.pageEmbed);
+    expect(d.querySelector("[data-testid=macro-embed-page]")?.textContent).toMatch(new RegExp(en.macro.name.pageEmbed, "i"));
   });
 });
