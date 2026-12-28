@@ -20,11 +20,14 @@ export function noteNameOf(dir: string): string {
 }
 
 // Inside a table Obsidian writes the label's pipe as `\|`.
-const WIKILINK = /(!?)\[\[([^\]|#\\\n]+)(#[^\]|\\\n]+)?(?:\\?\|([^\]\n]*))?\]\]/g
+// The target is empty in `[[#Heading]]`, a link within the note itself.
+const WIKILINK = /(!?)\[\[([^\]|#\\\n]*)(#[^\]|\\\n]+)?(?:\\?\|([^\]\n]*))?\]\]/g
 
 export interface WikilinkResolution {
   /** note path (see `linkKey`) → the value to put in the link target, already rewritten. */
   hrefByName: Map<string, string>
+  /** Where `[[#Heading]]` points: the page being rewritten. */
+  selfHref?: string
   /** attachment path (see `linkKey`) → the markdown to inline, e.g. `![alt](wks-attachment:id)`. */
   embedByName: Map<string, string>
 }
@@ -43,6 +46,19 @@ export function rewriteWikilinks(
   const out = replaceOutsideCode(markdown, WIKILINK, (match) => {
     const [whole, bang, rawTarget = '', anchor, label] = match
     const target = rawTarget.trim()
+    if (!target) {
+      // A link within the note keeps pointing at its page. The position in it is lost, like any anchor.
+      if (!anchor || !resolve.selfHref) return whole
+      const isBlockRef = anchor.startsWith('#^')
+      degraded.push({
+        node: node.title,
+        code: isBlockRef ? 'blockRefDropped' : 'headingAnchorDropped',
+        what: isBlockRef ? 'wikilink block reference dropped' : 'wikilink heading anchor dropped',
+        detail: anchor,
+        params: { target, anchor },
+      })
+      return `[${label || anchor.replace(/^#\^?/, '')}](${resolve.selfHref})`
+    }
     const find = <T>(map: ReadonlyMap<string, T>): T | undefined => resolveVaultPath(map, target, node.dir ?? '')
     const isEmbed = bang === '!'
 
@@ -134,7 +150,17 @@ export function convertVaultCallouts(
       if (!cont) break
       body.push(cont[1]!)
     }
-    out.push(`:::${mapped}${title ? `[${title.trim()}]` : ''}`)
+    // A callout's label is plain text and cannot hold `]`. A title written with Markdown opens the body
+    // instead, where its links and formatting work.
+    const label = title!.trim()
+    if (/[\[\]`*]/.test(label)) {
+      out.push(`:::${mapped}`, body.length && !label.includes('*') ? `**${label}**` : label)
+      if (body.length) out.push('')
+      degraded.push({ node: node.title, code: 'calloutTitleMoved',
+        what: 'formatted callout title moved into the callout', detail: label, params: { title: label } })
+    } else {
+      out.push(`:::${mapped}${label ? `[${label}]` : ''}`)
+    }
     out.push(...body)
     out.push(':::')
     i = j - 1

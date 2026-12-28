@@ -2215,7 +2215,8 @@
       "nestingFlattened": "Seite eine Ebene höher eingeordnet, weil sie zu tief verschachtelt war",
       "titleHeadingRemoved": "Überschrift entfernt, die den Seitentitel wiederholte",
       "asideBecameCallout": "Notion-Callout in einen Hinweis-Callout umgewandelt",
-      "calloutIconKeptAsLink": "Callout-Symbol als Link beibehalten"
+      "calloutIconKeptAsLink": "Callout-Symbol als Link beibehalten",
+      "calloutTitleMoved": "formatierter Callout-Titel in den Inhalt verschoben"
     },
     "degradedDetail": {
       "embedSizeDropped": "die Notiz schrieb {{target}}|{{label}}; das Bild kam herüber, die Größenangabe nicht",
@@ -2248,7 +2249,8 @@
       "nestingFlattened": "lag unter {{parent}}",
       "asideBecameCallout": "{{count}} Callout(s). Farben sind im Export nicht enthalten.",
       "calloutIconKeptAsLink": "{{url}}",
-      "obsidianCommentKept": "Die Kommentare stehen noch im Text. Entfernen Sie sie vor dem Veröffentlichen, sonst sehen die Leser sie."
+      "obsidianCommentKept": "Die Kommentare stehen noch im Text. Entfernen Sie sie vor dem Veröffentlichen, sonst sehen die Leser sie.",
+      "calloutTitleMoved": "{{title}}. Callout-Titel können hier nur reinen Text enthalten."
     },
     "degradedTitle": "Was nicht erhalten blieb",
     "degradedHint": "Jedes davon ist mit der Seite benannt, auf der es stand, damit Sie entscheiden können, was Sie von Hand nachholen möchten.",

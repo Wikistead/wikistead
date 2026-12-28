@@ -2215,7 +2215,8 @@
       "nestingFlattened": "pagina spostata più in alto perché annidata troppo in profondità",
       "titleHeadingRemoved": "rimossa l’intestazione che ripeteva il titolo della pagina",
       "asideBecameCallout": "callout di Notion convertito in un riquadro nota",
-      "calloutIconKeptAsLink": "icona del callout conservata come link"
+      "calloutIconKeptAsLink": "icona del callout conservata come link",
+      "calloutTitleMoved": "titolo formattato del callout spostato nel contenuto"
     },
     "degradedDetail": {
       "embedSizeDropped": "la nota scriveva {{target}}|{{label}}; l'immagine è arrivata, il dimensionamento no",
@@ -2250,7 +2251,8 @@
       "nestingFlattened": "si trovava sotto {{parent}}",
       "asideBecameCallout": "{{count}} callout. I colori non sono nell’esportazione.",
       "calloutIconKeptAsLink": "{{url}}",
-      "obsidianCommentKept": "I commenti sono ancora nel testo. Rimuovili prima di pubblicare, altrimenti i lettori li vedranno."
+      "obsidianCommentKept": "I commenti sono ancora nel testo. Rimuovili prima di pubblicare, altrimenti i lettori li vedranno.",
+      "calloutTitleMoved": "{{title}}. Qui il titolo di un callout è solo testo."
     },
     "degradedTitle": "Cosa non è sopravvissuto",
     "degradedHint": "Ognuno di questi elementi è nominato con la pagina in cui si trovava, così puoi decidere cosa rifare a mano.",

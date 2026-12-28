@@ -2215,7 +2215,8 @@
       "nestingFlattened": "la página subió de nivel porque estaba anidada a demasiada profundidad",
       "titleHeadingRemoved": "se quitó el encabezado que repetía el título de la página",
       "asideBecameCallout": "destacado de Notion convertido en un aviso de nota",
-      "calloutIconKeptAsLink": "el icono del destacado se conservó como enlace"
+      "calloutIconKeptAsLink": "el icono del destacado se conservó como enlace",
+      "calloutTitleMoved": "el título con formato del aviso pasó al contenido"
     },
     "degradedDetail": {
       "embedSizeDropped": "la nota escribía {{target}}|{{label}}; la imagen llegó, el dimensionamiento no",
@@ -2251,7 +2252,8 @@
       "nestingFlattened": "estaba dentro de {{parent}}",
       "asideBecameCallout": "{{count}} destacado(s). Los colores no vienen en la exportación.",
       "calloutIconKeptAsLink": "{{url}}",
-      "obsidianCommentKept": "Los comentarios siguen en el texto. Quítalos antes de publicar o los lectores los verán."
+      "obsidianCommentKept": "Los comentarios siguen en el texto. Quítalos antes de publicar o los lectores los verán.",
+      "calloutTitleMoved": "{{title}}. Aquí el título de un aviso es solo texto."
     },
     "degradedTitle": "Lo que no sobrevivió",
     "degradedHint": "Cada uno de estos elementos está nombrado con la página donde se encontraba, para que pueda decidir qué rehacer a mano.",
