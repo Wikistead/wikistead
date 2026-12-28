@@ -5,7 +5,6 @@ import { captureError } from '@wikistead/hooks'
 // and to run on several replicas.
 import { mayDoExternalWork } from '../site-gate.js'
 import type { OpenFgaClient } from '@openfga/sdk'
-import type IORedis from 'ioredis'
 import type { Tenant } from '@wikistead/types'
 import { runInAuthzScope, SYSTEM_SCOPE } from '@wikistead/authz'
 import { pool } from '../db/pool.js'
@@ -18,11 +17,12 @@ import { eraseMember, retryIncompleteErasures, newTombstone, ErasureRefusedError
 import { deletionGuard, erasureLockKey } from './account-deletion.js'
 import { beforeErasure } from './account-deletion-hooks.js'
 import { auditIfEntitled } from '../audit/sink.js'
+import { purgeExpiredSessions } from './session.js'
 import {
   newJournalEntry, writeJournalEntry, forgetJournalEntriesFor, listJournal, memberIdHash, pruneJournal,
 } from './erasure-journal.js'
 
-export interface ErasureJobDeps { fga: OpenFgaClient; valkey: IORedis; searchDriver: SearchDriver; storage: StorageDriver }
+export interface ErasureJobDeps { fga: OpenFgaClient; searchDriver: SearchDriver; storage: StorageDriver }
 
 export interface ErasurePassReport {
   /** People erased on this pass. */
@@ -35,6 +35,8 @@ export interface ErasurePassReport {
   failed: number
   /** Earlier erasures whose cleanup this pass confirmed. */
   retried: number
+  /** Expired member sessions this pass deleted. */
+  sessionsPurged: number
 }
 
 type Log = (msg: string, extra?: Record<string, unknown>) => void
@@ -46,7 +48,7 @@ export async function runAccountErasurePass(
   opts: { log?: Log; /** Restrict the pass to these workspaces (tests). The worker passes nothing. */ tenantIds?: string[] } = {},
 ): Promise<ErasurePassReport> {
   const log = opts.log ?? defaultLog
-  const report: ErasurePassReport = { erased: 0, blocked: 0, skipped: 0, failed: 0, retried: 0 }
+  const report: ErasurePassReport = { erased: 0, blocked: 0, skipped: 0, failed: 0, retried: 0, sessionsPurged: 0 }
   const tenants = (await listActiveTenantIds(pool)).filter(({ id }) => !opts.tenantIds || opts.tenantIds.includes(id))
   for (const { id } of tenants) {
     const tenant = await registry.findById(id)
@@ -54,6 +56,7 @@ export async function runAccountErasurePass(
     let db: TenantDb | null = null
     try {
       db = await acquireTenantDb(tenant)
+      await purgeSessionsInTenant(db, id, report, log)
       await eraseDueInTenant(db, tenant, deps, report, log)
     } catch (err) {
       // One workspace's failure (a store outage) must not stop the others. Its people stay due.
@@ -73,6 +76,16 @@ export async function runAccountErasurePass(
     log('erasure journal prune failed; retried next pass', { err: String(err) })
   }
   return report
+}
+
+/** A failure is logged and retried next pass; it never blocks the erasures. */
+async function purgeSessionsInTenant(db: TenantDb, tenantId: string, report: ErasurePassReport, log: Log): Promise<void> {
+  try {
+    report.sessionsPurged += await purgeExpiredSessions(db.sql)
+  } catch (err) {
+    captureError(err, { worker: 'account-erasure', tenantId, level: 'warning' })
+    log('expired session purge failed; retried next pass', { tenantId, err: String(err) })
+  }
 }
 
 async function eraseDueInTenant(db: TenantDb, tenant: Tenant, deps: ErasureJobDeps, report: ErasurePassReport, log: Log): Promise<void> {

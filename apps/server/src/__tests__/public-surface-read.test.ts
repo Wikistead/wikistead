@@ -42,7 +42,7 @@ afterAll(async () => {
 
 describe('GET /public-surface', () => {
   it('a plain member (not an admin) reads the switch, and nothing but the switch', async () => {
-    const sid = await createSession(valkey, { tenantId: pt.id, sub: MEMBER })
+    const sid = await createSession({ tenantId: pt.id, sub: MEMBER })
     const cookie = { cookie: `${SESSION_COOKIE}=${sid}` }
 
     await setSwitch(false)
@@ -61,7 +61,7 @@ describe('GET /public-surface', () => {
 
   it("reads only the workspace the Host names and ignores another workspace's session", async () => {
     await setSwitch(true)
-    const sid = await createSession(valkey, { tenantId: other.id, sub: 'dev-user' })
+    const sid = await createSession({ tenantId: other.id, sub: 'dev-user' })
     const crossed = await read({ cookie: `${SESSION_COOKIE}=${sid}` })
     expect(crossed.statusCode).toBe(401)
     expect(JSON.stringify(crossed.json())).not.toContain('publicEnabled')

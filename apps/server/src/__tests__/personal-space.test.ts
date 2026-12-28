@@ -46,7 +46,7 @@ const pending = async (tenantId: string) =>
 const signIn = (d: TenantDb, tenantId: string, userId: string, role: string) =>
   ensurePersonalSpace(d, fgaClient, { tenantId, userId, name: `${userId}'s Space`, plan: 'business', role })
 const headersFor = async (tenant: PrivateTenant, sub: string) => {
-  const sid = await createSession(valkey, { tenantId: tenant.id, sub, role: sub === MEMBER ? 'member' : 'admin' })
+  const sid = await createSession({ tenantId: tenant.id, sub, role: sub === MEMBER ? 'member' : 'admin' })
   return { host: `${tenant.slug}.localhost`, cookie: `${SESSION_COOKIE}=${sid}`, 'content-type': 'application/json' }
 }
 const searchAs = async (sub: string, q: string): Promise<string[]> => {

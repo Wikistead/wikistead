@@ -1,3 +1,4 @@
+import { storedSession } from './helpers/stored-sessions.js'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import postgres from 'postgres'
@@ -371,8 +372,8 @@ describe('changing a password evicts everyone else, and cannot grow one on an SS
       payload: { currentPassword: PASSWORD, newPassword: NEXT },
     })
     expect(res.statusCode, res.body).toBe(204)
-    expect(await app.valkey.get(`sess:${doomed}`), 'the other session was signed out').toBeNull()
-    expect(await app.valkey.get(`sess:${keep}`), 'the tab they typed in survived').not.toBeNull()
+    expect(await storedSession(doomed), 'the other session was signed out').toBeNull()
+    expect(await storedSession(keep), 'the tab they typed in survived').not.toBeNull()
     await clearCounters(identifier)
     expect((await login(identifier, NEXT)).statusCode, 'the new password works').toBe(200)
     await clearCounters(identifier)
@@ -385,13 +386,13 @@ describe('changing a password evicts everyone else, and cannot grow one on an SS
     const { destroyMemberSessions, createSession } = await import('../auth/session.js')
     const sub = `wlocal_sess-${STAMP}`
     subs.push(sub)
-    const keep = await createSession(app.valkey, { tenantId: TENANT, sub, email: null, role: 'member', groups: [] })
-    const other = await createSession(app.valkey, { tenantId: TENANT, sub, email: null, role: 'member', groups: [] })
-    await destroyMemberSessions(app.valkey, TENANT, sub, keep)
-    expect(await app.valkey.get(`sess:${other}`), 'the other session is gone').toBeNull()
-    expect(await app.valkey.get(`sess:${keep}`), 'the current one survived').not.toBeNull()
-    await destroyMemberSessions(app.valkey, TENANT, sub)
-    expect(await app.valkey.get(`sess:${keep}`), 'the survivor was still findable').toBeNull()
+    const keep = await createSession({ tenantId: TENANT, sub, email: null, role: 'member', groups: [] })
+    const other = await createSession({ tenantId: TENANT, sub, email: null, role: 'member', groups: [] })
+    await destroyMemberSessions(TENANT, sub, { exceptSid: keep })
+    expect(await storedSession(other), 'the other session is gone').toBeNull()
+    expect(await storedSession(keep), 'the current one survived').not.toBeNull()
+    await destroyMemberSessions(TENANT, sub)
+    expect(await storedSession(keep), 'the survivor was still findable').toBeNull()
   }, 120_000)
 })
 
@@ -436,7 +437,7 @@ describe('timing and guard properties', () => {
     await writeTuples(fgaClient, [{ user: `user:${ghost}`, relation: 'member', object: `tenant:${TENANT}` }])
     try {
       await expect(
-        establishMemberSession({ db, fga: fgaClient, valkey: app.valkey }, { id: TENANT, plan: 'business', seatQuantity: null }, { sub: ghost }, { localIdentity: true }),
+        establishMemberSession({ db, fga: fgaClient }, { id: TENANT, plan: 'business', seatQuantity: null }, { sub: ghost }, { localIdentity: true }),
       ).rejects.toMatchObject({ statusCode: 403 })
     } finally {
       await deleteTuples(fgaClient, [{ user: `user:${ghost}`, relation: 'member', object: `tenant:${TENANT}` }]).catch(() => {})

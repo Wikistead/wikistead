@@ -61,7 +61,7 @@ describe('GET/PUT /admin/default-lang', () => {
 
   it('returns 403 to a non-admin member for read and write', async () => {
     await ensureMembers(pt.id, ['defaultlang-nonadmin'])
-    const sid = await createSession(valkey, { tenantId: pt.id, sub: 'defaultlang-nonadmin' })
+    const sid = await createSession({ tenantId: pt.id, sub: 'defaultlang-nonadmin' })
     const cookie = { cookie: `${SESSION_COOKIE}=${sid}` }
     expect((await get(cookie)).statusCode).toBe(403)
     expect((await put({ defaultLang: 'ja' }, cookie)).statusCode).toBe(403)

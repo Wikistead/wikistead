@@ -46,18 +46,18 @@ describe('the establishMemberSession membership gate', () => {
   it('rejects a subject that is not a tenant member (un-invited)', async () => {
     // STRANGER has no tenant#member tuple.
     await expect(
-      establishMemberSession({ db, fga: fgaClient, valkey }, { id: tenant.id, plan: 'free', seatQuantity: null }, { sub: STRANGER, email: 's@x.test' }),
+      establishMemberSession({ db, fga: fgaClient }, { id: tenant.id, plan: 'free', seatQuantity: null }, { sub: STRANGER, email: 's@x.test' }),
     ).rejects.toMatchObject({ statusCode: 403 })
   })
 
   it('accepts a provisioned member and creates a session + upserts the profile', async () => {
     await writeTuples(fgaClient, [{ user: `user:${MEMBER}`, relation: 'member', object: `tenant:${tenant.id}` }])
-    const sid = await establishMemberSession({ db, fga: fgaClient, valkey }, { id: tenant.id, plan: 'free', seatQuantity: null }, { sub: MEMBER, email: 'm@x.test', name: 'M' })
-    const sess = await readSession(valkey, sid)
+    const sid = await establishMemberSession({ db, fga: fgaClient }, { id: tenant.id, plan: 'free', seatQuantity: null }, { sub: MEMBER, email: 'm@x.test', name: 'M' })
+    const sess = await readSession(sid, pool)
     expect(sess).toMatchObject({ tenantId: tenant.id, sub: MEMBER })
     const [row] = await db.sql<{ email: string }[]>`SELECT email FROM members WHERE sub = ${MEMBER}`
     expect(row.email).toBe('m@x.test')
-    await destroySession(valkey, sid)
+    await destroySession(sid)
   })
 })
 
@@ -83,7 +83,7 @@ describe('session cookie hardening', () => {
 // ── A cross-tenant cookie is rejected with its own reason ─────────────────
 describe('cross-tenant session cookie', () => {
   it('rejects a tenant_acme session on the dev host and clears the cookie', async () => {
-    const acmeSid = await createSession(valkey, { tenantId: 'tenant_acme', sub: 'acme-user-c2' })
+    const acmeSid = await createSession({ tenantId: 'tenant_acme', sub: 'acme-user-c2' })
 
     const res = await app.inject({
       method: 'GET',
@@ -101,7 +101,7 @@ describe('cross-tenant session cookie', () => {
     expect(bare.statusCode).toBe(401)
     expect(bare.json()).toMatchObject({ error: 'unauthorized' })
 
-    await destroySession(valkey, acmeSid)
+    await destroySession(acmeSid)
   })
 })
 
@@ -109,7 +109,7 @@ describe('cross-tenant session cookie', () => {
 describe('session endpoints', () => {
   it('/auth/me returns the member and logout deletes the session and clears the cookie', async () => {
     await writeTuples(fgaClient, [{ user: `user:${MEMBER}`, relation: 'member', object: `tenant:${tenant.id}` }]).catch(() => {})
-    const sid = await establishMemberSession({ db, fga: fgaClient, valkey }, { id: tenant.id, plan: 'free', seatQuantity: null }, { sub: MEMBER, email: 'm@x.test' })
+    const sid = await establishMemberSession({ db, fga: fgaClient }, { id: tenant.id, plan: 'free', seatQuantity: null }, { sub: MEMBER, email: 'm@x.test' })
 
     const me = await app.inject({ method: 'GET', url: '/auth/me', headers: { host: 'dev.localhost', cookie: `${SESSION_COOKIE}=${sid}` } })
     expect(me.statusCode).toBe(200)
@@ -119,7 +119,7 @@ describe('session endpoints', () => {
     const out = await app.inject({ method: 'POST', url: '/auth/logout', headers: { host: 'dev.localhost', cookie: `${SESSION_COOKIE}=${sid}` } })
     expect(out.statusCode).toBe(204)
     expect(String(out.headers['set-cookie'] ?? '')).toContain(SESSION_COOKIE) // cleared
-    expect(await readSession(valkey, sid)).toBeNull()
+    expect(await readSession(sid, pool)).toBeNull()
   })
 
   it('/auth/me reports isAdmin=true for a tenant admin', async () => {
@@ -127,11 +127,11 @@ describe('session endpoints', () => {
       { user: `user:${ADMIN_SUB}`, relation: 'member', object: `tenant:${tenant.id}` },
       { user: `user:${ADMIN_SUB}`, relation: 'admin', object: `tenant:${tenant.id}` },
     ]).catch(() => {})
-    const sid = await establishMemberSession({ db, fga: fgaClient, valkey }, { id: tenant.id, plan: 'free', seatQuantity: null }, { sub: ADMIN_SUB, email: 'a@x.test' })
+    const sid = await establishMemberSession({ db, fga: fgaClient }, { id: tenant.id, plan: 'free', seatQuantity: null }, { sub: ADMIN_SUB, email: 'a@x.test' })
     const me = await app.inject({ method: 'GET', url: '/auth/me', headers: { host: 'dev.localhost', cookie: `${SESSION_COOKIE}=${sid}` } })
     expect(me.statusCode).toBe(200)
     expect(me.json()).toMatchObject({ sub: ADMIN_SUB, isAdmin: true })
-    await destroySession(valkey, sid)
+    await destroySession(sid)
     await deleteTuples(fgaClient, [
       { user: `user:${ADMIN_SUB}`, relation: 'member', object: `tenant:${tenant.id}` },
       { user: `user:${ADMIN_SUB}`, relation: 'admin', object: `tenant:${tenant.id}` },
@@ -140,12 +140,12 @@ describe('session endpoints', () => {
 
   it('/auth/collab-token mints a member collab token from the session', async () => {
     await writeTuples(fgaClient, [{ user: `user:${MEMBER}`, relation: 'member', object: `tenant:${tenant.id}` }]).catch(() => {})
-    const sid = await establishMemberSession({ db, fga: fgaClient, valkey }, { id: tenant.id, plan: 'free', seatQuantity: null }, { sub: MEMBER, email: 'm@x.test' })
+    const sid = await establishMemberSession({ db, fga: fgaClient }, { id: tenant.id, plan: 'free', seatQuantity: null }, { sub: MEMBER, email: 'm@x.test' })
     const res = await app.inject({ method: 'POST', url: '/auth/collab-token', headers: { host: 'dev.localhost', cookie: `${SESSION_COOKIE}=${sid}` } })
     expect(res.statusCode).toBe(200)
     const body = res.json() as { token: string; expiresInSeconds: number }
     expect(looksLikeMemberCollabToken(body.token)).toBe(true)
     expect(body.expiresInSeconds).toBeGreaterThan(0)
-    await destroySession(valkey, sid)
+    await destroySession(sid)
   })
 })

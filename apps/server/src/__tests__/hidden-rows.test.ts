@@ -73,7 +73,7 @@ beforeAll(async () => {
     { user: `user:${MANAGER}`, relation: 'restricted', object: `page:${restricted}` },
   )
   await writeTuples(fgaClient, tuples)
-  memberHeaders = { host: `${pt.slug}.localhost`, cookie: `${SESSION_COOKIE}=${await createSession(app.valkey, { tenantId: pt.id, sub: MEMBER })}` }
+  memberHeaders = { host: `${pt.slug}.localhost`, cookie: `${SESSION_COOKIE}=${await createSession({ tenantId: pt.id, sub: MEMBER })}` }
 
   // A file on every page, and links from the visible page to each hidden one (the graph's candidate edges).
   const files: [string, string][] = [[visible, 'visible-file.txt'], [privatePage, HIDDEN_FILES[0]!], [restricted, HIDDEN_FILES[1]!], [draft, HIDDEN_FILES[2]!]]

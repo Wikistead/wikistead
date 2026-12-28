@@ -46,7 +46,7 @@ const spaceRowsOf = async (sub: string) =>
     WHERE resource_type = 'space' AND resource_id = ${spaceId} AND principal = ${`user:${sub}`}`).map((r) => r.what).sort()
 
 async function sessionOf(sub: string): Promise<Record<string, string>> {
-  const sid = await createSession(valkey, { tenantId: pt.id, sub })
+  const sid = await createSession({ tenantId: pt.id, sub })
   return { host: pt.H.host, 'content-type': 'application/json', cookie: `${SESSION_COOKIE}=${sid}` }
 }
 const assign = (headers: Record<string, string>, roleId: string, body: Record<string, unknown>) =>

@@ -98,7 +98,7 @@ beforeAll(async () => {
   await admin`INSERT INTO members (tenant_id, sub, email, role, deactivated_at) VALUES (${A.id}, 'whdeliv-adm3', 'adm3@twhdeliv.test', 'admin', now())
     ON CONFLICT (tenant_id, sub) DO UPDATE SET role = 'admin', deactivated_at = now()`
   await ensureMembers(A.id, ['whdeliv-mem'])
-  memberCookie = `${SESSION_COOKIE}=${await createSession(valkey, { tenantId: A.id, sub: 'whdeliv-mem', role: 'member' })}`
+  memberCookie = `${SESSION_COOKIE}=${await createSession({ tenantId: A.id, sub: 'whdeliv-mem', role: 'member' })}`
   app = await buildApp()
   await app.ready()
   // After buildApp, which may register its own sink, and the last registration wins.

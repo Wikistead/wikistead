@@ -36,7 +36,7 @@ const memStorage = {
   deleteObject: async (key: string) => { objects.delete(key) },
   listObjects: async (prefix: string) => [...objects.keys()].filter((k) => k.startsWith(prefix)),
 }
-const deps = (): ErasureJobDeps => ({ fga: fgaClient, valkey, searchDriver: app.searchDriver, storage: app.storageDriver })
+const deps = (): ErasureJobDeps => ({ fga: fgaClient, searchDriver: app.searchDriver, storage: app.storageDriver })
 
 interface Person { sub: string; identifier: string; name: string }
 const person = (n: string): Person => ({ sub: `wlocal_delhooks-${n}-${STAMP}`, identifier: `p1697-${n}-${STAMP}@mail.test`, name: `Person ${n} ${STAMP}` })

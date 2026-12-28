@@ -11,7 +11,6 @@
 // Every read is scoped to both tenant and member, and the subject always comes from the session.
 import type { Sql } from 'postgres'
 import type { OpenFgaClient } from '@openfga/sdk'
-import type IORedis from 'ioredis'
 import { pool } from '../db/pool.js'
 import { registry } from '../db/index.js'
 import { claimOutboxBatch, startOutboxDrainWorker } from '../db/outbox-lease.js'
@@ -84,7 +83,7 @@ export async function requestDataExport(sql: Sql, tenantId: string, sub: string)
   }
 }
 
-export interface DataExportDeps { fga: OpenFgaClient; valkey: IORedis; storage: StorageDriver }
+export interface DataExportDeps { fga: OpenFgaClient; storage: StorageDriver }
 interface ClaimedRow { id: string; tenant_id: string; member_sub: string; attempts: number }
 
 /** Build every claimed pending export. Returns how many rows were settled (ready, failed or dropped). */

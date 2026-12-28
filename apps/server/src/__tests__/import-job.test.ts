@@ -214,7 +214,7 @@ describe('the size threshold selects sync or background import', () => {
 
       const other = await app.inject({
         method: 'GET', url: `/spaces/${SPACE}/imports/${importId}`,
-        headers: { host: H.host, cookie: `${SESSION_COOKIE}=${await createSession(app.valkey, { tenantId: TENANT, sub: OTHER_EDITOR })}` },
+        headers: { host: H.host, cookie: `${SESSION_COOKIE}=${await createSession({ tenantId: TENANT, sub: OTHER_EDITOR })}` },
       })
       expect(other.statusCode, 'another editor may follow the import').toBe(200)
       expect(other.json().status).toBe('done')

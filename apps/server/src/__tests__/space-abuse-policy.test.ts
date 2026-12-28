@@ -102,7 +102,7 @@ const getSpace = (auth: Record<string, string>) =>
   app.inject({ method: 'GET', url: `/spaces/${spaceId}/abuse-filter`, headers: { host: pt.H.host, ...auth } })
 
 async function cookieFor(sub: string): Promise<Record<string, string>> {
-  const sid = await createSession(valkey, { tenantId: pt.id, sub })
+  const sid = await createSession({ tenantId: pt.id, sub })
   return { cookie: `${SESSION_COOKIE}=${sid}` }
 }
 const publishedPage = async (body: string): Promise<string> => {

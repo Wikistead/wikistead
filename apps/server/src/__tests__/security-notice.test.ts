@@ -281,10 +281,10 @@ describe('other sessions are signed out', () => {
   })
 
   it('sends one mail when other sessions were signed out, and none when there were none', async () => {
-    const mine = await createSession(app.valkey, { tenantId: TENANT, sub: ME, door: 'local' })
+    const mine = await createSession({ tenantId: TENANT, sub: ME, door: 'local' })
     expect((await signOutOthers(mine)).statusCode).toBe(204)
     expect(await queued('other_sessions_signed_out'), 'nothing else was signed in').toHaveLength(0)
-    await createSession(app.valkey, { tenantId: TENANT, sub: ME, door: 'local' })
+    await createSession({ tenantId: TENANT, sub: ME, door: 'local' })
     expect((await signOutOthers(mine)).statusCode).toBe(204)
     const mail = (await drain()).filter((m) => m.to === MY_EMAIL)
     expect(mail).toHaveLength(1)
@@ -325,7 +325,7 @@ describe('the sign-in address changes', () => {
   const OLD = `secnotice-old-${STAMP}@x.test`
   const NEW = `secnotice-new-${STAMP}@x.test`
   const seatTenant = () => ({ id: TENANT, plan: 'business', seatQuantity: null })
-  const signIn = (email: string | null) => establishMemberSession({ db, fga: fgaClient, valkey: app.valkey }, seatTenant(), { sub: OIDC, email })
+  const signIn = (email: string | null) => establishMemberSession({ db, fga: fgaClient }, seatTenant(), { sub: OIDC, email })
 
   beforeAll(async () => {
     await writeTuples(fgaClient, [{ user: `user:${OIDC}`, relation: 'member', object: `tenant:${TENANT}` }]).catch(() => {})

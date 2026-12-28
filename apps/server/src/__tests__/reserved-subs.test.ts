@@ -74,7 +74,7 @@ describe('reserved subs', () => {
     await writeTuples(fgaClient, member)
     try {
       for (const sub of [...RESERVED, TOO_LONG]) {
-        await expect(establishMemberSession({ db, fga: fgaClient, valkey }, { id: TENANT, plan: 'business', seatQuantity: null }, { sub }))
+        await expect(establishMemberSession({ db, fga: fgaClient }, { id: TENANT, plan: 'business', seatQuantity: null }, { sub }))
           .rejects.toMatchObject({ statusCode: 403, message: 'not a member of this tenant' })
         expect((await adminPool<{ sub: string }[]>`SELECT sub FROM members WHERE tenant_id = ${TENANT} AND sub = ${sub}`).length,
           'refused before the row upsert').toBe(0)

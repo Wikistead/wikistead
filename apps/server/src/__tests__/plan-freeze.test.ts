@@ -66,13 +66,13 @@ describe('seat freeze on downgrade commit', () => {
   it('refuses a session to a deactivated member with 403 and restores login once cleared', async () => {
     await admin`UPDATE members SET deactivated_at = now() WHERE tenant_id = ${TENANT} AND sub = 'dev-user'`
     try {
-      await expect(establishMemberSession({ db, fga: fgaClient, valkey }, { id: TENANT, plan: 'free', seatQuantity: null }, { sub: 'dev-user' }))
+      await expect(establishMemberSession({ db, fga: fgaClient }, { id: TENANT, plan: 'free', seatQuantity: null }, { sub: 'dev-user' }))
         .rejects.toMatchObject({ statusCode: 403, code: 'member_deactivated' })
     } finally {
       await admin`UPDATE members SET deactivated_at = NULL WHERE tenant_id = ${TENANT} AND sub = 'dev-user'`
     }
     // Reactivated → a session is created again.
-    const sid = await establishMemberSession({ db, fga: fgaClient, valkey }, { id: TENANT, plan: 'free', seatQuantity: null }, { sub: 'dev-user' })
+    const sid = await establishMemberSession({ db, fga: fgaClient }, { id: TENANT, plan: 'free', seatQuantity: null }, { sub: 'dev-user' })
     expect(typeof sid).toBe('string')
   })
 })

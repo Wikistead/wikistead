@@ -66,7 +66,7 @@ describe('GET/PATCH /admin/abuse-filter', () => {
 
   it('returns 403 to a non-admin member on read and write', async () => {
     await ensureMembers(pt.id, ['abusecfg-nonadmin'])
-    const sid = await createSession(valkey, { tenantId: pt.id, sub: 'abusecfg-nonadmin' })
+    const sid = await createSession({ tenantId: pt.id, sub: 'abusecfg-nonadmin' })
     const cookie = { cookie: `${SESSION_COOKIE}=${sid}` }
     expect((await get(cookie)).statusCode).toBe(403)
     expect((await patch({ shrinkRatio: 0.5, bannedWords: ['x'] }, cookie)).statusCode).toBe(403)

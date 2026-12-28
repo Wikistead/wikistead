@@ -1,11 +1,14 @@
-// Member sessions. The browser holds an opaque host-only cookie and the session body lives in Valkey,
-// so logout, force-logout and removal take effect by deleting the key. Programmatic clients use
+// Member sessions. The browser holds an opaque host-only cookie and the session is a row of
+// `member_sessions`, found by the SHA-256 of the cookie value, so logout, force-logout and removal take
+// effect by deleting the row and stay in effect across any restart. Programmatic clients use
 // Bearer tokens instead.
 import { createHash, randomBytes } from 'node:crypto'
-import type IORedis from 'ioredis'
 import type { OpenFgaClient } from '@openfga/sdk'
 import { emit } from '@wikistead/events'
+import type { Sql } from 'postgres'
 import type { TenantDb } from '../db/index.js'
+import { pool } from '../db/pool.js'
+import { listAllTenantIds } from '../db/registry.js'
 import { syncMemberGroups, recordConnectionGroups } from './group-sync.js'
 import { coerceGroups } from './oidc.js'
 import { enrollEligible } from './enroll-policy.js'
@@ -36,9 +39,9 @@ export function sessionCookieOptions(req: Pick<FastifyRequest, 'headers' | 'prot
 }
 
 // Placeholder TTLs, not yet env-configurable.
-const IDLE_TTL_S = 7 * 24 * 3600 // sliding idle window (Valkey key TTL)
+const IDLE_TTL_S = 7 * 24 * 3600 // sliding idle window, from last_seen_at
 const ABSOLUTE_TTL_S = 30 * 24 * 3600 // hard cap from login, never extended
-const IDLE_REFRESH_THROTTLE_S = 3600 // re-slide at most once/hour so reads stay read-mostly
+const IDLE_REFRESH_THROTTLE_S = 3600 // re-slide at most once/hour so requests rarely write
 
 /**
  * How the session was established. Not a yes/no "second factor" flag, because federated logins are
@@ -84,10 +87,41 @@ export function doorOf(s: Pick<SessionData, 'door'>): SessionDoor {
   return s.door ?? 'local'
 }
 
-const key = (sid: string) => `sess:${sid}`
-// Per-member index of live session ids, so removal and force-logout can delete every session of a
-// (tenant, sub). The set expires with the absolute session lifetime.
-const memberKey = (tenantId: string, sub: string) => `member-sess:${tenantId}:${sub}`
+/** What the database holds instead of the cookie value. */
+const hashSid = (sid: string): Buffer => createHash('sha256').update(sid).digest()
+
+interface SessionRow {
+  id_hash: Uint8Array
+  tenant_id: string
+  sub: string
+  data: Omit<SessionData, 'tenantId' | 'sub' | 'createdAt' | 'absExpiry'>
+  created_at: Date
+  last_seen_at: Date
+  expires_at: Date
+}
+
+const toSession = (r: SessionRow): SessionData => ({
+  ...r.data, tenantId: r.tenant_id, sub: r.sub, createdAt: r.created_at.getTime(), absExpiry: r.expires_at.getTime(),
+})
+
+const isLive = (r: SessionRow, now: number): boolean =>
+  now < r.expires_at.getTime() && now - r.last_seen_at.getTime() < IDLE_TTL_S * 1000
+
+// `member_sessions` is always the table in `public`, whatever the workspace's isolation, so these set the
+// row-level-security context themselves instead of going through withTenantTx.
+async function tenantTx<T>(tenantId: string, fn: (tx: Sql) => Promise<T>): Promise<T> {
+  return pool.begin(async (tx) => {
+    await tx`SELECT set_config('app.tenant_id', ${tenantId}, true)`
+    return fn(tx as unknown as Sql)
+  }) as Promise<T>
+}
+
+async function insertSession(tx: Sql, idHash: Buffer, s: SessionData): Promise<void> {
+  const { tenantId, sub, createdAt, absExpiry, ...data } = s
+  await tx`
+    INSERT INTO public.member_sessions (id_hash, tenant_id, sub, data, created_at, last_seen_at, expires_at)
+    VALUES (${idHash}, ${tenantId}, ${sub}, ${tx.json(data as never)}, ${new Date(createdAt)}, ${new Date()}, ${new Date(absExpiry)})`
+}
 
 // The tenant's default language for server-composed strings, 'en' when unset or unknown.
 export async function tenantDefaultLang(db: TenantDb): Promise<Lang> {
@@ -134,7 +168,6 @@ function newSid(): string {
 }
 
 export async function createSession(
-  valkey: IORedis,
   m: { tenantId: string; sub: string; email?: string | null; role?: string; groups?: string[]; door?: SessionDoor; amr?: string[]; device?: string | null; deletionPending?: boolean },
 ): Promise<string> {
   const now = Date.now()
@@ -153,109 +186,131 @@ export async function createSession(
     ...(m.deletionPending ? { deletionPending: true as const } : {}),
   }
   const sid = newSid()
-  await valkey.set(key(sid), JSON.stringify(data), 'EX', IDLE_TTL_S)
-  // Index for force-logout and removal, expiring with the longest possible session.
-  await valkey.sadd(memberKey(m.tenantId, m.sub), sid)
-  await valkey.expire(memberKey(m.tenantId, m.sub), ABSOLUTE_TTL_S)
+  await tenantTx(m.tenantId, (tx) => insertSession(tx, hashSid(sid), data))
   return sid
 }
 
 /**
- * Lift the "Keep my account" hold from one session once its request is gone. Keeps the TTL.
+ * Lift the "Keep my account" hold from one session once its request is gone. `sql` is the request's
+ * connection, scoped to the session's workspace.
  */
-export async function clearSessionDeletionPending(valkey: IORedis, sid: string): Promise<void> {
-  const raw = await valkey.get(key(sid))
-  if (!raw) return
-  let data: SessionData
-  try { data = JSON.parse(raw) } catch { return }
-  if (!data.deletionPending) return
-  delete data.deletionPending
-  await valkey.set(key(sid), JSON.stringify(data), 'KEEPTTL')
+export async function clearSessionDeletionPending(sid: string, sql: Sql): Promise<void> {
+  await sql`UPDATE public.member_sessions SET data = data - 'deletionPending' WHERE id_hash = ${hashSid(sid)}`
 }
 
-export async function readSession(valkey: IORedis, sid: string): Promise<SessionData | null> {
-  const raw = await valkey.get(key(sid))
-  if (!raw) return null
-  let data: SessionData
-  try {
-    data = JSON.parse(raw)
-  } catch {
-    await valkey.del(key(sid))
-    return null
+/**
+ * The live session behind a cookie value, from whichever workspace: the caller compares `tenantId`.
+ *
+ * Pass the request's own connection as `sql`. Every request reads its session while holding that
+ * connection, so taking a second one from the pool here would deadlock the pool under load.
+ */
+export async function readSession(sid: string, sql: Sql): Promise<SessionData | null> {
+  const idHash = hashSid(sid)
+  const [row] = await sql<SessionRow[]>`SELECT * FROM public.member_session_by_hash(${idHash})`
+  const now = Date.now()
+  // Left for purgeExpiredSessions: an expired row is refused here for as long as it exists.
+  if (!row || !isLive(row, now)) return null
+  // Slide the idle window at most once per throttle window, so requests rarely write. On another
+  // workspace's connection row-level security matches nothing, and that session is about to be refused.
+  if (now - row.last_seen_at.getTime() > IDLE_REFRESH_THROTTLE_S * 1000) {
+    await sql`UPDATE public.member_sessions SET last_seen_at = ${new Date(now)} WHERE id_hash = ${idHash}`
   }
-  if (Date.now() >= data.absExpiry) {
-    await valkey.del(key(sid)) // absolute cap reached
-    return null
-  }
-  // Re-extend the idle TTL at most once per throttle window, so reads do not write on every request.
-  const ttl = await valkey.ttl(key(sid))
-  if (ttl >= 0 && IDLE_TTL_S - ttl > IDLE_REFRESH_THROTTLE_S) {
-    await valkey.expire(key(sid), IDLE_TTL_S)
-  }
-  return data
+  return toSession(row)
 }
 
-// Delete the Valkey entry (the caller clears the cookie) and best-effort de-index it.
-export async function destroySession(valkey: IORedis, sid: string): Promise<void> {
-  const raw = await valkey.get(key(sid))
-  await valkey.del(key(sid))
-  if (raw) {
-    try {
-      const d = JSON.parse(raw) as SessionData
-      await valkey.srem(memberKey(d.tenantId, d.sub), sid)
-    } catch { /* malformed entry: nothing to de-index */ }
+/** Sign out one session (the caller clears the cookie). */
+export async function destroySession(sid: string): Promise<void> {
+  const idHash = hashSid(sid)
+  const [row] = await pool<SessionRow[]>`SELECT * FROM public.member_session_by_hash(${idHash})`
+  if (row) await revokeWhere(row.tenant_id, row.sub, (s) => s.idHash.equals(idHash))
+}
+
+/** One session of a member. */
+interface StoredSession {
+  idHash: Buffer
+  data: SessionData
+  lastActiveAt: number
+}
+
+const fromRow = (r: SessionRow): StoredSession =>
+  ({ idHash: Buffer.from(r.id_hash), data: toSession(r), lastActiveAt: r.last_seen_at.getTime() })
+
+const rowsOf = (tx: Sql, tenantId: string, sub: string) =>
+  tx<SessionRow[]>`SELECT * FROM public.member_sessions WHERE tenant_id = ${tenantId} AND sub = ${sub}`
+
+async function liveSessions(tenantId: string, sub: string): Promise<StoredSession[]> {
+  const now = Date.now()
+  const rows = await tenantTx(tenantId, (tx) => rowsOf(tx, tenantId, sub))
+  return rows.filter((r) => isLive(r, now)).map(fromRow)
+}
+
+/**
+ * Delete the member's sessions that `doomed` picks. Every revocation goes through here. Returns how many.
+ *
+ * Pass the transaction of the change that ends the sessions (a new password, a removed factor) as
+ * `within`, so that both are saved or neither is. It must be scoped to the same workspace.
+ */
+async function revokeWhere(
+  tenantId: string, sub: string, doomed: (s: StoredSession) => boolean, within?: Sql,
+): Promise<number> {
+  const revoke = async (tx: Sql): Promise<number> => {
+    const hashes = (await rowsOf(tx, tenantId, sub)).map(fromRow).filter(doomed).map((s) => s.idHash)
+    if (hashes.length === 0) return 0
+    return (await tx`DELETE FROM public.member_sessions WHERE tenant_id = ${tenantId} AND id_hash IN ${tx(hashes)}`).count
   }
+  return within ? revoke(within) : tenantTx(tenantId, revoke)
 }
 
 // Revoke every session of a member (removal, admin force-logout), effective immediately.
 export async function destroyMemberSessions(
-  valkey: IORedis, tenantId: string, sub: string,
-  // Session to keep, normally the one that just changed the password.
-  exceptSid?: string,
+  tenantId: string, sub: string,
+  // `exceptSid`: the session to keep, normally the one that just changed the password.
+  opts: { exceptSid?: string; within?: Sql } = {},
 ): Promise<void> {
-  const sids = await valkey.smembers(memberKey(tenantId, sub))
-  const doomed = exceptSid ? sids.filter((s) => s !== exceptSid) : sids
-  if (doomed.length > 0) await valkey.del(...doomed.map(key))
-  // With a spared session, remove only the others from the index. Deleting and re-adding would leave
-  // a gap where a concurrent removal misses the survivor.
-  if (exceptSid && sids.includes(exceptSid)) {
-    if (doomed.length > 0) await valkey.srem(memberKey(tenantId, sub), ...doomed)
-  } else {
-    await valkey.del(memberKey(tenantId, sub))
-  }
+  const keep = opts.exceptSid ? hashSid(opts.exceptSid) : null
+  await revokeWhere(tenantId, sub, (s) => !keep || !s.idHash.equals(keep), opts.within)
+}
+
+/** "Sign out everywhere else". Returns how many sessions ended. */
+export async function destroyOtherOwnSessions(
+  tenantId: string, sub: string, currentSid: string, within?: Sql,
+): Promise<number> {
+  const keep = hashSid(currentSid)
+  return revokeWhere(tenantId, sub, (s) => !s.idHash.equals(keep), within)
 }
 
 /**
- * "Sign out everywhere else". Unlike `destroyMemberSessions`, a session is deleted only if its body
- * names this tenant and sub, so a tampered index cannot sign out someone else. Such entries are only
- * de-indexed. Malformed bodies are deleted.
+ * End every member session of every workspace. For a restored database, which holds sessions that were
+ * signed out or revoked after the backup was taken. Returns how many it ended.
  */
-export async function destroyOtherOwnSessions(
-  valkey: IORedis, tenantId: string, sub: string, currentSid: string,
-): Promise<number> {
-  const sids = (await valkey.smembers(memberKey(tenantId, sub))).filter((s) => s !== currentSid)
-  let revoked = 0
-  for (const sid of sids) {
-    const raw = await valkey.get(key(sid))
-    let foreign = false
-    if (raw) {
-      try {
-        const d = JSON.parse(raw) as SessionData
-        foreign = d.tenantId !== tenantId || d.sub !== sub
-      } catch { /* malformed: ours to remove */ }
-    }
-    if (!foreign && raw) { await valkey.del(key(sid)); revoked++ }
-    await valkey.srem(memberKey(tenantId, sub), sid)
+export async function endAllStoredSessions(): Promise<number> {
+  let ended = 0
+  for (const { id } of await listAllTenantIds(pool)) {
+    ended += (await tenantTx(id, (tx) => tx`DELETE FROM public.member_sessions WHERE tenant_id = ${id}`)).count
   }
-  return revoked
+  return ended
 }
+
+/**
+ * Delete the workspace's expired sessions, which carry an address and a device name. `sql` is scoped to
+ * the workspace. Run by the hourly retention pass. Returns how many it deleted.
+ */
+export async function purgeExpiredSessions(sql: Sql): Promise<number> {
+  const r = await sql`
+    DELETE FROM public.member_sessions
+     WHERE expires_at <= now() OR last_seen_at <= now() - make_interval(secs => ${IDLE_TTL_S})`
+  return r.count
+}
+
+const handleOf = (idHash: Buffer): string =>
+  createHash('sha256').update('session-handle:').update(idHash).digest('base64url').slice(0, 32)
 
 /**
  * Public handle for a session. The sid is the cookie's bearer secret and must never be listed, so
- * sessions are addressed by a one-way digest.
+ * sessions are addressed by a one-way digest of what the database holds.
  */
 export function sessionHandle(sid: string): string {
-  return createHash('sha256').update(`session-handle:${sid}`).digest('base64url').slice(0, 32)
+  return handleOf(hashSid(sid))
 }
 
 /** One live session of the caller, as the account screen lists it. */
@@ -270,37 +325,23 @@ export interface MemberSessionSummary {
   /** "Chrome · macOS", or null for older sessions and unrecognised browsers. */
   device: string | null
   createdAt: number
-  /**
-   * Derived from the remaining idle TTL, so accurate only to within IDLE_REFRESH_THROTTLE_S.
-   */
+  /** Accurate only to within IDLE_REFRESH_THROTTLE_S. */
   lastActiveAt: number
 }
 
 /**
- * A member's live sessions in one tenant, current first, then by recent activity.
- * Uses GET + TTL rather than `readSession` so listing does not extend any idle window. Expired
- * entries are pruned from the index, and bodies naming another tenant or member are skipped.
+ * A member's live sessions in one tenant, current first, then by recent activity. Listing does not
+ * extend any idle window.
  */
 export async function listMemberSessions(
-  valkey: IORedis, tenantId: string, sub: string, currentSid: string,
+  tenantId: string, sub: string, currentSid: string,
 ): Promise<MemberSessionSummary[]> {
-  const sids = await valkey.smembers(memberKey(tenantId, sub))
+  const current = hashSid(currentSid)
   const out: MemberSessionSummary[] = []
-  const now = Date.now()
-  for (const sid of sids) {
-    const raw = await valkey.get(key(sid))
-    let data: SessionData | null = null
-    try { data = raw ? JSON.parse(raw) as SessionData : null } catch { data = null }
-    if (!data || now >= data.absExpiry) {
-      await valkey.srem(memberKey(tenantId, sub), sid).catch(() => {})
-      continue
-    }
-    if (data.tenantId !== tenantId || data.sub !== sub) continue
-    const ttl = await valkey.ttl(key(sid))
-    const lastActiveAt = ttl >= 0 ? now - (IDLE_TTL_S - ttl) * 1000 : data.createdAt
+  for (const { idHash, data, lastActiveAt } of await liveSessions(tenantId, sub)) {
     out.push({
-      id: sessionHandle(sid),
-      current: sid === currentSid,
+      id: handleOf(idHash),
+      current: idHash.equals(current),
       door: doorOf(data),
       device: data.device ?? null,
       createdAt: data.createdAt,
@@ -311,26 +352,15 @@ export async function listMemberSessions(
 }
 
 /**
- * Revoke one of the caller's own sessions by handle. Only the caller's index is searched, so anyone
+ * Revoke one of the caller's own sessions by handle. Only the caller's sessions are searched, so anyone
  * else's handle is `not_found`. The current session is refused (use logout).
  */
 export async function destroyMemberSessionByHandle(
-  valkey: IORedis, tenantId: string, sub: string, handle: string, currentSid: string,
+  tenantId: string, sub: string, handle: string, currentSid: string,
 ): Promise<'revoked' | 'not_found' | 'current'> {
-  const sids = await valkey.smembers(memberKey(tenantId, sub))
-  const sid = sids.find((s) => sessionHandle(s) === handle)
-  if (!sid) return 'not_found'
-  if (sid === currentSid) return 'current'
-  const raw = await valkey.get(key(sid))
-  if (raw) {
-    try {
-      const d = JSON.parse(raw) as SessionData
-      if (d.tenantId !== tenantId || d.sub !== sub) return 'not_found'
-    } catch { /* malformed: still an entry in the caller's own index, so theirs to remove */ }
-  }
-  await valkey.del(key(sid))
-  await valkey.srem(memberKey(tenantId, sub), sid)
-  return raw ? 'revoked' : 'not_found'
+  if (handle === sessionHandle(currentSid)) return 'current'
+  const revoked = await revokeWhere(tenantId, sub, (s) => handleOf(s.idHash) === handle)
+  return revoked > 0 ? 'revoked' : 'not_found'
 }
 
 /**
@@ -349,27 +379,15 @@ const sweepable = (data: SessionData, stillSatisfied?: (amr: string[]) => boolea
   return door === 'account+factor' && !!stillSatisfied && !stillSatisfied(data.amr ?? [])
 }
 
+// The count and the sweep must agree, because admins see the count before they narrow the policy.
+const swept = (stillSatisfied?: (amr: string[]) => boolean) => (s: StoredSession): boolean =>
+  sweepable(s.data, stillSatisfied)
+
 export async function destroyUnsatisfiedSessions(
-  valkey: IORedis, tenantId: string, subs: string[], stillSatisfied?: (amr: string[]) => boolean,
+  tenantId: string, subs: string[], stillSatisfied?: (amr: string[]) => boolean, within?: Sql,
 ): Promise<number> {
   let revoked = 0
-  for (const sub of subs) {
-    const sids = await valkey.smembers(memberKey(tenantId, sub)).catch(() => [] as string[])
-    for (const sid of sids) {
-      const raw = await valkey.get(key(sid)).catch(() => null)
-      if (!raw) {
-        await valkey.srem(memberKey(tenantId, sub), sid).catch(() => {}) // expired: tidy the index
-        continue
-      }
-      try {
-        // `local+factor` is swept too: the member satisfied the old stance, which may be narrower now.
-        if (!sweepable(JSON.parse(raw) as SessionData, stillSatisfied)) continue
-      } catch { /* malformed: unsatisfied, delete */ }
-      await valkey.del(key(sid)).catch(() => {})
-      await valkey.srem(memberKey(tenantId, sub), sid).catch(() => {})
-      revoked++
-    }
-  }
+  for (const sub of subs) revoked += await revokeWhere(tenantId, sub, swept(stillSatisfied), within)
   return revoked
 }
 
@@ -377,19 +395,11 @@ export async function destroyUnsatisfiedSessions(
  * How many of these members hold a session the sweep would take.
  */
 export async function countSweptSessions(
-  valkey: IORedis, tenantId: string, subs: string[], stillSatisfied?: (amr: string[]) => boolean,
+  tenantId: string, subs: string[], stillSatisfied?: (amr: string[]) => boolean,
 ): Promise<number> {
   let n = 0
   for (const sub of subs) {
-    const sids = await valkey.smembers(memberKey(tenantId, sub)).catch(() => [] as string[])
-    for (const sid of sids) {
-      const raw = await valkey.get(key(sid)).catch(() => null)
-      if (!raw) continue
-      try {
-        // Must match the sweep: admins see this count before narrowing the policy.
-        if (sweepable(JSON.parse(raw) as SessionData, stillSatisfied)) { n++; break }
-      } catch { n++; break } // malformed counts, as in the sweep
-    }
+    if ((await liveSessions(tenantId, sub)).some(swept(stillSatisfied))) n++
   }
   return n
 }
@@ -398,14 +408,14 @@ export async function countSweptSessions(
  * Revoke every member session in the tenant, including federated ones. Used after a custom domain
  * becomes the canonical host, since session cookies are bound to the old host.
  */
-export async function destroyAllTenantSessions(valkey: IORedis, tenantId: string, subs: string[]): Promise<void> {
-  for (const sub of subs) await destroyMemberSessions(valkey, tenantId, sub)
+export async function destroyAllTenantSessions(tenantId: string, subs: string[]): Promise<void> {
+  for (const sub of subs) await destroyMemberSessions(tenantId, sub)
 }
 
 // Turn verified identity claims into a session. The IdP proves identity, while entry to the tenant is
 // checked here (FGA tenant#member), and a non-member gets 403 unless the enrol policy admits them.
 export async function establishMemberSession(
-  deps: { db: TenantDb; fga: OpenFgaClient; valkey: IORedis; searchDriver?: SearchDriver },
+  deps: { db: TenantDb; fga: OpenFgaClient; searchDriver?: SearchDriver },
   tenant: SeatTenant,
   claims: { sub: string; email?: string | null; emailVerified?: boolean | null; name?: string | null; picture?: string | null; groups?: string[] },
   // True only when the caller validated the raw external sub and minted the namespaced form
@@ -530,8 +540,8 @@ export async function establishMemberSession(
   // whoever edits the group at the IdP would then control the tenant.
   const role = row.role
   const door = opts?.door ?? 'local'
-  // Record the sign-in only after the session exists, so a Valkey failure is not logged as one.
-  const sid = await createSession(deps.valkey, {
+  // Record the sign-in only after the session exists, so a failure to create it is not logged as one.
+  const sid = await createSession({
     tenantId: tenant.id,
     sub: claims.sub,
     email: claims.email ?? null,

@@ -157,7 +157,7 @@ describe('a one-person workspace is not offered passkeys', () => {
   const ACME = 'tenant_acme'
   // A session for acme's admin, because the dev bearer is bound to tenant_dev and gets 401 here.
   const setAcme = async (secondFactorKinds: string) => {
-    const sid = await createSession(app.valkey, { tenantId: ACME, sub: 'acme-admin', role: 'admin' })
+    const sid = await createSession({ tenantId: ACME, sub: 'acme-admin', role: 'admin' })
     return app.inject({
       method: 'PATCH', url: '/admin/login-methods',
       headers: { host: 'acme.localhost', 'content-type': 'application/json', cookie: `${SESSION_COOKIE}=${sid}` },

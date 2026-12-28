@@ -36,7 +36,7 @@ beforeAll(async () => {
   // A real cookie session, since the dev bearer is `dev-user`. The principal needs a seat and tuple.
   await seatMembers(adminPool, TENANT, [SELF])
   await ensureMembers(TENANT, [SELF])
-  AUTH = { host: 'dev.localhost', cookie: `${SESSION_COOKIE}=${await createSession(app.valkey, { tenantId: TENANT, sub: SELF, role: 'member' })}` }
+  AUTH = { host: 'dev.localhost', cookie: `${SESSION_COOKIE}=${await createSession({ tenantId: TENANT, sub: SELF, role: 'member' })}` }
   H = { ...AUTH, 'content-type': 'application/json' }
 }, 180_000)
 

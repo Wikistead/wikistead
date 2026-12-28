@@ -40,7 +40,7 @@ beforeAll(async () => {
   }
   for (const sub of [FROZEN, OTHER, VIA_GROUP]) {
     await writeTuples(fgaClient, [{ user: `user:${sub}`, relation: 'member', object: `tenant:${A.id}` }]).catch(() => {})
-    sid[sub] = await createSession(valkey, { tenantId: A.id, sub })
+    sid[sub] = await createSession({ tenantId: A.id, sub })
   }
   app = await buildApp()
   await app.ready()
@@ -101,7 +101,7 @@ describe('a paused seat', () => {
     const leaver = LEAVER
     await admin`INSERT INTO members (tenant_id, sub, email, role) VALUES (${A.id}, ${leaver}, 'pseat-leaver@tpseat.test', 'member')`
     await writeTuples(fgaClient, [{ user: `user:${leaver}`, relation: 'member', object: `tenant:${A.id}` }])
-    sid[leaver] = await createSession(valkey, { tenantId: A.id, sub: leaver })
+    sid[leaver] = await createSession({ tenantId: A.id, sub: leaver })
     await pause(leaver)
     expect((await as(leaver, 'POST', '/me/leave')).statusCode).toBe(204)
     expect(await admin`SELECT 1 FROM members WHERE tenant_id = ${A.id} AND sub = ${leaver}`).toHaveLength(0)
@@ -109,8 +109,8 @@ describe('a paused seat', () => {
     await pause(FROZEN)
     const own = sid[FROZEN]!
     expect((await as(FROZEN, 'POST', '/auth/logout')).statusCode).toBe(204)
-    expect(await readSession(valkey, own)).toBeNull()
-    sid[FROZEN] = await createSession(valkey, { tenantId: A.id, sub: FROZEN })
+    expect(await readSession(own, pool)).toBeNull()
+    sid[FROZEN] = await createSession({ tenantId: A.id, sub: FROZEN })
   })
 
   it('does not touch other members, a member with no row, or guests', async () => {

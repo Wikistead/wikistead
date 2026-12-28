@@ -150,7 +150,7 @@ describe('a password reset for an address the platform knows is bad', () => {
 describe('an address change clears the mark', () => {
   const sub = `undeliverable-oidc-${STAMP}`
   const tuple = { user: `user:${sub}`, relation: 'member', object: `tenant:${TENANT}` }
-  const signIn = (email: string) => establishMemberSession({ db, fga: fgaClient, valkey: app.valkey }, { id: TENANT, plan: 'business', seatQuantity: null }, { sub, email })
+  const signIn = (email: string) => establishMemberSession({ db, fga: fgaClient }, { id: TENANT, plan: 'business', seatQuantity: null }, { sub, email })
   const mark = async () => (await adminPool<{ mail_undeliverable_at: Date | null; email: string | null }[]>`SELECT mail_undeliverable_at, email FROM members WHERE tenant_id = ${TENANT} AND sub = ${sub}`)[0]!
   afterAll(async () => { await deleteTuples(fgaClient, [tuple]).catch(() => {}); await adminPool`DELETE FROM members WHERE tenant_id = ${TENANT} AND sub = ${sub}`.catch(() => {}) })
 

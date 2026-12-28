@@ -82,10 +82,10 @@ beforeAll(async () => {
   for (const t of extraTuples) await writeTuples(fgaClient, [t]).catch(() => {})
   for (const sub of [VIEWER, EDITOR, OWNER]) {
     await admin`INSERT INTO members (tenant_id, sub, email, role) VALUES (${A.id}, ${sub}, ${`${sub}@tpermdel.test`}, 'member') ON CONFLICT DO NOTHING`
-    cookies[sub] = await createSession(valkey, { tenantId: A.id, sub })
+    cookies[sub] = await createSession({ tenantId: A.id, sub })
   }
   await admin`INSERT INTO members (tenant_id, sub, email, role) VALUES (${B.id}, ${B_ADMIN}, ${`${B_ADMIN}@tpermdelb.test`}, 'admin') ON CONFLICT DO NOTHING`
-  cookies[B_ADMIN] = await createSession(valkey, { tenantId: B.id, sub: B_ADMIN })
+  cookies[B_ADMIN] = await createSession({ tenantId: B.id, sub: B_ADMIN })
   app = await buildApp()
   await app.ready()
 }, 60_000)

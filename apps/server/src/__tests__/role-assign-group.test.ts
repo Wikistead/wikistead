@@ -43,7 +43,7 @@ beforeAll(async () => {
   await writeTuples(fgaClient, [{ user: `user:${MEMBER}`, relation: 'member', object: `tenant:${TENANT}` }]).catch(() => {})
   await syncMemberGroups(fgaClient, TENANT, MEMBER, [], [GROUP])
 
-  cookie = `wks_sess=${await createSession(app.valkey, { tenantId: TENANT, sub: ADMIN, role: 'admin' })}`
+  cookie = `wks_sess=${await createSession({ tenantId: TENANT, sub: ADMIN, role: 'admin' })}`
   // Create the role through its route so the fixture does not guess the schema.
   const made = await app.inject({
     method: 'POST', url: '/admin/roles', headers: { host: 'dev.localhost', cookie },

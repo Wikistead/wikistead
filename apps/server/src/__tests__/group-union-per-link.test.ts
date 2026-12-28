@@ -109,7 +109,7 @@ describe('PATCH /admin/connections/:id with trustGroups off', () => {
                 VALUES (${id}, ${ptenant.id}, 'https://idp.gunionpatch.test', 'c', 'https://gunionpatch.test/auth/callback', TRUE, TRUE, 'gunion test IdP')`
     connId = id
     await establishMemberSession(
-      { db: pdb, fga: fgaClient, valkey },
+      { db: pdb, fga: fgaClient },
       { id: ptenant.id, plan: 'business', seatQuantity: null },
       { sub: SUB, groups: [GROUP] },
       { subMintedInternally: true, door: 'federated', connectionId: connId },

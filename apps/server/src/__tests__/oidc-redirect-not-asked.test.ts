@@ -32,7 +32,7 @@ beforeAll(async () => {
   app = await buildApp()
   await app.ready()
   valkey = new IORedis(TEST_VALKEY_URL)
-  sid = await createSession(valkey, { tenantId, sub: ADMIN_SUB, role: 'admin' })
+  sid = await createSession({ tenantId, sub: ADMIN_SUB, role: 'admin' })
 }, 60_000)
 
 afterAll(async () => {

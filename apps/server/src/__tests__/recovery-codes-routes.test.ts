@@ -1,3 +1,4 @@
+import { storedSession } from './helpers/stored-sessions.js'
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import postgres from 'postgres'
@@ -144,7 +145,7 @@ describe('a code replaces the second factor once', () => {
       SELECT count(*)::int AS n FROM member_factors WHERE member_sub = ${m.sub}`
     expect(factors!.n, 'every enrolled factor is still there').toBe(2)
     expect(await recoveryCodesUsable(db, m.sub), 'the rest of the set still works').toBe(true)
-    expect(await app.valkey.get(`sess:${oldSid}`), 'the other session is untouched').not.toBeNull()
+    expect(await storedSession(oldSid!), 'the other session is untouched').not.toBeNull()
     expect(await queued(m.sub, 'recovery_codes_used'), 'the member is told').toBe(1)
 
     // A code counts as the second step, so the policy guard lets the session through.
@@ -431,8 +432,8 @@ describe('resetting every second factor', () => {
       SELECT count(*)::int AS n FROM member_factors WHERE member_sub = ${m.sub}`
     expect(factors!.n, 'every factor is gone').toBe(0)
     expect(await recoveryCodesUsable(db, m.sub), 'and so is the set').toBe(false)
-    expect(await app.valkey.get(`sess:${other}`), 'the other device is signed out').toBeNull()
-    expect(await app.valkey.get(`sess:${here}`), 'the tab that pressed the button stays signed in').not.toBeNull()
+    expect(await storedSession(other), 'the other device is signed out').toBeNull()
+    expect(await storedSession(here), 'the tab that pressed the button stays signed in').not.toBeNull()
 
     // The member is emailed about their own removal (factor_removed).
     const notices = await adminPool<{ class: string }[]>`

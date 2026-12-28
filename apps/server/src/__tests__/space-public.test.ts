@@ -107,7 +107,7 @@ describe('write gate', () => {
   })
 
   it('returns 403 while the tenant switch is off and works when on', async () => {
-    const sid = await createSession(valkey, { tenantId: pt.id, sub: 'dev-user', role: 'admin' })
+    const sid = await createSession({ tenantId: pt.id, sub: 'dev-user', role: 'admin' })
     const H = { host: `${pt.slug}.localhost`, cookie: `${SESSION_COOKIE}=${sid}` }
     await admin`UPDATE tenant_settings SET public_enabled = false WHERE tenant_id = ${pt.id}`
     expect((await app.inject({ method: 'POST', url: `/spaces/${spaceId}/public-access`, headers: H })).statusCode).toBe(403)

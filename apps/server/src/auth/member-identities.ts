@@ -11,6 +11,7 @@ import { revokeMemberConnectionSlice } from './group-sync.js'
 import { auditIfEntitled } from '../audit/sink.js'
 import { noticeSecurityChange, sendsNotice, type NoticeChoice } from '../email/security-notice.js'
 import { IDENTITY_LINKED_CLASS, IDENTITY_UNLINKED_CLASS, IDENTITY_UNLINKED_BY_ADMIN_CLASS } from '../email/security-classes.js'
+import { destroyMemberSessions } from './session.js'
 
 /**
  * The stored link for (tenant, connection, external subject), if any. Read it with the raw external
@@ -220,6 +221,8 @@ export async function adminUnlinkMemberIdentity(
       // Same action name as self-service. Actor and target tell them apart.
       actor: `user:${adminSub}`, action: 'member.identity_unlinked', target: `member:${targetSub}`,
     })
+    // A security act: every session of the target ends with the link.
+    await destroyMemberSessions(tenant.id, targetSub, { within: tx })
     // `revokeMemberConnectionSlice` may only run when the connection no longer admits the member. A
     // sibling link to the same connection still does, so skip it then (the deleted link's groups lapse
     // at the next sign-in).

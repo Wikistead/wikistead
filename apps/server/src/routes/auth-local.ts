@@ -306,7 +306,7 @@ export async function authLocalPlugin(app: FastifyInstance) {
         // Approval required: a request was filed and no account exists yet.
         if (joined.pending) return reply.code(202).send({ pending: true })
         const linkSid = await establishMemberSession(
-          { db: req.db, fga: app.fga, valkey: app.valkey, searchDriver: app.searchDriver },
+          { db: req.db, fga: app.fga, searchDriver: app.searchDriver },
           req.tenant, { sub: joined.sub },
           { localIdentity: true, door: 'local', device: coarseDevice(req.headers['user-agent']) },
         )
@@ -346,7 +346,7 @@ export async function authLocalPlugin(app: FastifyInstance) {
       }
 
       const sid = await establishMemberSession(
-        { db: req.db, fga: app.fga, valkey: app.valkey, searchDriver: app.searchDriver },
+        { db: req.db, fga: app.fga, searchDriver: app.searchDriver },
         req.tenant,
         { sub: outcome.sub },
         // An operator-issued (break-glass) invite is exempt from both the SSO stance and the
@@ -452,8 +452,6 @@ export async function authLocalPlugin(app: FastifyInstance) {
     }
     if (!done) return problem(reply, 404, 'not_found', 'link not available')
 
-    // Revoke every session, including any an attacker holds.
-    await destroyMemberSessions(app.valkey, req.tenant.id, done.memberSub)
     // A reset also clears the consecutive-failure cap (NIST SP 800-63B-4 §3.2.2). The identifier comes
     // from the rewritten credential, never the request body, so nobody can clear another member's count.
     const [cred] = await req.db.sql<{ identifier: string }[]>`
@@ -507,9 +505,9 @@ export async function authLocalPlugin(app: FastifyInstance) {
       await noticeSecurityChange(tx, {
         tenantId: req.tenant.id, memberSub: req.user.sub, class: PASSWORD_CHANGED_CLASS, device: coarseDevice(req.headers['user-agent']),
       }, (err, msg) => req.log.warn({ err }, msg))
+      // End every other session so the change actually evicts anyone else.
+      await destroyMemberSessions(req.tenant.id, req.user.sub, { exceptSid: req.cookies?.[SESSION_COOKIE], within: tx })
     })
-    // Revoke every other session so the change actually evicts anyone else.
-    await destroyMemberSessions(app.valkey, req.tenant.id, req.user.sub, req.cookies?.[SESSION_COOKIE])
     emit({ type: 'member.password_changed', tenantId: req.tenant.id, targetSub: req.user.sub })
     return reply.code(204).send()
   })
@@ -614,7 +612,7 @@ export async function authLocalPlugin(app: FastifyInstance) {
       let sid: string
       try {
         sid = await establishMemberSession(
-          { db: req.db, fga: app.fga, valkey: app.valkey, searchDriver: app.searchDriver },
+          { db: req.db, fga: app.fga, searchDriver: app.searchDriver },
           req.tenant,
           { sub: row.member_sub },
           // Recorded as `local` since no factor was presented. `localIdentity` marks the subject as
@@ -685,7 +683,7 @@ export async function authLocalPlugin(app: FastifyInstance) {
         return problem(reply, 401, 'passkey_invalid', 'that key did not work')
       }
       const sid = await establishMemberSession(
-        { db: req.db, fga: app.fga, valkey: app.valkey, searchDriver: app.searchDriver },
+        { db: req.db, fga: app.fga, searchDriver: app.searchDriver },
         req.tenant, { sub: pending.sub }, { localIdentity: true, door: 'local+factor', device: coarseDevice(req.headers['user-agent']) },
       )
       await destroyFactorSession(app.valkey, fsid)
@@ -723,7 +721,7 @@ export async function authLocalPlugin(app: FastifyInstance) {
     }
 
     const sid = await establishMemberSession(
-      { db: req.db, fga: app.fga, valkey: app.valkey, searchDriver: app.searchDriver },
+      { db: req.db, fga: app.fga, searchDriver: app.searchDriver },
       req.tenant,
       { sub: pending.sub },
       { localIdentity: true, door: 'local+factor', device: coarseDevice(req.headers['user-agent']) },
@@ -782,7 +780,7 @@ export async function authLocalPlugin(app: FastifyInstance) {
       .catch((err: unknown) => req.log.warn({ err }, 'recovery-code use notice could not be queued'))
 
     const sid = await establishMemberSession(
-      { db: req.db, fga: app.fga, valkey: app.valkey, searchDriver: app.searchDriver },
+      { db: req.db, fga: app.fga, searchDriver: app.searchDriver },
       req.tenant,
       { sub: pending.sub },
       { localIdentity: true, door: 'local+factor', device: coarseDevice(req.headers['user-agent']) },
@@ -947,7 +945,7 @@ export async function authLocalPlugin(app: FastifyInstance) {
 
       // Registration signed our challenge, which counts as presenting the factor.
       const sid = await establishMemberSession(
-        { db: req.db, fga: app.fga, valkey: app.valkey, searchDriver: app.searchDriver },
+        { db: req.db, fga: app.fga, searchDriver: app.searchDriver },
         req.tenant, { sub: held.pending.sub }, { localIdentity: true, door: 'local+factor', device: coarseDevice(req.headers['user-agent']) },
       )
       await destroyFactorSession(app.valkey, held.sid)
@@ -995,7 +993,7 @@ export async function authLocalPlugin(app: FastifyInstance) {
 
       // A valid code from the new factor counts as presenting it.
       const sid = await establishMemberSession(
-        { db: req.db, fga: app.fga, valkey: app.valkey, searchDriver: app.searchDriver },
+        { db: req.db, fga: app.fga, searchDriver: app.searchDriver },
         req.tenant, { sub: held.pending.sub }, { localIdentity: true, door: 'local+factor', device: coarseDevice(req.headers['user-agent']) },
       )
       await destroyFactorSession(app.valkey, held.sid)

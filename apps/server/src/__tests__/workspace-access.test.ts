@@ -53,7 +53,7 @@ async function publishedPage(title: string): Promise<string> {
 }
 const view = (user: string, id: string) => check(fgaClient, user, 'view', { type: 'page', id })
 const sessionHeaders = async (tenant: PrivateTenant, sub: string) => {
-  const sid = await createSession(valkey, { tenantId: tenant.id, sub, role: 'member' })
+  const sid = await createSession({ tenantId: tenant.id, sub, role: 'member' })
   return { host: `${tenant.slug}.localhost`, cookie: `${SESSION_COOKIE}=${sid}`, 'content-type': 'application/json' }
 }
 const tplView = (user: string) => fgaClient.check({ user, relation: 'view', object: `template:${templateId}` }).then((r) => r.allowed ?? false)

@@ -14,7 +14,7 @@ import { requireTenantAdmin } from '@wikistead/authz'
 import { emit } from '@wikistead/events'
 import { reauthenticated, locked, countFailure, FACTOR_VERIFY_LOCK_S } from './second-factor.js'
 import { problem, tooManyRequests } from '../problem.js'
-import { SESSION_COOKIE, destroyMemberSessions, clearSessionDeletionPending, tenantMailLang } from '../auth/session.js'
+import { SESSION_COOKIE, clearSessionDeletionPending, tenantMailLang } from '../auth/session.js'
 import {
   cancelAccountDeletion, deletionGuard, describeDeletion, readDeletionState, scheduleAccountDeletion,
 } from '../auth/account-deletion.js'
@@ -170,8 +170,6 @@ export async function accountDeletionPlugin(app: FastifyInstance) {
           req.log.warn({ code: removal.code }, 'account deletion: the workspace removal was not scheduled')
         }
       }
-      // End every session, including this one. The next sign-in shows the "Keep my account" screen.
-      await destroyMemberSessions(app.valkey, req.tenant.id, req.user.sub)
       reply.clearCookie(SESSION_COOKIE, { path: '/' })
       return reply.code(202).send(scheduled.state)
     },
@@ -186,7 +184,7 @@ export async function accountDeletionPlugin(app: FastifyInstance) {
     await forgetJournalEntriesFor(app.storageDriver, req.tenant.id, member.id).catch((err: unknown) =>
       req.log.warn({ err }, 'account deletion cancel: could not check the erasure journal'))
     const sid = req.cookies?.[SESSION_COOKIE]
-    if (sid) await clearSessionDeletionPending(app.valkey, sid)
+    if (sid) await clearSessionDeletionPending(sid, req.db.sql)
     // Propagate the cancel to the account's other workspaces, if a hook is registered. Failures there
     // are logged and do not undo this one.
     const onCancelled = accountDeletionCancelledHook()

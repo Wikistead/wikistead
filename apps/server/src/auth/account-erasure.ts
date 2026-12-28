@@ -76,6 +76,7 @@ export const ERASURE_COLUMNS: Readonly<Record<string, ErasureFate>> = {
   'password_resets.member_sub': D,
   'member_email_proofs.member_sub': D,
   'member_factors.member_sub': D,
+  'member_sessions.sub': D,
   'member_recovery_codes.member_sub': D,
   'member_identities.member_sub': D,
   'member_connection_groups.member_sub': D,
@@ -264,7 +265,7 @@ export async function retryIncompleteErasures(db: TenantDb, deps: MemberRemovalD
     const scope: TupleScope = { tenantId: tenant.id, groupNames: new Set(await listAllGroupNames(db)), doomed: new Set() }
     const left = await userTuplesHere(db, deps, r.pending_sub, scope)
     await flushTupleDeletes(deps.fga, tenant.id, left.map((t) => ({ subject: t.user, relation: t.relation, object: t.object })))
-    await destroyMemberSessions(deps.valkey, tenant.id, r.pending_sub)
+    await destroyMemberSessions(tenant.id, r.pending_sub)
     if ((await confirmErasure(db, deps, r.id, r.pending_sub, scope)) === 'complete') completed += 1
   }
   return { completed, pending: rows.length - completed }

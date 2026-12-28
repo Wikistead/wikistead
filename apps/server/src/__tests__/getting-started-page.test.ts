@@ -33,7 +33,7 @@ async function fresh(slug: string, opts: { lang?: string } = {}) {
   const db = await acquireTenantDb(tenant)
   dbs.push(db)
   const signIn = (sub: string, name = 'Dev') =>
-    establishMemberSession({ db, fga: fgaClient, valkey: app.valkey, searchDriver: app.searchDriver },
+    establishMemberSession({ db, fga: fgaClient, searchDriver: app.searchDriver },
       { id: pt.id, plan: tenant.plan, seatQuantity: null }, { sub, email: `${sub}@x.test`, name })
   return { pt, db, tenant, signIn }
 }

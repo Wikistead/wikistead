@@ -1,11 +1,12 @@
 // The coarse device label ("Chrome · macOS") shown in the member's session list. Checks that the parser
 // returns only a browser and OS from its own tables (never the raw User-Agent), and that the label is stored
 // and listed.
+import { storedSession } from './helpers/stored-sessions.js'
 import { TEST_VALKEY_URL } from './helpers/valkey-url.js'
 import { describe, it, expect, afterAll } from 'vitest'
 import IORedis from 'ioredis'
 import { coarseDevice } from '../auth/user-agent.js'
-import { createSession, listMemberSessions } from '../auth/session.js'
+import { createSession, destroyMemberSessions, listMemberSessions } from '../auth/session.js'
 
 const UA = {
   chromeMac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36',
@@ -50,20 +51,19 @@ describe('coarseDevice', () => {
 
 describe('the label survives the store', () => {
   const valkey = new IORedis(TEST_VALKEY_URL)
-  const T = `tenant_device_${Date.now().toString(36)}`
+  const T = 'tenant_dev'
+  const SUB = `session-device-${Date.now().toString(36)}`
   afterAll(async () => {
-    await valkey.del(`member-sess:${T}:u1`).catch(() => {})
+    await destroyMemberSessions(T, SUB).catch(() => {})
     await valkey.quit()
   })
 
   it('is listed for a session that recorded one, and null for one that did not', async () => {
-    const withDevice = await createSession(valkey, { tenantId: T, sub: 'u1', device: coarseDevice(UA.chromeMac) })
-    const without = await createSession(valkey, { tenantId: T, sub: 'u1' })
-    const rows = await listMemberSessions(valkey, T, 'u1', withDevice)
-    const raw = await valkey.get(`sess:${withDevice}`)
-    expect(raw, 'raw User-Agent should not be stored').not.toContain('AppleWebKit')
+    const withDevice = await createSession({ tenantId: T, sub: SUB, device: coarseDevice(UA.chromeMac) })
+    await createSession({ tenantId: T, sub: SUB })
+    const rows = await listMemberSessions(T, SUB, withDevice)
+    expect(JSON.stringify(await storedSession(withDevice)), 'raw User-Agent should not be stored').not.toContain('AppleWebKit')
     expect(rows.find((r) => r.current)?.device).toBe('Chrome · macOS')
     expect(rows.find((r) => !r.current)?.device).toBeNull()
-    await valkey.del(`sess:${withDevice}`, `sess:${without}`)
   }, 60_000)
 })

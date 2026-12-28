@@ -496,8 +496,8 @@ Before any upgrade:
    (`.env`, or the Kubernetes Secrets). Migrations only go forward, so the way back to an older version is
    to restore this backup.
 
-Expect a short interruption while the services restart. With Docker Compose, everybody has to sign in again
-after any restart, because sessions are kept in memory.
+Expect a short interruption while the services restart. Sessions are kept in Postgres, so nobody has to sign
+in again, except once after the first upgrade to 0.4.2 or later: older versions kept sessions in Valkey.
 
 ### Docker Compose
 
@@ -665,12 +665,16 @@ docker run --rm --volumes-from "$(docker compose ps -aq postgres)" -v "$PWD:/bac
 docker run --rm --volumes-from "$(docker compose ps -aq seaweedfs)" -v "$PWD:/backup" postgres:16 \
   tar xzf /backup/files.tgz -C /data
 ./install.sh
+docker compose run --rm server node dist/scripts/erasure-journal-replay.js
 docker compose run --rm server node dist/search-sync.js --all
 ```
 
-Open a few pages and a file to check the result. If your object storage is newer than the database backup, also run
-`docker compose run --rm server node dist/scripts/erasure-journal-replay.js` before people use the site again. It
-repeats the permanent deletions made after the backup.
+The command after `./install.sh` signs everybody out, because the backup can hold sessions that were ended after it
+was made. If your object storage is newer than the database backup, it also repeats the permanent deletions made
+since. On Kubernetes, run the same `node` command in a pod with the server's image and environment. Let people use
+the site only after it has finished.
+
+Open a few pages and a file to check the result.
 
 Try a restore once before you depend on it.
 
@@ -753,7 +757,7 @@ source checkout with the same `.env`, run `pnpm --filter @wikistead/server <name
 | `orphan:sweep` | `dist/scripts/orphan-claim-sweep.js` | Ends expired claims on orphaned drafts and removes their temporary grant. |
 | `fga:orphans` | `dist/scripts/orphan-tuple-count.js` | Counts permission tuples that point at deleted objects. |
 | `workspace-removal:sweep` | `dist/scripts/workspace-removal-sweep.js` | Removes workspaces whose thirty-day removal grace period has ended. The Helm chart runs it on a schedule. |
-| `erasure:replay` | `dist/scripts/erasure-journal-replay.js` | Replays the erasure journal after a database restore. Run it before the workspace is reopened. |
+| `erasure:replay` | `dist/scripts/erasure-journal-replay.js` | The step after a database restore, before the workspace is reopened: ends every session and replays the erasure journal. |
 | `ledger:verify` | `dist/audit/operator-ledger-cli.js` | Reads, verifies and exports the operator ledger. |
 | `operator-ledger:drain` | `dist/scripts/operator-ledger-drain.js` | Appends queued operator-ledger entries. Run it every 15 minutes. |
 | `operator:console` | `dist/operator/main.js` | Starts the optional read-only operator console, a separate process on `PORT`. It refuses to start until every `OPERATOR_CONSOLE_*` variable and `OPERATOR_DATABASE_URL` are set. |

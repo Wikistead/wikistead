@@ -22,7 +22,7 @@ const PLAIN = `billing-manager-plain-${STAMP}`
 const H = { host: 'dev.localhost', authorization: 'Bearer dev-token', 'content-type': 'application/json' }
 const session = async (sub: string) => ({
   host: 'dev.localhost',
-  cookie: `${SESSION_COOKIE}=${await createSession(valkey, { tenantId: TENANT, sub, role: 'member' })}`,
+  cookie: `${SESSION_COOKIE}=${await createSession({ tenantId: TENANT, sub, role: 'member' })}`,
 })
 
 let app: FastifyInstance

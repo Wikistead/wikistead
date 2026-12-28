@@ -13,7 +13,6 @@
 // and emails never appear.
 import { zipSync, strToU8 } from 'fflate'
 import type { OpenFgaClient } from '@openfga/sdk'
-import type IORedis from 'ioredis'
 import type { Tenant } from '@wikistead/types'
 import { check } from '@wikistead/authz'
 import { withTenantTx } from '../db/with-tenant.js'
@@ -28,7 +27,7 @@ export const PERSONAL_EXPORT_FORMAT_VERSION = 1
 export const PERSONAL_EXPORT_MAX_PAGES = 5000
 export const PERSONAL_EXPORT_MAX_COMMENTS = 20000
 
-export interface PersonalDataDeps { fga: OpenFgaClient; valkey: IORedis; storage: StorageDriver }
+export interface PersonalDataDeps { fga: OpenFgaClient; storage: StorageDriver }
 export interface PersonalDataResult { body: Uint8Array; pages: number; comments: number }
 
 const iso = (d: Date | string | number | null | undefined): string | null => (d == null ? null : new Date(d).toISOString())
@@ -69,7 +68,7 @@ export async function buildPersonalDataArchive(tenant: Tenant, sub: string, deps
       WHERE c.author_sub = ${sub} AND c.deleted_at IS NULL
       ORDER BY c.created_at DESC, c.id LIMIT ${PERSONAL_EXPORT_MAX_COMMENTS}`
 
-    const sessions = (await listMemberSessions(deps.valkey, tenant.id, sub, '')).map((s) => ({
+    const sessions = (await listMemberSessions(tenant.id, sub, '')).map((s) => ({
       // The session handle is omitted: it identifies a live session.
       signInMethod: s.door, device: s.device, signedInAt: iso(s.createdAt), lastActiveAt: iso(s.lastActiveAt),
     }))

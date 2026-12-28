@@ -73,7 +73,7 @@ describe('isFrozenWrite', () => {
 describe('who may schedule a removal', () => {
   it('a non-admin member is 403 on read, request and cancel, and nothing is scheduled', async () => {
     await ensureMembers(pt.id, ['rmworkspace-member'])
-    const sid = await createSession(valkey, { tenantId: pt.id, sub: 'rmworkspace-member' })
+    const sid = await createSession({ tenantId: pt.id, sub: 'rmworkspace-member' })
     const cookie = { cookie: `${SESSION_COOKIE}=${sid}` }
     expect((await req('GET', cookie)).statusCode).toBe(403)
     expect((await req('POST', cookie, { confirmSlug: 'trmworkspace' })).statusCode).toBe(403)
@@ -93,7 +93,7 @@ describe('who may schedule a removal', () => {
   })
 
   it('a session from another workspace is refused at this workspace, and neither row moves', async () => {
-    const sid = await createSession(valkey, { tenantId: other.id, sub: 'dev-user' }) // admin of the other tenant
+    const sid = await createSession({ tenantId: other.id, sub: 'dev-user' }) // admin of the other tenant
     const r = await req('POST', { cookie: `${SESSION_COOKIE}=${sid}` }, confirm)
     expect(r.statusCode).toBe(401)
     expect(await removedAt(pt.id)).toBeNull()
@@ -110,10 +110,10 @@ describe('who may schedule a removal', () => {
     await admin`UPDATE tenants SET removal_plan_ended_at = now() WHERE id IN (${pt.id}, ${other.id})`
     try {
       await ensureMembers(pt.id, ['rmworkspaceb-member'])
-      const member = await createSession(valkey, { tenantId: pt.id, sub: 'rmworkspaceb-member' })
+      const member = await createSession({ tenantId: pt.id, sub: 'rmworkspaceb-member' })
       expect((await dismiss({ cookie: `${SESSION_COOKIE}=${member}` })).statusCode).toBe(403)
       expect(await noticeAt(pt.id), 'a member dismissed it').not.toBeNull()
-      const elsewhere = await createSession(valkey, { tenantId: other.id, sub: 'dev-user' }) // admin of the other tenant
+      const elsewhere = await createSession({ tenantId: other.id, sub: 'dev-user' }) // admin of the other tenant
       expect((await dismiss({ cookie: `${SESSION_COOKIE}=${elsewhere}` })).statusCode).toBe(401)
       expect(await noticeAt(pt.id)).not.toBeNull()
       expect((await dismiss(dev())).statusCode).toBe(204)

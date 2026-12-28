@@ -11,6 +11,7 @@ import { federatedWayInCount, resolveSsoStance } from '../auth/sso-stance.js'
 import { ssoTestEvidence } from '../auth/sign-in-test.js'
 import { auditIfEntitled } from '../audit/sink.js'
 import { destroyUnsatisfiedSessions, countSweptSessions, readSession, SESSION_COOKIE } from '../auth/session.js'
+import type { TenantDb } from '../db/index.js'
 import { isDeclaredAccountIssuer } from '../auth/account-issuer-proof.js'
 import { loadPlatformOidc, platformOidcLabel } from '../auth/oidc.js'
 import { resolveLogin } from './auth.js'
@@ -66,10 +67,10 @@ export async function adminLoginMethodsPlugin(app: FastifyInstance) {
   // The acting admin's own account-issuer sign-in counts toward the floor if it used a second factor.
   // Only for admins, only from the session cookie (a bearer token has no sign-in), and only when the
   // deployment declares an account issuer.
-  const adminFloorCaller = async (req: { cookies?: Record<string, string | undefined>; user: { sub: string }; tenant: { id: string } }): Promise<FloorCaller | undefined> => {
+  const adminFloorCaller = async (req: { cookies?: Record<string, string | undefined>; user: { sub: string }; tenant: { id: string }; db: TenantDb }): Promise<FloorCaller | undefined> => {
     if (!isDeclaredAccountIssuer(true)) return undefined
     const sid = req.cookies?.[SESSION_COOKIE]
-    const sess = sid ? await readSession(app.valkey, sid) : null
+    const sess = sid ? await readSession(sid, req.db.sql) : null
     if (!sess || sess.tenantId !== req.tenant.id || sess.sub !== req.user.sub) return undefined
     if (!(await isTenantAdmin(app.fga, req.user.sub, req.tenant.id))) return undefined
     return floorCallerOf(sess)
@@ -151,7 +152,7 @@ export async function adminLoginMethodsPlugin(app: FastifyInstance) {
     const subs = stance === 'off' ? [] : await membersUnsatisfiedBy(req.db, stance, req.headers.host)
     // Counts members (sessions are not the unit). `signedOut` includes only members who currently hold a session
     // the sweep would remove.
-    const signedOut = await countSweptSessions(app.valkey, req.tenant.id, subs, (amr) => accountAmrMeets(stance, amr))
+    const signedOut = await countSweptSessions(req.tenant.id, subs, (amr) => accountAmrMeets(stance, amr))
     return { stance, unsatisfied: subs.length, signedOut }
   })
 
@@ -178,7 +179,7 @@ export async function adminLoginMethodsPlugin(app: FastifyInstance) {
       // requirement on but can still lock a tenant out. This is the enforcing check, and the GET only mirrors it.
       const refusal = await stanceRefusal(req.db, stance, req.headers.host, await adminFloorCaller(req))
       if (refusal) throw Object.assign(new Error(refusal.message), { statusCode: 409, code: refusal.code })
-      await req.db.tx(async (tx) => {
+      const revoked = await req.db.tx(async (tx) => {
         // Read the previous value under FOR UPDATE so the audit entry cannot record a transition that a
         // concurrent write made untrue. A missing row means `off`, matching `factor-policy.ts`.
         const [prior] = await tx<[{ second_factor_kinds: string }?]>`
@@ -196,14 +197,13 @@ export async function adminLoginMethodsPlugin(app: FastifyInstance) {
           // still writes `{from: x, to: x}`, and an absent field means the action carries no values.
           changes: { second_factor_kinds: { from, to: stance } },
         })
+        // The requirement is enforced at sign-in, so end existing sessions that no longer satisfy it.
+        if (!on) return 0
+        return destroyUnsatisfiedSessions(
+          req.tenant.id, await membersUnsatisfiedBy({ sql: tx } as never, stance, req.headers.host),
+          (amr) => accountAmrMeets(stance, amr), tx)
       })
       if (on) {
-        // The requirement is enforced at sign-in, so end existing sessions that no longer satisfy it.
-        // Outside the transaction: a failed revocation must not roll back the stance, and sign-in
-        // refuses these sessions anyway.
-        const revoked = await destroyUnsatisfiedSessions(
-          app.valkey, req.tenant.id, await membersUnsatisfiedBy(req.db, stance, req.headers.host),
-          (amr) => accountAmrMeets(stance, amr))
         req.log.info({ tenantId: req.tenant.id, revoked }, 'second-factor policy on: revoked unsatisfied sessions')
       }
       // `required` is kept for existing subscribers.

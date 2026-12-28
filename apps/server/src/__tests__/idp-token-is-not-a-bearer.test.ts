@@ -72,7 +72,7 @@ describe('a correctly signed token from the configured issuer', () => {
 
 describe('the credentials that remain', () => {
   it('a session cookie, an API key, an MCP token, and a guest link all work for the same page', async () => {
-    const cookie = `${SESSION_COOKIE}=${await createSession(valkey, { tenantId: f.tenant.id, sub: member })}`
+    const cookie = `${SESSION_COOKIE}=${await createSession({ tenantId: f.tenant.id, sub: member })}`
     expect((await send('GET', `/pages/${pageId}`, { cookie })).statusCode, 'cookie').toBe(200)
     expect((await f.http(member, 'GET', `/pages/${pageId}`)).status, 'API key').toBe(200)
     const mcp = await send('POST', '/mcp', { ...bearer(await oauthToken(f, member)), 'content-type': 'application/json' }, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_page', arguments: { pageId } } })

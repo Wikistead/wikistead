@@ -39,7 +39,7 @@ beforeAll(async () => {
   app = await buildApp()
   await app.ready()
   valkey = new IORedis(TEST_VALKEY_URL)
-  sid = await createSession(valkey, { tenantId, sub: ADMIN_SUB, role: 'admin' })
+  sid = await createSession({ tenantId, sub: ADMIN_SUB, role: 'admin' })
   issuer.setSubject(EXT, { email: 'ext@s4.test' })
 }, 60_000)
 
@@ -245,7 +245,7 @@ describe('checks spoofing, authority and input shape in connection management', 
   it("every route needs tenant admin, and another tenant's id is not reachable", async () => {
     const PLAIN = `s4-plain-${STAMP}`
     await writeTuples(fgaClient, [{ user: `user:${PLAIN}`, relation: 'member', object: `tenant:${tenantId}` }])
-    const plainSid = await createSession(valkey, { tenantId, sub: PLAIN, role: 'member' })
+    const plainSid = await createSession({ tenantId, sub: PLAIN, role: 'member' })
     const HP = { host: HOST, cookie: `${SESSION_COOKIE}=${plainSid}`, 'content-type': 'application/json' }
     try {
       expect((await app.inject({ method: 'GET', url: '/admin/connections', headers: HP })).statusCode).toBe(403)

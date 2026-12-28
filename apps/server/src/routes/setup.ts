@@ -73,7 +73,7 @@ export async function setupPlugin(app: FastifyInstance) {
     const db = await acquireTenantDb(res.tenant)
     try {
       const sid = await establishMemberSession(
-        { db, fga: app.fga, valkey: app.valkey, searchDriver: app.searchDriver },
+        { db, fga: app.fga, searchDriver: app.searchDriver },
         res.tenant,
         { sub: res.sub },
         // `local`: the built-in password login. Not `operator`, which would exempt the session

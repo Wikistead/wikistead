@@ -441,7 +441,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
       // another tenant is rejected and cleared.
       const sid = req.cookies?.[SESSION_COOKIE]
       if (sid) {
-        const sess = await readSession(valkey, sid)
+        const sess = await readSession(sid, req.db.sql)
         if (sess && sess.tenantId === req.tenant.id) {
           req.user = { sub: sess.sub, groups: sess.groups }
           if (sess.deletionPending) deletionHoldSid = sid
@@ -633,7 +633,7 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
     // when the hold ends. No row is not a hold: membership through a group is valid without one.
     const [m] = await req.db.sql<[{ deactivated_at: Date | null; deletion_requested_at: Date | null }?]>`
       SELECT deactivated_at, deletion_requested_at FROM members WHERE sub = ${req.user.sub}`
-    if (deletionHoldSid && !m?.deletion_requested_at) await clearSessionDeletionPending(valkey, deletionHoldSid)
+    if (deletionHoldSid && !m?.deletion_requested_at) await clearSessionDeletionPending(deletionHoldSid, req.db.sql)
     if (m?.deletion_requested_at && !allowedDuringDeletionHold(req.method, req.url)) {
       await problem(reply, 403, 'account_deletion_scheduled', 'your account is scheduled for deletion; keep it or sign out')
       return

@@ -34,7 +34,7 @@ const NAME_PUB_B = `pubsp-b-public-${STAMP}`
 
 const session = async (tenantId: string, slug: string, sub: string) => ({
   host: `${slug}.localhost`,
-  cookie: `${SESSION_COOKIE}=${await createSession(valkey, { tenantId, sub, role: 'member' })}`,
+  cookie: `${SESSION_COOKIE}=${await createSession({ tenantId, sub, role: 'member' })}`,
 })
 const managerTuple = () => ({ user: `user:${MANAGER}`, relation: 'manager', object: `space:${pubA}` })
 

@@ -52,7 +52,7 @@ beforeAll(async () => {
                 VALUES (${T}, ${sub}, ${`${sub}@fixture.test`}, 'member')
                 ON CONFLICT (tenant_id, sub) DO NOTHING`
   }
-  attackerCookie = `${SESSION_COOKIE}=${await createSession(app.valkey, { tenantId: T, sub: ATTACKER })}`
+  attackerCookie = `${SESSION_COOKIE}=${await createSession({ tenantId: T, sub: ATTACKER })}`
 
   // Tenant-wide role management, nothing on the space.
   await writeTuples(fgaClient, [

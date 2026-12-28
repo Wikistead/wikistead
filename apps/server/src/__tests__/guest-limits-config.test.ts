@@ -151,7 +151,7 @@ describe('GET/PATCH /admin/guest-limits', () => {
   it('a NON-admin member is 403 on both read and write, and nothing is written', async () => {
     const sub = `gl-member-${tag}`
     await ensureMembers(a.id, [sub])
-    const sid = await createSession(valkey, { tenantId: a.id, sub })
+    const sid = await createSession({ tenantId: a.id, sub })
     const cookie = { cookie: `${SESSION_COOKIE}=${sid}` }
     const before = (await get(a, dev(a))).json().limits
     expect((await get(a, cookie)).statusCode).toBe(403)
@@ -167,7 +167,7 @@ describe('GET/PATCH /admin/guest-limits', () => {
       { user: `user:${sub}`, relation: 'admin', object: `tenant:${a.id}` },
     ]
     for (const t of tuples) await writeTuples(fgaClient, [t]).catch(() => {})
-    const sid = await createSession(valkey, { tenantId: a.id, sub })
+    const sid = await createSession({ tenantId: a.id, sub })
     const cookie = { cookie: `${SESSION_COOKIE}=${sid}` }
     try {
       // The A admin is an admin on A

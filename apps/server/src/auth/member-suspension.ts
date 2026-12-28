@@ -56,7 +56,7 @@ export type SuspendOutcome = 'changed' | 'already' | 'notMember'
  * `'admin'`. The seat stays billable (only `'scim'` releases it).
  */
 export async function suspendMember(
-  deps: { db: TenantDb; fga: OpenFgaClient; valkey?: IORedis },
+  deps: { db: TenantDb; fga: OpenFgaClient },
   tenant: { id: string; plan: string },
   sub: string,
   opts: { reason: SuspensionReason; actor: string; confirm?: boolean },
@@ -98,6 +98,7 @@ export async function suspendMember(
       UPDATE api_keys SET revoked_at = now() WHERE owner_user_id = ${sub} AND revoked_at IS NULL RETURNING id`
     // MCP refresh tokens too, also not restored.
     await revokeRefreshTokensForSub(tx, tenant.id, sub)
+    await destroyMemberSessions(tenant.id, sub, { within: tx })
     // FGA last, so a failure rolls back.
     await syncMemberGroups(deps.fga, tenant.id, sub, prevGroups, [])
     const tuples = [{ user: `user:${sub}`, relation: 'member', object: `tenant:${tenant.id}` }]
@@ -128,7 +129,6 @@ export async function suspendMember(
       ? { type: 'member.removed', tenantId: tenant.id, actorId: opts.actor, targetSub: sub }
       : { type: 'member.suspended', tenantId: tenant.id, actorId: opts.actor, targetSub: sub })
     for (const id of revoked) emit({ type: 'api_key.revoked', tenantId: tenant.id, keyId: id, actorId: opts.actor })
-    if (deps.valkey) await destroyMemberSessions(deps.valkey, tenant.id, sub)
   }
   return outcome
 }

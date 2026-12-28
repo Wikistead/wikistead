@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { resolveTenantFromHost, loadTenant } from '../tenant.js'
-import { acquireTenantDb } from '../db/index.js'
+import { acquireTenantDb, pool } from '../db/index.js'
 import type { TenantDb } from '../db/index.js'
 import type { Tenant } from '@wikistead/types'
 import { mintMemberCollabToken } from '@wikistead/auth'
@@ -160,7 +160,7 @@ export async function authPlugin(app: FastifyInstance) {
       // not when an invitation or account switch needs carrying.
       if (connectionId === 'platform' && !req.query?.invite && req.query?.switchAccount !== '1') {
         const sid = req.cookies?.[SESSION_COOKIE]
-        const live = sid ? await readSession(app.valkey, sid) : null
+        const live = sid ? await readSession(sid, db.sql) : null
         if (live && live.tenantId === tenant.id && sessionCameThroughAccountIssuer(live)) {
           return reply.header('cache-control', 'no-store').redirect(safeReturnTo(req.query?.returnTo), 303)
         }
@@ -241,7 +241,7 @@ export async function authPlugin(app: FastifyInstance) {
   async function completeTestSignIn(req: FastifyRequest, reply: FastifyReply, tenant: Tenant, st: OidcLoginState) {
     const test = st.test!
     const sid = req.cookies?.[SESSION_COOKIE]
-    const sess = sid ? await readSession(app.valkey, sid) : null
+    const sess = sid ? await readSession(sid, pool) : null
     if (!sid || !sess || sess.tenantId !== tenant.id || sess.sub !== test.adminSub || hashSessionId(sid) !== test.sidHash
       || !st.connectionId || !(await isConnectionManager(app.fga, sess.sub, tenant.id))) {
       return problemFromLegacy(reply, 400, 'invalid login state')
@@ -294,7 +294,7 @@ export async function authPlugin(app: FastifyInstance) {
       return reply.redirect(u.pathname + u.search + u.hash)
     }
     const sid = req.cookies?.[SESSION_COOKIE]
-    const sess = sid ? await readSession(app.valkey, sid) : null
+    const sess = sid ? await readSession(sid, pool) : null
     if (!sid || !sess || sess.tenantId !== tenant.id || sess.sub !== binding.sub || hashSessionId(sid) !== binding.sidHash
       || !sessionCameThroughAccountIssuer(sess) || st.connectionId !== 'platform') {
       return problemFromLegacy(reply, 400, 'invalid login state')
@@ -334,7 +334,7 @@ export async function authPlugin(app: FastifyInstance) {
   // came through the declared issuer may ask, and any other gets the usual 404.
   app.post<{ Body: { returnTo?: unknown } }>('/auth/reauth/start', async (req, reply) => {
     const sid = req.cookies?.[SESSION_COOKIE]
-    const sess = sid ? await readSession(app.valkey, sid) : null
+    const sess = sid ? await readSession(sid, req.db.sql) : null
     if (!sid || !sess || sess.tenantId !== req.tenant.id || sess.sub !== req.user.sub || !sessionCameThroughAccountIssuer(sess) || !isDeclaredAccountIssuer(true)) {
       return problem(reply, 404, 'not_found', 'not found')
     }
@@ -697,7 +697,7 @@ export async function authPlugin(app: FastifyInstance) {
 
     // The subject comes from the state and the session must match it.
     const sid = req.cookies?.[SESSION_COOKIE]
-    const sess = sid ? await readSession(app.valkey, sid) : null
+    const sess = sid ? await readSession(sid, pool) : null
     if (!sess || sess.tenantId !== tenant.id || sess.sub !== st.linkMemberSub) {
       return reply.redirect(`${LINK_RETURN_PATH}?linkError=1`)
     }
@@ -791,7 +791,7 @@ export async function authPlugin(app: FastifyInstance) {
   // Delete the server-side session too, so a resent sid no longer authenticates.
   app.post('/auth/logout', async (req, reply) => {
     const sid = req.cookies?.[SESSION_COOKIE]
-    if (sid) await destroySession(app.valkey, sid)
+    if (sid) await destroySession(sid)
     reply.clearCookie(SESSION_COOKIE, { path: '/' })
     return reply.code(204).send()
   })

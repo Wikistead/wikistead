@@ -61,6 +61,8 @@ images, and restart the proxy at the end, as the guide says.
 - The members list could crash when a person gained their first role through a group.
 - `storage:gc` and `revisions:gc` counted a file as removed even when removing it failed, and could lose
   track of it. They now try again on the next run and exit with an error.
+- Restarting Valkey, for example with the server it runs on, signed everybody out. Sessions are now kept in
+  Postgres, which stores only a hash of each sign-in cookie.
 - Pages exported as HTML had no images in them. The same browser security setting also blocked images in
   print and the PDF preview.
 - Exporting a page with one very large image could stop the server for everybody. The size is now checked
@@ -148,7 +150,8 @@ images, and restart the proxy at the end, as the guide says.
 ### After you upgrade
 
 Follow [Upgrading](https://github.com/wikistead/wikistead/blob/v0.4.2/docs/self-hosting.md#upgrading),
-including the step that downloads the new `docker-compose.yml`. There is no database migration. Then, with the server running:
+including the step that downloads the new `docker-compose.yml`. The update applies one
+database migration by itself. Everybody has to sign in once after this update. Then, with the server running:
 
 1. Check the page tree once. This only reports:
    `docker compose run --rm server node dist/scripts/page-parents-repair.js`

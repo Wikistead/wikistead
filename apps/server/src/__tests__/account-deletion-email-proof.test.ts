@@ -46,7 +46,7 @@ async function enrol(t: PrivateTenant, p: Person, opts: { password?: boolean } =
 }
 
 const cookieFor = async (t: PrivateTenant, p: Person) =>
-  `${SESSION_COOKIE}=${await createSession(valkey, { tenantId: t.id, sub: p.sub, email: p.email, door: 'federated' })}`
+  `${SESSION_COOKIE}=${await createSession({ tenantId: t.id, sub: p.sub, email: p.email, door: 'federated' })}`
 
 const call = (t: PrivateTenant, method: 'GET' | 'POST', url: string, headers: Record<string, string>, body?: unknown) =>
   app.inject({ method, url, headers: { host: t.H.host, ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers }, payload: body === undefined ? undefined : JSON.stringify(body) })

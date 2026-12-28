@@ -46,7 +46,7 @@ const person = (n: string): Person => ({ sub: `wlocal_dataexp-${n}-${STAMP}`, id
 // P requests. C is a colleague who comments on P's page and tries to read P's file. P is also a member of B.
 const P = person('p'), C = person('c')
 
-const deps = (): DataExportDeps => ({ fga: fgaClient, valkey, storage: app.storageDriver })
+const deps = (): DataExportDeps => ({ fga: fgaClient, storage: app.storageDriver })
 
 async function enrol(t: PrivateTenant, p: Person): Promise<void> {
   const db = await acquireTenantDb(asTenant(t))
@@ -378,7 +378,7 @@ describe('the export leaves with the person', () => {
   it('an erasure deletes the row and queues the zip for purge', async () => {
     const mine = await seed(F.sub, 'erase')
     const db = await acquireTenantDb(asTenant(A))
-    try { await eraseMember(db, { fga: fgaClient, valkey, searchDriver: app.searchDriver }, asTenant(A), F.sub) } finally { await db.release() }
+    try { await eraseMember(db, { fga: fgaClient, searchDriver: app.searchDriver }, asTenant(A), F.sub) } finally { await db.release() }
     expect(await rows(A, F.sub)).toHaveLength(0)
     expect((await purgeRows(mine.name)).map((r) => r.kind)).toEqual(['data_export'])
     await drainStoragePurgeOutbox(app.storageDriver)

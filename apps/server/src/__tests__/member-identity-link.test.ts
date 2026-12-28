@@ -121,7 +121,7 @@ describe('prefers a stored link over the deterministic mint at login', () => {
 
       // The next sign-in must resolve to member one.
       const sid = await signIn()
-      const session = await readSession(valkey, sid)
+      const session = await readSession(sid, pool)
       expect(session?.sub, 'stored link wins over the minted sub').toBe(oneSub)
 
       // Member two is left as is, for an administrator to resolve.

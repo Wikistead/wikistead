@@ -97,7 +97,7 @@ describe('sniffed classification (never the declared type)', () => {
 
 describe('inline proxy route headers', () => {
   const H = async () => {
-    const sid = await createSession(valkey, { tenantId: tenant.id, sub: 'dev-user', role: 'admin' })
+    const sid = await createSession({ tenantId: tenant.id, sub: 'dev-user', role: 'admin' })
     return { host: 'dev.localhost', cookie: `${SESSION_COOKIE}=${sid}` }
   }
 
@@ -119,7 +119,7 @@ describe('inline proxy route headers', () => {
   it('returns 404 to a member without view permission, whatever the kind', async () => {
     // A tenant member without view permission on this attachment.
     await ensureMembers(tenant.id, ['attinline-stranger'])
-    const sid = await createSession(valkey, { tenantId: tenant.id, sub: 'attinline-stranger', role: 'member' })
+    const sid = await createSession({ tenantId: tenant.id, sub: 'attinline-stranger', role: 'member' })
     const h = { host: 'dev.localhost', cookie: `${SESSION_COOKIE}=${sid}` }
     expect((await app.inject({ method: 'GET', url: `/attachments/${pdfId}/inline`, headers: h })).statusCode).toBe(404)
     expect((await app.inject({ method: 'GET', url: `/attachments/${htmlId}/inline`, headers: h })).statusCode).toBe(404) // same as the pdf: kind not leaked

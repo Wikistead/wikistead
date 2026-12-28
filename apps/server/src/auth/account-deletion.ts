@@ -11,6 +11,7 @@ import { revokeRefreshTokensForSub } from './mcp-oauth-refresh.js'
 import { enqueueEmailOutbox } from '../email/outbox.js'
 import { ACCOUNT_DELETION_SCHEDULED_CLASS } from '../email/account-deletion-classes.js'
 import { accountDeletionGuardHook } from './account-deletion-hooks.js'
+import { destroyMemberSessions } from './session.js'
 
 /** The same number as a workspace removal and the page trash. */
 export const ACCOUNT_DELETION_GRACE_DAYS = 30
@@ -111,6 +112,8 @@ export async function scheduleAccountDeletion(
     const revoked = await tx<{ id: string }[]>`
       UPDATE api_keys SET revoked_at = now() WHERE owner_user_id = ${sub} AND revoked_at IS NULL RETURNING id`
     await revokeRefreshTokensForSub(tx, tenant.id, sub)
+    // Every session ends, including the one that asked. The next sign-in shows the "Keep my account" screen.
+    await destroyMemberSessions(tenant.id, sub, { within: tx })
     // The mail derives the purge date from this transaction's now(), matching the stored date.
     await enqueueEmailOutbox([{ tenantId: tenant.id, memberSub: sub, class: ACCOUNT_DELETION_SCHEDULED_CLASS }], tx)
     await auditIfEntitled(tx, tenant, { actor: `user:${sub}`, action: 'member.erasure_scheduled', target: `member:${sub}` })
