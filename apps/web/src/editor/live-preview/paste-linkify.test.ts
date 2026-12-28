@@ -7,6 +7,12 @@ import { linkifyPaste } from "./paste-linkify";
 const call = (text: string, html = "", selectedText = "") => linkifyPaste({ text, html, selectedText });
 
 describe("linkifyPaste", () => {
+  it("prefers copied Markdown to its HTML, which has no title", () => {
+    const md = '[a](https://example.com "t")';
+    const html = '<a href="https://example.com">a</a>';
+    expect(linkifyPaste({ text: "a", html, markdown: md, selectedText: "" })).toBe(md);
+    expect(call(md, html)).toBe(md);
+  });
   it("linkifies a bare http/https URL to [url](url)", () => {
     expect(call("https://example.com/a")).toBe("[https://example.com/a](https://example.com/a)");
     expect(call("http://x.test")).toBe("[http://x.test](http://x.test)");

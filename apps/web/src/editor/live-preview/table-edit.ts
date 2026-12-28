@@ -1,11 +1,11 @@
 import { mergeRect, unmergeAt, toHtml, styleToCss, insertColAt, insertRowAt, deleteColAt, deleteRowAt, parseTableSource, tableAlignOf, tableFence, type Grid, type CellStyle } from "../macros/table-model";
 import type { InnerEditHost, InlineEditor, InlineController } from "../macros/registry";
 import { asMacroSource } from "../macros/registry";
-import { renderCellInline, renderCellFragment, cellElToText, insertBrAtCaret, insertTextAtCaret, dropZeroWidthBeforeCaret, stripZeroWidth } from "../macros/table-cell-dom";
+import { renderCellInline, renderCellFragment, cellElToText, copyCellSelection, insertBrAtCaret, insertTextAtCaret, dropZeroWidthBeforeCaret, stripZeroWidth } from "../macros/table-cell-dom";
 import { markCellFit, setFixedFit, sizedColumns, tableScrollBox } from "../macros/table-fit";
 import { pipeCellToText } from "@wikistead/macro-render";
 import { mountCellFormatToolbar } from "./cell-inline-format";
-import { linkifyPaste } from "./paste-linkify";
+import { linkifyPaste, MARKDOWN_TYPE } from "./paste-linkify";
 
 // Insert an inline fragment at the cell caret, built with createElement and never innerHTML.
 function insertInlineDomAtCaret(frag: DocumentFragment): void {
@@ -17,6 +17,11 @@ function insertInlineDomAtCaret(frag: DocumentFragment): void {
   range.collapse(false); // caret after the inserted content
   sel.removeAllRanges();
   sel.addRange(range);
+}
+
+function caretInLink(): boolean {
+  const node = window.getSelection()?.anchorNode;
+  return !!(node instanceof Element ? node : node?.parentElement)?.closest("a");
 }
 
 // Size per resized column/row so the block's far edge lands on the pointer, clamped to `min` and
@@ -279,6 +284,8 @@ export const tableInlineEditor: InlineEditor = {
         el.removeEventListener("blur", onBlur);
         el.removeEventListener("keydown", onKey);
         el.removeEventListener("paste", onPaste);
+        el.removeEventListener("copy", onCopy);
+        el.removeEventListener("cut", onCopy);
         el.removeEventListener("dragstart", onDragStart);
         editHandle?.end(); // hand focus back (view.focus() inline, no-op in the modal)
         editHandle = null;
@@ -315,6 +322,8 @@ export const tableInlineEditor: InlineEditor = {
       const onKey = (ev: KeyboardEvent) => {
         ev.stopPropagation(); // keep keystrokes off the table drag/select handlers
         if ((ev.ctrlKey || ev.metaKey) && ev.shiftKey && (ev.key === "v" || ev.key === "V")) plainPaste = true;
+        // The browser's own "select all" takes the whole page the table stands in.
+        if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === "a") { ev.preventDefault(); window.getSelection()?.selectAllChildren(el); return; }
         if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); finish(true); }
         else if (ev.key === "Enter" && ev.shiftKey) { ev.preventDefault(); insertBrAtCaret(); }
         else if (ev.key === "Backspace") dropZeroWidthBeforeCaret();
@@ -325,17 +334,33 @@ export const tableInlineEditor: InlineEditor = {
         ev.preventDefault();
         const plain = ev.clipboardData?.getData("text/plain") ?? "";
         // Linkify a pasted URL or rich link. Ctrl+Shift+V skips it.
-        const md = plainPaste ? null : linkifyPaste({ text: plain, html: ev.clipboardData?.getData("text/html") ?? "", selectedText: window.getSelection()?.toString() ?? "" });
+        const md = plainPaste ? null : linkifyPaste({ text: plain, html: ev.clipboardData?.getData("text/html") ?? "", markdown: ev.clipboardData?.getData(MARKDOWN_TYPE), selectedText: window.getSelection()?.toString() ?? "" });
         plainPaste = false;
         // Rendered <a> now. cellElToText turns it back into `[text](url)` on commit.
-        if (md != null) insertInlineDomAtCaret(renderCellFragment(md, true));
+        const frag = md != null ? renderCellFragment(md, true) : null;
+        if (frag && caretInLink()) insertTextAtCaret(stripZeroWidth(frag.textContent ?? "")); // a link cannot hold another
+        else if (frag) insertInlineDomAtCaret(frag);
         else insertTextAtCaret(plain);
       };
-      // Dropping re-creates the dragged elements from HTML, which would leave an atom without its source.
-      const onDragStart = (ev: DragEvent) => { if (el.querySelector("[contenteditable=false]")) ev.preventDefault(); };
+      // The browser would put the drawn cell on the clipboard, without mention targets or link titles. As in
+      // the rest of the editor, the plain text is the Markdown source.
+      const onCopy = (ev: ClipboardEvent) => {
+        const copy = copyCellSelection(el);
+        if (!copy || !ev.clipboardData) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.clipboardData.setData("text/plain", copy.markdown);
+        ev.clipboardData.setData(MARKDOWN_TYPE, copy.markdown);
+        ev.clipboardData.setData("text/html", copy.html);
+        if (ev.type === "cut") document.execCommand("delete"); // unlike a Range edit, Ctrl+Z brings it back
+      };
+      // Dropping re-creates the dragged elements from HTML, which would leave an atom or a link without its source.
+      const onDragStart = (ev: DragEvent) => { if (el.querySelector("[contenteditable=false], a")) ev.preventDefault(); };
       el.addEventListener("blur", onBlur);
       el.addEventListener("keydown", onKey);
       el.addEventListener("paste", onPaste);
+      el.addEventListener("copy", onCopy);
+      el.addEventListener("cut", onCopy);
       el.addEventListener("dragstart", onDragStart);
     };
 
@@ -386,6 +411,14 @@ export const tableInlineEditor: InlineEditor = {
         trow.appendChild(el);
       });
       table.appendChild(trow);
+    });
+    // A click selects or edits a cell. On a link the browser would also leave the page. As in the rest of
+    // the editor, Ctrl or Cmd opens it in a new tab.
+    table.addEventListener("click", (e) => {
+      const link = (e.target as HTMLElement).closest?.<HTMLAnchorElement>("a[href]");
+      if (!link) return;
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) window.open(link.href, "_blank", "noopener,noreferrer");
     });
     table.addEventListener("pointermove", (e) => {
       if (!dragging) return;
@@ -496,7 +529,7 @@ export const tableInlineEditor: InlineEditor = {
       e.preventDefault();
       e.stopImmediatePropagation();
       const plain = e.clipboardData?.getData("text/plain") ?? "";
-      const md = tablePlainPaste ? null : linkifyPaste({ text: plain, html: e.clipboardData?.getData("text/html") ?? "", selectedText: "" });
+      const md = tablePlainPaste ? null : linkifyPaste({ text: plain, html: e.clipboardData?.getData("text/html") ?? "", markdown: e.clipboardData?.getData(MARKDOWN_TYPE), selectedText: "" });
       tablePlainPaste = false;
       const el = cellEls.get(`${anchor[0]},${anchor[1]}`);
       if (el) beginEdit(el, anchor[0], anchor[1], md ?? plain);

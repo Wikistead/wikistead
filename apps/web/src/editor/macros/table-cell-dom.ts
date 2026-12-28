@@ -49,6 +49,35 @@ export function renderCellFragment(text: string, editing = false): DocumentFragm
   return frag;
 }
 
+// Runs a Range operation that clones elements (cloneContents, extractContents) and gives each clone the
+// source of its original. A clone without it would be written back without a link's title or a mention's target.
+export function keepSources(range: Range, clone: () => DocumentFragment): DocumentFragment {
+  const root = range.commonAncestorContainer;
+  const originals = root instanceof Element ? Array.from(root.querySelectorAll<HTMLElement>("*")).filter((n) => range.intersectsNode(n)) : [];
+  const frag = clone();
+  frag.querySelectorAll<HTMLElement>("*").forEach((el, i) => {
+    const source = sources.get(originals[i]!);
+    if (source) sources.set(el, source);
+  });
+  return frag;
+}
+
+// Whether two links beside each other are the halves of one that was split.
+export function sameLink(a: HTMLElement, b: HTMLElement): boolean {
+  const close = sources.get(a)?.close;
+  return !!close && a.tagName === "A" && b.tagName === "A" && sources.get(b)?.close === close;
+}
+
+// The selection inside `el` as Markdown and as HTML, or null when nothing in it is selected.
+export function copyCellSelection(el: HTMLElement): { markdown: string; html: string } | null {
+  const sel = window.getSelection();
+  const range = sel?.rangeCount ? sel.getRangeAt(0) : null;
+  if (!range || range.collapsed || !el.contains(range.commonAncestorContainer)) return null;
+  const box = document.createElement("div");
+  box.append(keepSources(range, () => range.cloneContents()));
+  return { markdown: stripZeroWidth(cellElToText(box)), html: stripZeroWidth(box.innerHTML) };
+}
+
 const ZWSP = "\u200b";
 function atomAtEdge(node: Node | null, edge: "firstChild" | "lastChild"): boolean {
   for (let n = node; n; n = n[edge]) if (n instanceof HTMLElement && sources.get(n)?.editable === false) return true;
@@ -122,7 +151,8 @@ function elementToText(node: HTMLElement, before: string): string {
     case "S": case "DEL": case "STRIKE": return mark("~~");
     case "MARK": return mark("==");
     case "CODE": return codeSpan(inner, src?.open ?? "`");
-    case "A": return src ? src.open + inner + src.close : `[${inner}](${linkDest(node.getAttribute("href") ?? "")})`;
+    case "A": if (!inner) return ""; // its text was deleted
+      return src ? src.open + inner + src.close : `[${inner}](${linkDest(node.getAttribute("href") ?? "")})`;
     default: return inner; // not drawn by the renderer: only its text
   }
 }

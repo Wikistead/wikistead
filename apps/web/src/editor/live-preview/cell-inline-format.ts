@@ -1,6 +1,6 @@
 // safeHref is the only URL scheme check for cell links.
 import { safeHref } from "../macros/md-render";
-import { cellElToText } from "../macros/table-cell-dom";
+import { cellElToText, keepSources, sameLink } from "../macros/table-cell-dom";
 import { formatButtonContent } from "./format-preview";
 
 // Inline formatting for a table cell being edited. The cell is a contenteditable, so a mark wraps the
@@ -78,13 +78,13 @@ function isolateRangeFromTags(root: HTMLElement, range: Range, tags: readonly st
   return { startMarker, endMarker };
 }
 
-// Merge same-tag siblings and drop empty ones, to avoid `**ab****cd**`.
+// Merge same-tag siblings and drop empty ones, to avoid `**ab****cd**`. Links only when they are halves of one.
 function mergeAdjacent(root: HTMLElement, tags: readonly string[]): void {
   for (const el of Array.from(root.querySelectorAll<HTMLElement>(tags.map((t) => t.toLowerCase()).join(",")))) {
     if (!el.isConnected) continue;
     if (!cellElToText(el).length) { el.remove(); continue; } // an image has no text but is not empty
     let next = el.nextSibling;
-    while (next instanceof HTMLElement && next.tagName === el.tagName) {
+    while (next instanceof HTMLElement && next.tagName === el.tagName && (el.tagName !== "A" || sameLink(el, next))) {
       el.append(...Array.from(next.childNodes));
       const gone = next;
       next = gone.nextSibling;
@@ -196,7 +196,7 @@ export function applyCellMark(el: HTMLElement, mark: Mark): boolean {
     r.setStartAfter(startMarker);
     r.setEndBefore(endMarker);
     const fully = rangeFullyMarked(el, r, mark.tags);
-    const frag = r.extractContents();
+    const frag = keepSources(r, () => r.extractContents());
     unwrapTags(frag, mark.tags);
     r.insertNode(fully ? frag : wrapPerLine(frag, mark.el));
     startMarker.remove();
@@ -206,6 +206,7 @@ export function applyCellMark(el: HTMLElement, mark: Mark): boolean {
   }
   el.normalize();
   mergeAdjacent(el, mark.tags);
+  mergeAdjacent(el, ["A"]); // toggling a mark off again rejoins a link it had split
   restoreCellSelection(el, sel, selFrom, selTo);
   return true;
 }
@@ -222,7 +223,7 @@ export function applyCellLink(el: HTMLElement, url: string, safeHref: (u: string
   const linkFrom = cellOffsetOf(el, r.startContainer, r.startOffset);
   const linkTo = cellOffsetOf(el, r.endContainer, r.endOffset);
   try {
-    const inserted = wrapPerLine(r.extractContents(), () => { const a = document.createElement("a"); a.setAttribute("href", href); return a; });
+    const inserted = wrapPerLine(keepSources(r, () => r.extractContents()), () => { const a = document.createElement("a"); a.setAttribute("href", href); return a; });
     r.insertNode(inserted);
   } catch {
     return false;
