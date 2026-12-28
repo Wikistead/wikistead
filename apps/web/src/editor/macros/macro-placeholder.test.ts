@@ -82,7 +82,7 @@ describe("every macro names itself when it cannot show its content", () => {
     // Denied, cyclic and missing embeds all read the same, so the label does not reveal whether
     // the page exists.
     const hidden = deniedEmbedLabel();
-    expect(hidden).toContain(en.macro.name.pageEmbed);
+    expect(hidden.toLowerCase()).toContain(en.macro.name.pageEmbed);
     for (const leak of ["denied", "permission", "not found", "missing", "cycle", "exist", "private"]) {
       expect(hidden.toLowerCase(), `label must not contain "${leak}"`).not.toContain(leak);
     }
@@ -98,5 +98,10 @@ describe("every macro names itself when it cannot show its content", () => {
     )!;
     const text = (el.textContent ?? "").trim();
     expect(text, "a rendered diagram has no placeholder text").toBe("");
+  });
+
+  it("starts with a capital letter, whatever the name is", () => {
+    expect(macroPlaceholder("excalidraw", "unreachable")).toBe("Drawing: could not be loaded");
+    expect(macroPlaceholder("embed-page", "hidden")).toBe("Page embed: cannot be shown");
   });
 });
