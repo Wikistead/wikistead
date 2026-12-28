@@ -2241,7 +2241,7 @@
       "calloutTypeMapped": "блок показан как примечание",
       "calloutExpanded": "свёрнутый блок показан открытым",
       "dataviewKeptAsSource": "запрос Dataview сохранён как исходный текст",
-      "obsidianCommentKept": "комментарий Obsidian (%%…%%) сохранён как обычный текст",
+      "obsidianCommentKept": "оставлена черновиком из-за комментариев %%",
       "inlineDataviewKept": "встроенное выражение Dataview сохранено как текст",
       "rawHtmlKept": "необработанный HTML сохранён как текст",
       "blockIdLeft": "идентификатор блока (^id) оставлен в тексте",
@@ -2297,7 +2297,8 @@
       "trashNotImported": "Заметок в .trash: {{count}}",
       "nestingFlattened": "находилась внутри «{{parent}}»",
       "asideBecameCallout": "Выносок: {{count}}. Цвета в экспорте отсутствуют.",
-      "calloutIconKeptAsLink": "{{url}}"
+      "calloutIconKeptAsLink": "{{url}}",
+      "obsidianCommentKept": "Комментарии остались в тексте. Удалите их перед публикацией, иначе читатели их увидят."
     },
     "degradedTitle": "Что не сохранилось",
     "degradedHint": "Каждый из этих элементов назван по странице, на которой он находился, чтобы вы могли решить, что переделать вручную.",

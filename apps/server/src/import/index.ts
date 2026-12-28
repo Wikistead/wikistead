@@ -17,7 +17,7 @@ import { createPage, publishPage, deletePage, ancestorDepth, MAX_PAGE_DEPTH } fr
 import { noteNameOf, rewriteWikilinks, detectVaultDegradations, canvasDegradations, walkNodes, vaultAttachments, isIgnoredPath, convertVaultCallouts, isExcalidrawNote, convertExcalidrawNote } from './obsidian.js'
 import { looksLikeNotionExport, splitNotionName, notionFolderName, parseCsv, csvToMarkdownTable, databaseDegradation, rewriteNotionLinks, convertNotionAsides } from './notion.js'
 import { looksLikeConfluenceExport, confluenceHtmlToMarkdown } from './confluence.js'
-import { linkKey, withoutRepeatedTitle } from './shared.js'
+import { linkKey, withoutRepeatedTitle, hasObsidianComment } from './shared.js'
 import { looksLikeDocmostExport, parseDocmostManifest, collapseEmptySegments, splitDocmostTitle, rewriteDocmostLinks, absolutizeAttachmentRefs, docmostKey, iconDegradation, DOCMOST_MANIFEST } from './docmost.js'
 import type { DocmostLinkMaps } from './docmost.js'
 import { looksLikeOutlineExport, rewriteOutlineLinks, outlineKey, outlineDocIdOf, outlineLinkTargets, safeDecodeOnce } from './outline.js'
@@ -100,6 +100,8 @@ export interface ImportNode {
   docmostSlug?: string | null
   /** True when a heading repeating the title was removed, which can leave the body empty. */
   titleStripped?: boolean
+  /** True when the page must stay a draft: publishing it would show text its author had hidden. */
+  holdDraft?: boolean
   /** True when the source had no file for this page. Links do not resolve to it. */
   synthetic?: boolean
   /** An empty page standing for a folder of the source. Published only when a page under it is. */
@@ -542,9 +544,11 @@ function pageKeyOf(url: string, fromDir: string): string {
 
 /** A page with text publishes unless its source was a draft. A folder page follows what is under it. */
 function isPublishable(node: ImportNode): boolean {
-  if (node.folder) return node.children.some(isPublishable)
+  if (node.holdDraft) return false
+  if (node.folder) return node.children.some(hasPublishable)
   return node.published && (node.markdown.trim() !== '' || !!node.titleStripped)
 }
+const hasPublishable = (node: ImportNode): boolean => isPublishable(node) || node.children.some(hasPublishable)
 
 // Materialize an IR into pages in a space. Every node goes through `createPage`, so the usual `edit`
 // check and creator grant apply. New ids are always allocated, and links are remapped once all ids exist.
@@ -770,7 +774,11 @@ export function prepareImport(archive: Uint8Array): PreparedImport {
  * Prepare an import from already-inflated entries. Single-file imports pass a one-page entry map so
  * they share the archive pipeline.
  */
-export function prepareFiles(entries: Record<string, Uint8Array>): PreparedImport {
+export function prepareFiles(
+  entries: Record<string, Uint8Array>,
+  /** `comments: false` for text converted from another format, where `%%` means nothing. */
+  opts: { comments?: boolean } = {},
+): PreparedImport {
   let files = entries
   let sourceKind: PreparedImport['sourceKind'] = 'native'
   const confluenceDegradations: ImportDegradation[] = []
@@ -911,6 +919,10 @@ export function prepareFiles(entries: Record<string, Uint8Array>): PreparedImpor
   attachSharedFiles(nodes, ir.roots[0], shared)
   // No manifest and no other fingerprint: treat it as a plain Markdown folder.
   if (sourceKind === 'native' && !ir.hasManifest) sourceKind = 'obsidian'
+  // The sources whose files a person may have written in Obsidian.
+  const commentDegradations = opts.comments !== false && ['obsidian', 'notion', 'outline'].includes(sourceKind)
+    ? holdCommentedPages(walkNodes(ir.roots))
+    : []
   return {
     ir,
     sourceKind,
@@ -922,7 +934,7 @@ export function prepareFiles(entries: Record<string, Uint8Array>): PreparedImpor
         })),
       ...(trashed ? [{ node: '.trash', code: 'trashNotImported', what: 'notes in the trash were not imported',
         detail: `${trashed} note(s)`, params: { count: trashed } } satisfies ImportDegradation] : []),
-      ...titleDegradations, ...asideDegradations, ...csvDegradations, ...confluenceDegradations, ...docmostDegradations, ...canvasDegradations(Object.keys(files)),
+      ...commentDegradations, ...titleDegradations, ...asideDegradations, ...csvDegradations, ...confluenceDegradations, ...docmostDegradations, ...canvasDegradations(Object.keys(files)),
     ],
     // Counted after the Notion branch, which can add a database root of its own.
     nodeCount: walkNodes(ir.roots).length,
@@ -948,6 +960,22 @@ function databasesToPages(files: Record<string, Uint8Array>): { dir: string; csv
     const table = `${csvToMarkdownTable(rows)}\n`
     files[target] = strToU8(above ? `${above}\n\n${table}` : table)
     out.push({ dir, csvPath, rows: Math.max(0, rows.length - 1) })
+  }
+  return out
+}
+
+/**
+ * Keep every page with a `%%` comment as a draft. Imports publish by default, and a comment is text the
+ * author never showed to readers. The text is left as written.
+ */
+function holdCommentedPages(nodes: readonly ImportNode[]): ImportDegradation[] {
+  const out: ImportDegradation[] = []
+  for (const node of nodes) {
+    // A drawing the importer can read is replaced by its scene, `%%` markers and all.
+    if (node.excalidrawNote && convertExcalidrawNote(node.markdown, node).degraded.length === 0) continue
+    if (!hasObsidianComment(node.markdown)) continue
+    node.holdDraft = true
+    out.push({ node: node.title, code: 'obsidianCommentKept', what: 'left as a draft because it has %% comments' })
   }
   return out
 }

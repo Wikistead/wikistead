@@ -127,7 +127,7 @@ describe('an Obsidian vault imports end to end', () => {
 
     const what = report.degraded.map((d) => d.what)
     expect(what, 'dataview').toContain('Dataview query kept as source')
-    expect(what, 'obsidian comment').toContain('Obsidian comment (%%…%%) kept as text')
+    expect(what, 'obsidian comment').toContain('left as a draft because it has %% comments')
     expect(what, 'canvas').toContain('Canvas file not imported')
 
     // Import does not publish anything.
@@ -168,10 +168,10 @@ describe('the dialect rules, as functions', () => {
     expect(noteNameOf('Roadmap')).toBe('Roadmap')
   })
 
-  it('detectVaultDegradations reports dataview and comments, and ignores ordinary prose', () => {
+  it('detectVaultDegradations reports dataview, and ignores ordinary prose', () => {
     expect(detectVaultDegradations({ title: 'T', markdown: 'just text\n' })).toEqual([])
     const noisy = detectVaultDegradations({ title: 'T', markdown: '```dataview\nLIST\n```\n%%x%%\n' })
-    expect(noisy.map((d) => d.what)).toEqual(['Dataview query kept as source', 'Obsidian comment (%%…%%) kept as text'])
+    expect(noisy.map((d) => d.what)).toEqual(['Dataview query kept as source'])
   })
 
   it('canvasDegradations names each .canvas file and ignores everything else', () => {

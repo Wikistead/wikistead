@@ -148,6 +148,30 @@ describe('a Notion database inside a page', () => {
   }, 120_000)
 })
 
+describe('a note with %% comments', () => {
+  it('arrives as a draft with its text, is named in the report, and nothing else is held back', async () => {
+    const { page, report } = await importZip(zipFixture('obsidian-vault'))
+    for (const title of ['Running log', 'Notes 日本語']) expect(page(title), title).toMatchObject({ published: false })
+    expect(page('Running log').body).toBe('Ran 5 km. %%knee hurt, do not tell the team%%\n')
+    // Home and Bread recipe only show the signs, in code and escaped.
+    for (const title of ['Bread recipe', 'Garden plan']) expect(page(title), title).toMatchObject({ published: true })
+    expect(page('Home', null)).toMatchObject({ published: true })
+    expect(report.degraded.filter((d) => d.code === 'obsidianCommentKept').map((d) => d.node).sort())
+      .toEqual(['Notes 日本語', 'Running log'])
+    // A folder holding only drafts says nothing to anyone else either.
+    expect(page('Health').published).toBe(false)
+  }, 120_000)
+
+  it('holds a note whose comment was never closed', async () => {
+    const { page } = await importZip(zipSync({
+      'open.md': strToU8('Shown.\n\n%%\nhidden to the end\n'),
+      'plain.md': strToU8('A 100%% sure thing.\n'),
+    }))
+    expect(page('open').published).toBe(false)
+    expect(page('plain').published).toBe(true)
+  }, 120_000)
+})
+
 describe('folders deeper than the page tree goes', () => {
   it('imports every note, putting the deepest beside each other, and says which moved', async () => {
     const dirs = Array.from({ length: MAX_PAGE_DEPTH + 3 }, (_, i) => `level${i}`).join('/')

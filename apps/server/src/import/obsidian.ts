@@ -8,7 +8,8 @@
 //   ![[image.png]]             → the attachment.
 //   ![[Note]]                  → a link plus a degradation entry.
 //   YAML frontmatter           → passed through, since `tags:` already matches our tag notation.
-//   .canvas / dataview / %%…%% → reported as degradations. Dataview fences keep their source.
+//   %%…%%                      → kept, and the page stays an unpublished draft (see `holdCommentedPages`).
+//   .canvas / dataview         → reported as degradations. Dataview fences keep their source.
 import type { ImportDegradation, ImportNode } from './index.js'
 import { replaceOutsideCode, resolveVaultPath } from './shared.js'
 
@@ -155,9 +156,6 @@ export function detectVaultDegradations(node: { title: string; markdown: string 
       detail: `${fences.length} block(s) — the query text is preserved and renders as a code block`,
       params: { count: fences.length },
     })
-  }
-  if (/%%[\s\S]*?%%/.test(node.markdown)) {
-    out.push({ node: node.title, code: 'obsidianCommentKept', what: 'Obsidian comment (%%…%%) kept as text' })
   }
   // Inline Dataview expressions are reported too.
   const inlineDv = node.markdown.match(/`=[^`\n]+`/g)
