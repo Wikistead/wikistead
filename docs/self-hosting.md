@@ -583,7 +583,7 @@ variable, and restart `collab`.
   Labels never carry a workspace, member, page or space identifier — only the route
   template, method and status class — so the exposition is safe to ship to a shared
   Prometheus. The Helm chart mints `metrics-token` into its generated secret; with
-  the k8s base, add the `metrics-token` key to `kb-secrets` (it is optional). The
+  your own manifests, add a `metrics-token` key to the Secret the server reads (it is optional). The
   compose profile does not publish the port; add one to `docker-compose.override.yml`
   if your Prometheus is outside the compose network.
 - **Tracing**: `server` speaks OpenTelemetry, off by default. Set
