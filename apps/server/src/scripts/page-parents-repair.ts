@@ -10,7 +10,7 @@
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { OpenFgaClient } from '@openfga/sdk'
-import { fgaClient, readObjectTuples, runInAuthzScope, SYSTEM_SCOPE } from '@wikistead/authz'
+import { fgaClient, readObjectTuples, resolveFgaReadOnly, runInAuthzScope, SYSTEM_SCOPE } from '@wikistead/authz'
 import { bootErrorTracking } from '@wikistead/hooks'
 import { acquireTenantDb, pool, registry } from '../db/index.js'
 import { isEffectivelyPrivate, lockPageRow, settlePageParent } from '../page-parent.js'
@@ -84,6 +84,8 @@ const isMain = process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) =
 if (isMain) {
   await bootErrorTracking('job:page-parents-repair')
   const apply = process.argv.includes('--apply')
+  // The server finds its own store at boot, so a deployment's environment often does not name one.
+  await resolveFgaReadOnly(process.env, { who: 'page-parents:repair' })
   try {
     const r = await runInAuthzScope(SYSTEM_SCOPE, () => repairPageParents(fgaClient, { apply }))
     console.log(`page-parents:repair: ${r.workspaces} workspace(s), ${r.pages} page(s) read. ${apply ? 'Repaired what is listed under "repair".' : 'Nothing was changed; run with --apply to repair.'}`)
