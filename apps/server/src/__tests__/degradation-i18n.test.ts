@@ -11,6 +11,12 @@ const bundle = (l: string) => JSON.parse(readFileSync(
   resolve(import.meta.dirname, '../../../../apps/web/src/i18n/locales', `${l}.json`), 'utf8')) as
   { import: { degraded?: Record<string, string>; degradedDetail?: Record<string, string> } }
 
+// A counted detail has one entry per plural form in some languages. Each form is judged as its code.
+const PLURAL = /_(?:zero|one|two|few|many|other)$/
+const detailCodes = (l: string) => [...new Set(Object.keys(bundle(l).import.degradedDetail ?? {}).map((k) => k.replace(PLURAL, '')))].sort()
+const detailForms = (l: string, code: string) =>
+  Object.entries(bundle(l).import.degradedDetail ?? {}).filter(([k]) => k.replace(PLURAL, '') === code).map(([, v]) => v)
+
 describe('degradation wording covers every locale', () => {
   it('the code list is not empty', () => {
     // Guard against the list being moved or renamed.
@@ -30,7 +36,7 @@ describe('degradation wording covers every locale', () => {
     // a detail written in one language and not the other is the same defect in miniature.
     const heads = LOCALES.map((l) => Object.keys(bundle(l).import.degraded ?? {}).sort())
     expect(heads[1], 'ja headings match en headings').toEqual(heads[0])
-    const details = LOCALES.map((l) => Object.keys(bundle(l).import.degradedDetail ?? {}).sort())
+    const details = LOCALES.map(detailCodes)
     expect(details[1], 'ja details match en details').toEqual(details[0])
   })
 
@@ -47,9 +53,8 @@ describe('degradation wording covers every locale', () => {
 
   it('en and ja interpolate the same variables', () => {
     // A variable the code never sends would render as literal braces.
-    const detail = Object.fromEntries(LOCALES.map((l) => [l, bundle(l).import.degradedDetail ?? {}]))
     for (const code of DEGRADATION_CODES) {
-      const vars = LOCALES.map((l) => [...(detail[l]![code] ?? '').matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort())
+      const vars = LOCALES.map((l) => [...new Set(detailForms(l, code).flatMap((v) => [...v.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1])))].sort())
       expect(vars[1], `${code}: ja interpolates different variables from en`).toEqual(vars[0])
     }
   })
