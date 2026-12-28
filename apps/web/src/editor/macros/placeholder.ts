@@ -65,7 +65,8 @@ export const deniedEmbedLabel = (): string => macroPlaceholder("embed-page", "hi
 function withDetail(macro: Macro | string, detail: string, empty: boolean): string {
   const m = typeof macro === "string" ? lookup(macro) : macro;
   const name = m ? macroDisplayName(m) : (typeof macro === "string" ? macro : "");
-  return i18n.t(empty ? "macro.placeholderEmpty" : "macro.placeholder", { name, detail });
+  const text = i18n.t(empty ? "macro.placeholderEmpty" : "macro.placeholder", { name, detail });
+  return text.charAt(0).toLocaleUpperCase(i18n.language) + text.slice(1); // some names are written for mid-sentence
 }
 
 /** Marks a placeholder. The text is translated, so code detects it by this attribute. */

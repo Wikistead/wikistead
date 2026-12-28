@@ -55,7 +55,7 @@ describe("nested embed-external resolves through the host slot", () => {
     expect(dom.querySelector("[data-testid=macro-embed-frame]"), "nobody vouched for the URL → no frame").toBeNull();
     // The placeholder names the embed.
     const ph = dom.querySelector("[data-testid=macro-embed-external]")?.textContent ?? "";
-    expect(ph, "the placeholder says which macro it is").toContain(en.macro.name.embed);
+    expect(ph.toLowerCase(), "the placeholder says which macro it is").toContain(en.macro.name.embed);
     expect(ph, "…and no longer says nothing at all").not.toBe("…");
   });
 
@@ -67,7 +67,7 @@ describe("nested embed-external resolves through the host slot", () => {
     expect(el.querySelector("[data-testid=macro-embed-frame]"), "the dispatch answered the macro's ask").toBeTruthy();
     // without the hook, the same dispatch yields the placeholder
     const bare = dispatchMacroRender(embedMacro as never, ALLOWED, { theme: {} as never })!;
-    expect(bare.textContent, "the placeholder, naming itself").toContain(en.macro.name.embed);
+    expect(bare.textContent?.toLowerCase(), "the placeholder, naming itself").toContain(en.macro.name.embed);
   });
 });
 
