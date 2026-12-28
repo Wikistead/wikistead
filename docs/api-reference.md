@@ -19,7 +19,7 @@ it too.
 
 ## Authentication
 
-Create an API key in the app (Settings → API keys), then send it as a Bearer token:
+Create an API key in the app (Admin → API keys), then send it as a Bearer token:
 
 ```
 curl -H "Authorization: Bearer wks_..." "https://team.example.com/api/v1/search?q=roadmap"
