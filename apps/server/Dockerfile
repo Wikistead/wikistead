@@ -60,4 +60,6 @@ COPY infra/db/migrations/legacy-checksums.json /app/migrations/legacy-checksums.
 # was built with, so it ships beside the package and has no override.
 COPY infra/openfga/model.fga /app/model.fga
 COPY LICENSE NOTICE /app/
+# The base image ships this user. Nothing in /app needs to be written.
+USER node
 CMD ["node", "dist/index.js"]

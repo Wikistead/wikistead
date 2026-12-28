@@ -58,6 +58,12 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
   mail that would have sent them to the wrong host. If you set `WKS_PUBLIC_BASE_URL` yourself following
   it, remove that line.
 
+### Changed
+
+- The `server` and `collab` images run as an unprivileged user instead of root. Nothing needs to be changed
+  for the compose bundle or the Helm chart.
+- The images carry the standard OCI labels, including the commit they were built from.
+
 ### Removed
 
 - The API and the editing server no longer accept a token issued by your identity provider as a bearer
