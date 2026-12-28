@@ -3067,6 +3067,7 @@
     "rateLimited": "Troppi tentativi in poco tempo. Attendi un momento e riprova.",
     "serverFault": "Si è verificato un problema sul server. Riprova tra poco.",
     "network": "Impossibile raggiungere il server. Controlla la connessione e riprova.",
+    "searchUnavailable": "La ricerca non è disponibile al momento. Puoi comunque aprire e modificare le pagine. Riprova tra poco.",
     "pageCreationPolicy": "In questo spazio solo chi ha accesso completo può creare pagine.",
     "storageQuota": "Lo spazio di archiviazione è pieno. Elimina i file che non servono più o chiedi a un amministratore di cambiare piano.",
     "seatLimit": "Questo spazio di lavoro ha raggiunto il limite di membri. Chiedi a un amministratore di liberare un posto o di cambiare piano.",

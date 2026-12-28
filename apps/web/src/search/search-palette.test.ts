@@ -20,6 +20,8 @@ let navigateSpy: ReturnType<typeof vi.fn>;
 let setThemeSpy: ReturnType<typeof vi.fn>;
 let searchCalls: string[];
 let noHits = false;
+let searchError: unknown = null;
+let retrySpy: ReturnType<typeof vi.fn>;
 let usePageCalls: string[];
 let pathname: string;
 
@@ -43,7 +45,7 @@ vi.mock("../ui/toast", () => ({ notify: { error: vi.fn() } }));
 vi.mock("../data/queries", () => {
   const q = (data: unknown) => ({ data, isError: false, isFetching: false, refetch: vi.fn() });
   return {
-    useSearch: (term: string) => { searchCalls.push(term); return q(term && !noHits ? [{ id: "hit1", title: "Hit one", spaceId: "s1", snippet: "" }] : []); },
+    useSearch: (term: string) => { searchCalls.push(term); if (term && searchError) return { data: undefined, isError: true, error: searchError, isFetching: false, refetch: retrySpy }; return q(term && !noHits ? [{ id: "hit1", title: "Hit one", spaceId: "s1", snippet: "" }] : []); },
     useResolvedSpaces: () => q({}),
     useResolvedSpaceState: () => ({ data: { id: "s1", name: "S", capability: spaceCapability }, isError: false, isPending: false, refetch: vi.fn() }),
     usePage: (id: string) => { usePageCalls.push(id); return q(id ? { id, title: `Page ${id}`, published: true } : undefined); },
@@ -104,6 +106,8 @@ beforeEach(() => {
   setThemeSpy = vi.fn();
   searchCalls = [];
   noHits = false;
+  searchError = null;
+  retrySpy = vi.fn();
   usePageCalls = [];
   pathname = "/";
   installMatchMedia();
@@ -342,5 +346,36 @@ describe("trigger shortcut hint", () => {
     drawBox({ platform: "Win32" });
     expect(readRecentPages(KEY)).toEqual(["abc"]);
     expect(localStorage.getItem(KEY), "no title reaches storage").not.toContain("Page abc");
+  });
+});
+
+describe("a failed search", () => {
+  const search = async () => {
+    vi.useFakeTimers();
+    try {
+      draw();
+      typeQuery("roadmap");
+      await act(async () => { vi.advanceTimersByTime(300); });
+    } finally {
+      vi.useRealTimers();
+    }
+    return document.querySelector('[data-testid="search-failed"]');
+  };
+  const searchDown = () => Object.assign(new ApiError(503, "/search", "search is unavailable"), { code: "search_unavailable" });
+
+  it("says search is unavailable while the engine is down, never that nothing matched, and offers a retry", async () => {
+    searchError = searchDown();
+    const failed = await search();
+    expect(failed?.textContent).toContain("errors.searchUnavailable");
+    expect(document.body.textContent).not.toContain("search.noResults");
+    act(() => { (document.querySelector('[data-testid="search-failed-retry"]') as HTMLElement).click(); });
+    expect(retrySpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the general wording for any other failure", async () => {
+    searchError = new ApiError(500, "/search", "boom");
+    const failed = await search();
+    expect(failed?.textContent).toContain("common.loadFailed");
+    expect(failed?.textContent).not.toContain("errors.searchUnavailable");
   });
 });

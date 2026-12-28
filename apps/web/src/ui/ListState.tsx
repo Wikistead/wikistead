@@ -7,6 +7,7 @@ import { LoadFailed } from "./LoadFailed";
 export interface ListStateQuery<T> {
   isLoading?: boolean;
   isError: boolean;
+  error?: unknown;
   data: T | undefined;
   refetch?: () => unknown;
 }
@@ -33,7 +34,7 @@ export function ListState<T>({
 }) {
   if (loading !== undefined && query.isLoading) return <>{loading}</>;
   if (query.isError) {
-    return <LoadFailed testId={testId} variant={variant} onRetry={query.refetch ? () => { void query.refetch!(); } : undefined} />;
+    return <LoadFailed testId={testId} variant={variant} error={query.error} onRetry={query.refetch ? () => { void query.refetch!(); } : undefined} />;
   }
   const data = query.data ?? fallback;
   if (isEmpty(data)) return <>{empty}</>;

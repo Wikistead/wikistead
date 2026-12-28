@@ -3067,6 +3067,7 @@
     "rateLimited": "Demasiados intentos en poco tiempo. Espera un momento e inténtalo de nuevo.",
     "serverFault": "Algo salió mal en el servidor. Inténtalo de nuevo en un rato.",
     "network": "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
+    "searchUnavailable": "La búsqueda no está disponible en este momento. Puedes seguir abriendo y editando páginas. Inténtalo de nuevo en unos minutos.",
     "pageCreationPolicy": "En este espacio, solo las personas con acceso completo pueden crear páginas.",
     "storageQuota": "El almacenamiento de tu espacio de trabajo está lleno. Elimina archivos que ya no necesites o pide a un administrador que cambie el plan.",
     "seatLimit": "Este espacio de trabajo ha alcanzado su límite de miembros. Pide a un administrador que libere una plaza o cambie el plan.",

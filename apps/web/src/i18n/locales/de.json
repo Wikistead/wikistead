@@ -3067,6 +3067,7 @@
     "rateLimited": "Zu viele Versuche in kurzer Zeit. Warte kurz und versuche es erneut.",
     "serverFault": "Auf dem Server ist ein Fehler aufgetreten. Versuche es gleich noch einmal.",
     "network": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
+    "searchUnavailable": "Die Suche ist gerade nicht verfügbar. Seiten lassen sich weiterhin öffnen und bearbeiten. Versuche es in Kürze noch einmal.",
     "pageCreationPolicy": "In diesem Bereich können nur Personen mit Vollzugriff Seiten anlegen.",
     "storageQuota": "Der Speicher deines Arbeitsbereichs ist voll. Lösche nicht mehr benötigte Dateien oder bitte einen Admin, den Tarif zu ändern.",
     "seatLimit": "Dieser Arbeitsbereich hat sein Mitgliederlimit erreicht. Bitte einen Admin, einen Platz freizugeben oder den Tarif zu ändern.",

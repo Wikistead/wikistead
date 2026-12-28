@@ -14,7 +14,7 @@ export function PageEmbedPicker({ open, onPick }: { open: boolean; onPick: (page
   const { t } = useTranslation();
   const [input, setInput] = useState("");
   const debounced = useDebouncedValue(input, 250);
-  const { data: hits, isError: searchFailed, refetch: retrySearch } = useSearch(debounced);
+  const { data: hits, isError: searchFailed, error: searchError, refetch: retrySearch } = useSearch(debounced);
   const hitSpaceIds = useMemo(() => [...new Set((hits ?? []).map((h) => h.spaceId).filter(Boolean))], [hits]);
   const resolved = useResolvedSpaces(hitSpaceIds);
   const space = (id: string) => resolved.data?.[id] ?? null;
@@ -72,7 +72,7 @@ export function PageEmbedPicker({ open, onPick }: { open: boolean; onPick: (page
             >
               {/* A failed search is not the same as no match. */}
               {searchFailed
-                ? <div className="p-2"><LoadFailed testId="embed-picker-failed" onRetry={() => { void retrySearch(); }} /></div>
+                ? <div className="p-2"><LoadFailed testId="embed-picker-failed" error={searchError} onRetry={() => { void retrySearch(); }} /></div>
                 : <CommandEmpty>{t("embedPicker.empty")}</CommandEmpty>}
               {(hits ?? []).map((h) => (
                 <CommandItem key={h.id} value={h.id} onSelect={() => close(h.id, h.title || null)} data-testid="embed-picker-item">

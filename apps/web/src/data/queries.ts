@@ -1,3 +1,4 @@
+import { codeOf } from "./problem-message";
 import { useEffect, useMemo, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient, keepPreviousData, type QueryClient } from "@tanstack/react-query";
 import { useMutation } from "./mutation";
@@ -2924,6 +2925,8 @@ export function useSearch(q: string, tokenOverride?: string) {
     queryFn: () => apiFetch<{ results: SearchHit[]; nextCursor: string | null }>(`/search?q=${encodeURIComponent(query)}`, token).then((r) => r?.results ?? []),
     enabled: query.length > 0,
     staleTime: 10_000,
+    // The server already waited for the search engine, so an outage is shown at once.
+    retry: (failures, err) => failures < 1 && codeOf(err) !== "search_unavailable",
     // Keep previous hits while loading. An empty frame would reset the picker's selection.
     placeholderData: keepPreviousData,
   });
