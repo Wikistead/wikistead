@@ -24,6 +24,9 @@ import { enqueueStoragePurge } from '../storage/purge-outbox.js'
 import { encryptCursorId, decryptCursorId } from './opaque-cursor-id.js'
 import { openCursor, sealNext, limitParam } from '../pagination-cursor.js'
 import type { TenantDb } from '../db/index.js'
+import { pool } from '../db/index.js'
+import { rescuePagesPointingInto } from '../page-parent.js'
+import { resolveTenantPlan, TENANT_PLAN_COLUMNS, type TenantPlanRow } from '../plan.js'
 import { DISPLAY_NAME_MAX, displayName } from '../display-name.js'
 import { problem, problemFromLegacy, tooManyRequests } from '../problem.js'
 
@@ -420,6 +423,12 @@ export async function deleteSpace(
   const pages = await db.sql<{ id: string; tenant_id: string }[]>`
     SELECT id, tenant_id FROM pages WHERE space_id = ${args.spaceId}
   `
+  // A page in another space may still take its privacy from a tuple into this one.
+  const [planRow] = await pool<[TenantPlanRow?]>`SELECT ${pool(TENANT_PLAN_COLUMNS)} FROM tenants WHERE id = ${args.tenantId}`
+  await rescuePagesPointingInto(db, fga, driver, {
+    tenant: { id: args.tenantId, plan: planRow ? resolveTenantPlan(planRow).plan : '' },
+    doomedIds: pages.map((p) => p.id), actor: `user:${args.userId}`,
+  })
   for (const { id } of pages) await deleteObjectTuples(fga, `page:${id}`)
   await deleteObjectTuples(fga, `space:${args.spaceId}`)
 

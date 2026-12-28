@@ -1510,7 +1510,7 @@
     "restrictedNote": "{{count}} removido(s) desta página.",
     "restrictedOpen": "Revisar",
     "accessInvited": "Somente pessoas convidadas",
-    "accessInvitedHint": "Somente as pessoas acima podem abrir esta página. Membros do espaço não recebem acesso pelo espaço, e as subpáginas mantêm a própria configuração.",
+    "accessInvitedHint": "Somente as pessoas acima podem abrir esta página. Membros do espaço não recebem acesso pelo espaço, nem às subpáginas.",
     "accessSpace": "Igual a {{space}}",
     "accessSpaceHint": "Quem pode abrir este espaço abre esta página com a permissão que tem no espaço. As pessoas listadas acima também.",
     "accessLink": "Qualquer pessoa com o link, sem conta",
@@ -1525,7 +1525,8 @@
     "linksOffAction": "Parar",
     "restrictedCheckFailed": "Não foi possível verificar quem foi removido desta página.",
     "linksOnDraft": "Esta página ainda não foi publicada. Quem abrir o link não verá nenhum conteúdo até você publicá-la.",
-    "thisSpace": "o espaço"
+    "thisSpace": "o espaço",
+    "closedAbove": "Uma página acima está definida como Somente pessoas convidadas, então esta também está. Para abri-la, altere aquela página ou mova esta."
   },
   "permissions": {
     "relation": "Relação",
@@ -3151,7 +3152,8 @@
     "extensionPackageTooLarge": "Este pacote de extensão é maior do que este espaço de trabalho permite.",
     "nameTooLong": "Nomes e títulos podem ter no máximo 200 caracteres.",
     "clientSecretRequired": "Digite o segredo do cliente novamente. O que está salvo não é enviado a outro emissor ou cliente.",
-    "connectionChanged": "Outra pessoa alterou esta conexão. Recarregue a página e tente de novo."
+    "connectionChanged": "Outra pessoa alterou esta conexão. Recarregue a página e tente de novo.",
+    "pageMovedConcurrently": "Outra pessoa moveu esta página ao mesmo tempo. Tente de novo."
   },
   "generalAccess": {
     "invited": "Somente pessoas convidadas",

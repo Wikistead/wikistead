@@ -1510,7 +1510,7 @@
     "restrictedNote": "已将 {{count}} 人从此页面移出。",
     "restrictedOpen": "查看",
     "accessInvited": "仅限受邀者",
-    "accessInvitedHint": "只有上方的人可以打开此页面。空间成员不会从空间获得访问权限，子页面保留各自的设置。",
+    "accessInvitedHint": "只有上方的人可以打开此页面。空间成员不会从空间获得访问权限，其子页面也一样。",
     "accessSpace": "与{{space}}相同",
     "accessSpaceHint": "能打开此空间的人，凭其在空间中的权限打开此页面。上面列出的人也可以。",
     "accessLink": "知道链接的任何人（无需账号）",
@@ -1525,7 +1525,8 @@
     "linksOffAction": "停止共享",
     "restrictedCheckFailed": "无法确认谁被移出了此页面。",
     "linksOnDraft": "此页面尚未发布。打开链接的人在你发布之前看不到任何内容。",
-    "thisSpace": "空间"
+    "thisSpace": "空间",
+    "closedAbove": "上级页面设为“仅限受邀者”，因此此页面也是如此。若要放宽访问范围，请更改上级页面的设置或移动此页面。"
   },
   "permissions": {
     "relation": "关系",
@@ -3148,7 +3149,8 @@
     "extensionPackageTooLarge": "此扩展软件包超出了本工作区允许的大小。",
     "nameTooLong": "名称和标题最多 200 个字符。",
     "clientSecretRequired": "请重新输入客户端密钥。已保存的密钥不会发送给其他颁发者或客户端。",
-    "connectionChanged": "其他人更改了此连接。请重新加载页面后重试。"
+    "connectionChanged": "其他人更改了此连接。请重新加载页面后重试。",
+    "pageMovedConcurrently": "其他人同时移动了此页面。请重试。"
   },
   "generalAccess": {
     "invited": "仅限受邀者",

@@ -154,7 +154,7 @@ describe('per-page private (allowlist)', () => {
     expect(before!.isPublic).toBe(true)
 
     await setPagePrivate(db, fgaClient, driver, { pageId, tenantId: TENANT, userId: 'dev-user' })
-    expect(await isPagePrivate(db, fgaClient, { pageId, userId: 'dev-user' })).toBe(true)
+    expect(await isPagePrivate(db, fgaClient, { pageId, userId: 'dev-user' })).toMatchObject({ private: true })
 
     // is_public is now false and the public grant is gone.
     const after = await buildSearchDoc(pool, fgaClient, pageId, TENANT)
@@ -221,9 +221,9 @@ describe('per-page private (allowlist)', () => {
 
   it('unsetPagePrivate clears the marker', async () => {
     await setPagePrivate(db, fgaClient, driver, { pageId, tenantId: TENANT, userId: 'dev-user' })
-    expect(await isPagePrivate(db, fgaClient, { pageId, userId: 'dev-user' })).toBe(true)
+    expect(await isPagePrivate(db, fgaClient, { pageId, userId: 'dev-user' })).toMatchObject({ private: true })
     await unsetPagePrivate(db, fgaClient, driver, { pageId, tenantId: TENANT, userId: 'dev-user' })
-    expect(await isPagePrivate(db, fgaClient, { pageId, userId: 'dev-user' })).toBe(false)
+    expect(await isPagePrivate(db, fgaClient, { pageId, userId: 'dev-user' })).toMatchObject({ private: false })
   })
 
   it('a partial FGA delete failure keeps the page private and the link recoverable', async () => {
@@ -240,7 +240,7 @@ describe('per-page private (allowlist)', () => {
     } finally { spy.mockRestore() }
 
     // The page is private despite the failed revoke.
-    expect(await isPagePrivate(db, fgaClient, { pageId, userId: 'dev-user' })).toBe(true)
+    expect(await isPagePrivate(db, fgaClient, { pageId, userId: 'dev-user' })).toMatchObject({ private: true })
 
     expect(await check(fgaClient, `share_link:${linkA.id}`, 'view', { type: 'page', id: pageId })).toBe(false)
     // linkB is still live and left unrevoked, so it can be retried.

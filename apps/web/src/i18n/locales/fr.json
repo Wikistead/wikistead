@@ -1510,7 +1510,7 @@
     "restrictedNote": "{{count}} retiré(s) de cette page.",
     "restrictedOpen": "Voir",
     "accessInvited": "Personnes invitées uniquement",
-    "accessInvitedHint": "Seules les personnes ci-dessus peuvent ouvrir cette page. Les membres de l'espace n'y ont pas accès par l'espace, et les sous-pages gardent leur propre réglage.",
+    "accessInvitedHint": "Seules les personnes ci-dessus peuvent ouvrir cette page. Les membres de l'espace n'y ont pas accès par l'espace, ni à ses sous-pages.",
     "accessSpace": "Comme {{space}}",
     "accessSpaceHint": "Quiconque peut ouvrir cet espace ouvre cette page avec sa permission sur l’espace. Les personnes listées ci-dessus aussi.",
     "accessLink": "Toute personne disposant du lien, sans compte",
@@ -1525,7 +1525,8 @@
     "linksOffAction": "Arrêter",
     "restrictedCheckFailed": "Impossible de vérifier qui est retiré de cette page.",
     "linksOnDraft": "Cette page n'est pas encore publiée. Les personnes qui ouvrent le lien ne verront aucun contenu tant que vous ne l'aurez pas publiée.",
-    "thisSpace": "l’espace"
+    "thisSpace": "l’espace",
+    "closedAbove": "Une page parente est réglée sur Personnes invitées uniquement, donc celle-ci aussi. Pour l'ouvrir, modifiez cette page parente ou déplacez celle-ci."
   },
   "permissions": {
     "relation": "Relation",
@@ -3151,7 +3152,8 @@
     "extensionPackageTooLarge": "Ce paquet d'extension dépasse la taille autorisée pour cet espace de travail.",
     "nameTooLong": "Les noms et les titres comptent au plus 200 caractères.",
     "clientSecretRequired": "Saisissez à nouveau le secret client. Celui qui est enregistré n'est pas envoyé à un autre émetteur ou client.",
-    "connectionChanged": "Quelqu'un d'autre a modifié cette connexion. Rechargez la page et réessayez."
+    "connectionChanged": "Quelqu'un d'autre a modifié cette connexion. Rechargez la page et réessayez.",
+    "pageMovedConcurrently": "Une autre personne a déplacé cette page au même moment. Réessayez."
   },
   "generalAccess": {
     "invited": "Personnes invitées uniquement",

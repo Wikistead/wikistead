@@ -66,6 +66,23 @@ export async function deleteTuples(
   }
 }
 
+type PlainTuple = Pick<TupleInput, 'user' | 'relation' | 'object'>
+
+/**
+ * Remove and add tuples in one write, so no reader sees the state between. A refusal is never "already
+ * converged": one tuple that was in place already means none of the others were applied.
+ */
+export async function replaceTuples(fga: OpenFgaClient, change: { deletes: PlainTuple[]; writes: PlainTuple[] }): Promise<void> {
+  const { deletes, writes } = change
+  if (deletes.length + writes.length === 0) return
+  try {
+    await fga.write({ ...(writes.length ? { writes } : {}), ...(deletes.length ? { deletes } : {}) })
+  } catch (err) {
+    const refused = asDomainError(err, 'write')
+    throw refused === err ? err : Object.assign(refused as Error, { alreadyConverged: false })
+  }
+}
+
 // Every tuple on one object. OpenFGA's Read returns one page (default 50), so any read that feeds
 // a decision must follow continuation tokens like this.
 export async function readObjectTuples(

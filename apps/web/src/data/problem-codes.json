@@ -46,6 +46,7 @@
     "author_or_admin_required": "errors.authorOrAdmin",
     "account_deletion_scheduled": "errors.accountDeletionScheduled",
     "member_deactivated": "errors.memberDeactivated",
+    "page_moved_concurrently": "errors.pageMovedConcurrently",
     "embed_not_available": "errors.embedNotAvailable",
     "invalid_diagram": "errors.invalidDiagram",
     "transclude_unavailable": "errors.transcludeUnavailable",
@@ -108,7 +109,9 @@
     "manifest_invalid": "errors.extensionPackageInvalid",
     "package_untrusted_key": "errors.extensionUntrusted",
     "package_too_large": "errors.extensionPackageTooLarge",
-    "title_too_long": "errors.nameTooLong"
+    "title_too_long": "errors.nameTooLong",
+    "client_secret_required": "errors.clientSecretRequired",
+    "connection_changed": "errors.connectionChanged"
   },
   "screen": {
     "above_ceiling": {

@@ -1082,6 +1082,7 @@ export interface PageMeta {
   canTrash?: boolean; // gates the page menu's trash entry
   canShareLinks?: boolean; // gates the Share button
   private?: boolean; // allowlist-only, shown with a lock badge
+  privateInherited?: boolean; // a page above is allowlist-only, which closes this one too
   frozen?: "full" | "guests" | null; // freeze level, visible to any viewer
   // Title-bar metadata. createdBy/updatedBy are subs, null when unrecorded.
   createdAt?: string;

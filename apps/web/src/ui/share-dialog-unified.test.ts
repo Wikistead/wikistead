@@ -27,7 +27,7 @@ type Link = { id: string; capability: "view" | "edit"; expiresAt: string | null 
 // The state each test arranges, read by the mocks below on every render.
 const S = {
   pageFailed: false,
-  page: { id: "p1", spaceId: "s1", title: "T", capability: "edit", canManage: true, frozen: null as null | "full" | "guests" },
+  page: { id: "p1", spaceId: "s1", title: "T", capability: "edit", canManage: true, privateInherited: false, frozen: null as null | "full" | "guests" },
   private: ok<boolean>(false) as Q<boolean>,
   public: ok({ public: false, effectivePublic: false }) as Q<{ public: boolean; effectivePublic: boolean }>,
   surfaceOn: true,
@@ -133,7 +133,7 @@ beforeEach(() => {
   S.pageFailed = false;
   canonicalOrigin = null;
   isAdmin = true;
-  S.page = { id: "p1", spaceId: "s1", title: "T", capability: "edit", canManage: true, frozen: null };
+  S.page = { id: "p1", spaceId: "s1", title: "T", capability: "edit", canManage: true, privateInherited: false, frozen: null };
   S.private = ok(false);
   S.public = ok({ public: false, effectivePublic: false });
   S.surfaceOn = true;
@@ -396,6 +396,20 @@ describe("general access is one choice whose state is never guessed", () => {
     S.public = ok({ public: true, effectivePublic: true }); rerender();
     expect(general().dataset.value).toBe("web");
     expect(($("public-url") as HTMLInputElement).value).toBe(`${location.origin}/pub/p1`);
+  });
+
+  it("a page closed by one above it reads as invited, says why, and offers neither the space nor the web", () => {
+    S.page = { ...S.page, privateInherited: true };
+    share();
+    expect(general().dataset.value).toBe("invited");
+    expect($("general-access-closed-above")).not.toBeNull();
+    expect($("inherited-state")!.textContent).toBe("shareAccess.notInherited");
+    const items = openMenu(general(), "general-access");
+    expect([...items].filter(([, el]) => disabled(el)).map(([v]) => v)).toEqual(["space", "web"]);
+    // A guest link is the page's own, and there is no marker here to lift.
+    pick(items.get("link")!);
+    expect(calls).toEqual([]);
+    expect(general().dataset.value).toBe("link");
   });
 
   it("shows an icon and explanation for each choice, with the current one's line below", () => {

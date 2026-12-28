@@ -1,5 +1,5 @@
 // fga:resync rebuilds the FGA tuples that can be derived from the app database (memberships, groups,
-// the space hierarchy, personal spaces, published pages, trash and personal-template markers), in the
+// the space and page hierarchy, personal spaces, published pages, trash and personal-template markers), in the
 // shapes the runtime and infra/openfga/seed.ts write. Grants, role assignments, visibility markers,
 // share links and template audiences exist only in FGA and are not rebuilt; space-creation and API-key
 // defaults fall back to admin-only. Idempotent. Run after fga:bootstrap with DATABASE_URL / OPENFGA_* set.
@@ -68,6 +68,14 @@ import { grantsShouldBeRebuilt } from '../../apps/server/src/auth/member-suspens
       await ensure({ user: 'share_link:*', relation: 'published', object: `page:${p.id}` })
     }
     console.log(`published pages: ${published.length}`)
+
+    // Every page, drafts and trash included: a page takes its folder's privacy through this tuple.
+    const nested = await sql<{ id: string; parent_id: string }[]>`
+      SELECT id, parent_id FROM pages WHERE parent_id IS NOT NULL`
+    for (const p of nested) {
+      await ensure({ user: `page:${p.parent_id}`, relation: 'parent', object: `page:${p.id}` })
+    }
+    console.log(`pages in a folder: ${nested.length}`)
 
     // 6. Trash is a marker on top of the page's other grants (restore deletes it). Trashed pages keep
     // published_at, so step 5 relinks them. Without the marker they would reappear after recovery.

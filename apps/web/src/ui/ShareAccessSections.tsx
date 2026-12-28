@@ -284,7 +284,9 @@ export function PagePeopleSection({ pageId, page, open, onNavigate, onOpenRestri
   const unassignRole = useUnassignRole();
   const { data: restrictions, isError: restrictionsError } = usePageRestrictions(pageId, open);
   const restrict = useRestrict(pageId);
-  const { data: isPrivate, isLoading: isPrivateLoading, isError: isPrivateError } = usePagePrivate(pageId, open);
+  const { data: ownPrivate, isLoading: isPrivateLoading, isError: isPrivateError } = usePagePrivate(pageId, open);
+  // A page above can close this one to the space too.
+  const isPrivate = page.privateInherited ? true : ownPrivate;
   // Inherited access. The space roster is manage-gated, so only space managers fetch it.
   const space = useResolvedSpace(page.spaceId, open && !!page.spaceId);
   const canReadRoster = space?.capability === "manage" || space?.canManageAccess === true;
@@ -460,9 +462,10 @@ const roleLabel = (a: RoleAssignment, t: T) => a.builtin ? roleDisplayName({ bui
 //   web      = the anonymous grant (public)                      → setPublic(true)
 export type GeneralAccess = "invited" | "space" | "link" | "web";
 
-/** The rung the reads describe. A live link on a private page (legacy) still reads as "invited". */
-export function generalAccessOf(s: { isPrivate: boolean; isPublic: boolean; linkCount: number }): GeneralAccess {
-  return s.isPublic ? "web" : s.isPrivate ? "invited" : s.linkCount > 0 ? "link" : "space";
+/** The rung the reads describe. A live link on a private page (legacy) still reads as "invited". A page
+ *  that is private only because of one above it can have links of its own. */
+export function generalAccessOf(s: { isPrivate: boolean; isPublic: boolean; linkCount: number; privateInherited?: boolean }): GeneralAccess {
+  return s.isPublic ? "web" : s.isPrivate ? "invited" : s.linkCount > 0 ? "link" : s.privateInherited ? "invited" : "space";
 }
 
 export function GeneralAccessSection({ pageId, page, open, origin, onOpenFreeze, onNavigate }: {
@@ -513,8 +516,9 @@ export function GeneralAccessSection({ pageId, page, open, origin, onOpenFreeze,
   // "Anyone with the link" chosen before a link exists: the link settings show first, since permission
   // and expiry are fixed at creation.
   const [linkChosen, setLinkChosen] = useState(false);
-  const serverValue = generalAccessOf({ isPrivate: !!isPrivate, isPublic, linkCount });
-  const value: GeneralAccess = linkChosen && serverValue === "space" ? "link" : serverValue;
+  const inherited = page.privateInherited === true;
+  const serverValue = generalAccessOf({ isPrivate: !!isPrivate, isPublic, linkCount, privateInherited: inherited });
+  const value: GeneralAccess = linkChosen && !isPrivate && !isPublic ? "link" : serverValue;
   // The value is only claimed once every read it depends on has answered.
   const stateUnknown = isPrivateLoading || isPrivateError || publicStateLoading || publicStateError || surface.isLoading || links.isLoading || links.isError;
   const publicLocked = surfaceUnknown && isPublic; // public, but not this viewer's to change
@@ -546,7 +550,7 @@ export function GeneralAccessSection({ pageId, page, open, origin, onOpenFreeze,
       return;
     }
     if (next === "link") {
-      const lift = value === "invited" ? [privateStep(false)] : value === "web" ? [publicStep(false)] : [];
+      const lift = value === "invited" && isPrivate ? [privateStep(false)] : value === "web" ? [publicStep(false)] : [];
       runSteps(lift, () => { setLinkChosen(true); if (lift.length) saved(); }, (err) => (value === "web" ? publicError(err) : failed()));
       return;
     }
@@ -560,7 +564,8 @@ export function GeneralAccessSection({ pageId, page, open, origin, onOpenFreeze,
     runSteps([publicStep(true)], () => { setLinkChosen(false); saved(); }, publicError);
   };
 
-  const webDescription = surfaceOff ? t("shareAccess.generalWebSurfaceOff")
+  const webDescription = inherited ? t("shareAccess.closedAbove")
+    : surfaceOff ? t("shareAccess.generalWebSurfaceOff")
     : surfaceUnknown ? t("shareAccess.generalWebUnknown")
     : publishedError ? t("permissions.publicPublishCheckFailed")
     : !isPublished ? t("shareAccess.generalPublicDraft")
@@ -568,11 +573,11 @@ export function GeneralAccessSection({ pageId, page, open, origin, onOpenFreeze,
   const options: ChoiceMenuOption[] = [
     { value: "invited", label: t("shareAccess.accessInvited"), description: t("shareAccess.accessInvitedHint"), icon: <Lock size={16} aria-hidden /> },
   // The second rung is named after the space: it reaches whoever the space reaches.
-    { value: "space", label: t("shareAccess.accessSpace", { space: space?.name ?? t("shareAccess.thisSpace") }), description: t("shareAccess.accessSpaceHint"), icon: <Users size={16} aria-hidden /> },
+    { value: "space", label: t("shareAccess.accessSpace", { space: space?.name ?? t("shareAccess.thisSpace") }), description: t(inherited ? "shareAccess.closedAbove" : "shareAccess.accessSpaceHint"), icon: <Users size={16} aria-hidden />, disabled: inherited },
     { value: "link", label: t("shareAccess.accessLink"), description: t("shareAccess.accessLinkHint"), icon: <Link2 size={16} aria-hidden /> },
     // A draft cannot be public (server 400), so the choice is disabled with the reason. It is also
     // disabled while the tenant switch is off or unknown.
-    { value: "web", label: t("shareAccess.accessWeb"), description: webDescription, icon: <Globe size={16} aria-hidden />, disabled: !isPublished || !surfaceOn },
+    { value: "web", label: t("shareAccess.accessWeb"), description: webDescription, icon: <Globe size={16} aria-hidden />, disabled: inherited || !isPublished || !surfaceOn },
   ];
   const current = options.find((o) => o.value === value);
   const showLinks = !stateUnknown && (value === "link" || linkCount > 0);
@@ -608,6 +613,9 @@ export function GeneralAccessSection({ pageId, page, open, origin, onOpenFreeze,
           )}
         </div>
       </div>
+      {!stateUnknown && inherited && (
+        <p className="mb-0 mt-2 text-xs text-fg-dim" data-testid="general-access-closed-above">{t("shareAccess.closedAbove")}</p>
+      )}
       {/* The tenant switch could not be read (an admin-only route): say so instead of implying it is off. */}
       {!stateUnknown && surfaceUnknown && (
         <p className="mb-0 mt-2 text-xs text-fg-dim" data-testid="general-access-surface-unknown">

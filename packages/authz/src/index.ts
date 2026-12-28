@@ -10,7 +10,7 @@ export type { FgaStoreSummary, NameSearch, ReadOnlyFgaResolution } from './store
 export { check, checkRelation, checkMemberAccess, filterAuthorized } from './check.js'
 export { isTenantAdmin, requireTenantAdmin, requireTenantAdminOr404, isSpaceCreator, isApiKeyIssuer, isConnectionManager, requireConnectionManager, isRoleManager, requireRoleManager, isAuditReader, requireAuditReader, isBillingManager, requireBillingManager, isTenantMember } from './tenant-admin.js'
 export type { CheckContext, MemberAccess } from './check.js'
-export { writeTuples, deleteTuples, deleteObjectTuples, readObjectTuples, readObjectTuplesPage, readUserTuplesByType, FGA_WRITE_CHUNK, isAlreadyConverged } from './tuples.js'
+export { writeTuples, deleteTuples, replaceTuples, deleteObjectTuples, readObjectTuples, readObjectTuplesPage, readUserTuplesByType, FGA_WRITE_CHUNK, isAlreadyConverged } from './tuples.js'
 export type { TupleInput } from './tuples.js'
 // Ambient authorization scope (see scope.ts).
 export { runInAuthzScope, openAuthzScope, setAuthzRestriction, setAuthzApiKey, setAuthzMcpClient, currentAuthzScope, requireAuthzScope, resetAuthzScopeRequirement, authzScopeForCheck, SYSTEM_SCOPE } from './scope.js'
