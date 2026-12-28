@@ -6,7 +6,6 @@ to the whole Ingress, so `/auth` and the other routes cannot share it. The path 
 */}}
 {{- $full := include "wikistead.fullname" . -}}
 {{- $snippet := `more_set_headers "X-Content-Type-Options: nosniff";
-more_set_headers "Referrer-Policy: strict-origin-when-cross-origin";
 ` -}}
 {{- /*
 Set HSTS here rather than relying on the controller's defaults. Only when TLS is on: HSTS on a host
@@ -16,12 +15,9 @@ without https locks browsers out, and the server cannot undo it.
 {{- $snippet = printf "%smore_set_headers \"Strict-Transport-Security: max-age=31536000; includeSubDomains\";\n" $snippet -}}
 {{- end }}
 {{- /*
-`add_header`, not `more_set_headers`: this snippet applies to all three objects, and the public page
-shell and the inline attachment proxy send their own stricter Content-Security-Policy.
-`more_set_headers` would replace it; `add_header` adds a second header, and browsers intersect
-multiple CSP headers, so this can only narrow a route's policy. The Caddy edge does the same.
+Only values that are the same everywhere belong here. The server and the web image send Referrer-Policy
+and Content-Security-Policy themselves, and some routes send stricter ones.
 */ -}}
-{{- $snippet = printf "%sadd_header \"Content-Security-Policy\" \"frame-ancestors 'self'\" always;\n" $snippet -}}
 {{- $hosts := list .Values.host -}}
 {{- if .Values.ingress.wildcardHost }}{{- $hosts = append $hosts (printf "*.%s" .Values.host) }}{{- end }}
 apiVersion: networking.k8s.io/v1

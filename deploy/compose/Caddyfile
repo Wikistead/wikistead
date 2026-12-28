@@ -31,19 +31,10 @@
 {$SITE_HOST:app.wikistead.com} {
 	encode zstd gzip
 
-	# Security headers. HSTS is safe because Caddy serves HTTPS only. Do not add X-Robots-Tag
-	# here: the app sets it per public page, and setting it here would deindex the whole app.
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options "nosniff"
-		Referrer-Policy "strict-origin-when-cross-origin"
-		# Append to the header. Setting the field would replace the CSP the app already sends
-		# (per-tenant frame-src on /pub, the no-execute CSP on byte-serving routes, `frame-ancestors
-		# 'none'` on the OAuth consent page). Multiple CSP headers intersect, so this only adds a
-		# baseline that no other site may frame this origin.
-		+Content-Security-Policy "frame-ancestors 'self'"
-		-Server
-	}
+	# The server and the web image send the security headers themselves (HSTS, nosniff, Referrer-Policy,
+	# Content-Security-Policy), and some routes send stricter ones. A header set here would replace or
+	# repeat theirs.
+	header -Server
 
 	# ── The origin route table ────────────────────────────────────────────────
 	# Checked against infra/routes/origin-routes.mjs by scripts/check-origin-routes.mjs. A path
