@@ -25,6 +25,13 @@ describe("the toolbar of a block with no room above it", () => {
     expect(placed, "the only toolbar was placed").toBeDefined();
     expect(placed!.top).toBeGreaterThanOrEqual(100);
   });
+  // The page header lies over the top of the scroller; --wks-band-h is its height.
+  it("moves out from under the page header", () => {
+    const view = surface(140);
+    view.scrollDOM.style.setProperty("--wks-band-h", "60px");
+    const [placed] = resolveAffordanceLayout(view);
+    expect(placed!.top).toBeGreaterThanOrEqual(160);
+  });
   it("stays where it is when it already fits", () => {
     const [placed] = resolveAffordanceLayout(surface(140));
     expect(placed!.dy).toBe(0);
