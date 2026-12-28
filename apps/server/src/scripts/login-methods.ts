@@ -48,7 +48,7 @@ export async function inspectLoginMethods(sql: postgres.Sql, args: { slug: strin
   // Reads the first connection, as legacy read paths do. Kind-level writes below flip all of the
   // tenant's OIDC connections (use --connection to target one).
   const [oidc] = await sql<{ enabled: boolean }[]>`SELECT enabled FROM tenant_oidc WHERE tenant_id = ${tenant.id} ORDER BY sort, id LIMIT 1`
-  const [saml] = await sql<{ enabled: boolean }[]>`SELECT enabled FROM tenant_saml WHERE tenant_id = ${tenant.id}`.catch(() => [] as { enabled: boolean }[])
+  const [saml] = await sql<{ enabled: boolean }[]>`SELECT enabled FROM tenant_saml WHERE tenant_id = ${tenant.id}`
   const [pref] = await sql<{ platform_login_disabled: boolean; local_login_enabled: boolean; sso_required: boolean }[]>`SELECT platform_login_disabled, local_login_enabled, sso_required FROM tenant_login_prefs WHERE tenant_id = ${tenant.id}`
   const platformCfg = !!loadPlatformOidc()
   const entitledSaml = samlEntitled(tenant)
