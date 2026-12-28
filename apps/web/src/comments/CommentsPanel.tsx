@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { useTranslation } from "react-i18next";
 import { memberLabel } from "../ui/principal-label";
 import { classifyMentionKey, nextMentionIndex, classifyComposerKey, insertMention } from "./mention-nav";
+import { CommentBody } from "./CommentBody";
 import { relTime } from "../ui/relative-time";
 import { Button } from "../ui/Button";
 import { RightPanel } from "../ui/RightPanel";
@@ -205,7 +206,7 @@ export function CommentsPanel({ pageId, canComment, anchorGetterRef, onClose, to
           <button type="button" className="ml-auto cursor-pointer border-0 bg-transparent p-0 text-[0.8em] text-[var(--danger)] opacity-80 hover:underline hover:opacity-100" data-testid="comment-delete" onClick={() => setDeletingComment({ id: c.id, snippet: commentSnippet(c.body) })}>{tr("commentsPanel.delete")}</button>
         )}
       </div>
-      <span className="whitespace-pre-wrap text-[0.92em] [overflow-wrap:anywhere]">{c.body}</span>
+      <CommentBody body={c.body} />
     </div>
   );
 
