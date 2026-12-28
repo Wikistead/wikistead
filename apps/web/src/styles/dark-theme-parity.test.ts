@@ -21,7 +21,7 @@ describe("dark theme tokens", () => {
     const sheet = document.createElement("style");
     sheet.textContent = readFileSync(resolve(__dirname, "tokens.css"), "utf8");
     document.head.appendChild(sheet);
-    const dark = [...document.styleSheets[0]!.cssRules].find(
+    const dark = Array.from(document.styleSheets[0]!.cssRules).find(
       (r) => (r as CSSStyleRule).selectorText === ':root[data-theme="dark"]',
     ) as CSSStyleRule;
     names = [...dark.style.cssText.matchAll(/(?:^|;)\s*(--[\w-]+)\s*:/g)].map((m) => m[1]!);
