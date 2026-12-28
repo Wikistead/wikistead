@@ -53,6 +53,9 @@ export type AuditChangeField =
   | 'invite_link'
   | 'invite_link_expires_at'
   | 'invite_link_max_uses'
+  // Names of the fields an edit to an OIDC connection changed (`{from: null, to: 'issuer,client_secret'}`).
+  // Never their values.
+  | 'connection_fields'
   | 'invite_link_allowed_domains' | 'invite_link_require_approval'
 
 export type AuditChanges = Partial<Record<AuditChangeField, { from: unknown; to: unknown }>>

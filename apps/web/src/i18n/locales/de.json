@@ -34,7 +34,8 @@
     "confirmStrandedTitle": "Diese Mitglieder endgültig abmelden?",
     "confirmStrandedBody": "Das Löschen dieser Verbindung würde {{names}} ohne Möglichkeit zur Anmeldung zurücklassen. Ihre Inhalte bleiben erhalten, aber um wieder hineinzukommen, braucht es den Betreiber der Bereitstellung.",
     "recoveryDocsLink": "Wiederherstellungsschritte (Dokumentation)",
-    "confirmLastWayInAction": "Trotzdem fortfahren"
+    "confirmLastWayInAction": "Trotzdem fortfahren",
+    "adminOnly": "Nur ein Admin des Arbeitsbereichs kann das ändern."
   },
   "common": {
     "cancel": "Abbrechen",
@@ -2687,7 +2688,10 @@
       "seats_changed": "Anzahl der bezahlten Plätze geändert"
     },
     "connection": {
-      "superseded": "Anmeldeverknüpfungen auf eine Ersatzverbindung übertragen"
+      "superseded": "Anmeldeverknüpfungen auf eine Ersatzverbindung übertragen",
+      "created": "Anmeldeverbindung hinzugefügt",
+      "updated": "Anmeldeverbindung geändert",
+      "deleted": "Anmeldeverbindung gelöscht"
     },
     "invite": {
       "reissued": "Einladungslink neu ausgestellt",
@@ -3145,7 +3149,9 @@
     "extensionPackageInvalid": "Diese Datei lässt sich nicht als Erweiterungspaket lesen, oder ihre Signatur stimmt nicht. Laden Sie das Paket erneut vom Herausgeber.",
     "extensionUntrusted": "Diese Erweiterung ist nicht von einem Herausgeber signiert, dem dieser Server vertraut.",
     "extensionPackageTooLarge": "Dieses Erweiterungspaket ist größer, als dieser Workspace erlaubt.",
-    "nameTooLong": "Namen und Titel dürfen höchstens 200 Zeichen lang sein."
+    "nameTooLong": "Namen und Titel dürfen höchstens 200 Zeichen lang sein.",
+    "clientSecretRequired": "Gib das Client-Secret erneut ein. Das gespeicherte wird nicht an einen anderen Aussteller oder Client gesendet.",
+    "connectionChanged": "Jemand anderes hat diese Verbindung geändert. Lade die Seite neu und versuche es noch einmal."
   },
   "generalAccess": {
     "invited": "Nur eingeladene Personen",

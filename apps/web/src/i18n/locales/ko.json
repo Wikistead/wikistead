@@ -34,7 +34,8 @@
     "confirmStrandedTitle": "이 구성원들을 영구적으로 접근 불가능하게 만드시겠습니까?",
     "confirmStrandedBody": "이 연결을 삭제하면 {{names}}은(는) 로그인할 방법이 없게 됩니다. 콘텐츠는 남아 있지만, 다시 로그인하려면 배포 운영자의 복구가 필요합니다.",
     "recoveryDocsLink": "복구 절차(문서)",
-    "confirmLastWayInAction": "그래도 계속"
+    "confirmLastWayInAction": "그래도 계속",
+    "adminOnly": "워크스페이스 관리자만 변경할 수 있습니다."
   },
   "common": {
     "cancel": "취소",
@@ -2684,7 +2685,10 @@
       "seats_changed": "유료 좌석 수를 변경했습니다"
     },
     "connection": {
-      "superseded": "로그인 연결 정보를 대체 연결로 옮겼습니다"
+      "superseded": "로그인 연결 정보를 대체 연결로 옮겼습니다",
+      "created": "로그인 연결을 추가했습니다",
+      "updated": "로그인 연결을 변경했습니다",
+      "deleted": "로그인 연결을 삭제했습니다"
     },
     "invite": {
       "reissued": "초대 링크를 다시 발급했습니다",
@@ -3142,7 +3146,9 @@
     "extensionPackageInvalid": "이 파일을 확장 기능 패키지로 읽을 수 없거나 서명이 일치하지 않습니다. 게시자에게서 패키지를 다시 받으세요.",
     "extensionUntrusted": "이 확장 기능에는 이 서버가 신뢰하는 게시자의 서명이 없습니다.",
     "extensionPackageTooLarge": "이 확장 기능 패키지는 이 워크스페이스에서 허용하는 크기를 초과합니다.",
-    "nameTooLong": "이름과 제목은 최대 200자까지입니다."
+    "nameTooLong": "이름과 제목은 최대 200자까지입니다.",
+    "clientSecretRequired": "클라이언트 시크릿을 다시 입력해 주세요. 저장된 시크릿은 다른 발급자나 클라이언트로 전송되지 않습니다.",
+    "connectionChanged": "다른 사람이 이 연결을 변경했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요."
   },
   "generalAccess": {
     "invited": "초대한 사람만",

@@ -66,6 +66,13 @@ describe("the capability grid", () => {
     }
   });
 
+  it("marks the workspace capabilities that decide who signs in or what is paid", () => {
+    render();
+    click(q("role-create-tenant"));
+    const marked = Array.from(document.body.querySelectorAll('[data-testid*="-strong-"]')).map((e) => e.getAttribute("data-testid")!.split("-strong-")[1]);
+    expect(marked.sort()).toEqual(["manageBilling", "manageConnections"]);
+  });
+
   it("shows the member-default policy as a plain list", () => {
     render();
     click(q("member-defaults-toggle")); // the switches open in place under the member row

@@ -34,7 +34,8 @@
     "confirmStrandedTitle": "Lasciare questi membri bloccati permanentemente?",
     "confirmStrandedBody": "Eliminare questa connessione lascerebbe {{names}} senza modo di accedere. I loro contenuti rimangono, ma per rientrare serve l'operatore della distribuzione.",
     "recoveryDocsLink": "Passaggi di ripristino (documentazione)",
-    "confirmLastWayInAction": "Continua comunque"
+    "confirmLastWayInAction": "Continua comunque",
+    "adminOnly": "Solo un amministratore dello spazio di lavoro può modificarlo."
   },
   "common": {
     "cancel": "Annulla",
@@ -2687,7 +2688,10 @@
       "seats_changed": "Numero di posti a pagamento modificato"
     },
     "connection": {
-      "superseded": "Collegamenti di accesso trasferiti a una connessione sostitutiva"
+      "superseded": "Collegamenti di accesso trasferiti a una connessione sostitutiva",
+      "created": "Ha aggiunto una connessione di accesso",
+      "updated": "Ha modificato una connessione di accesso",
+      "deleted": "Ha eliminato una connessione di accesso"
     },
     "invite": {
       "reissued": "Link di invito emesso di nuovo",
@@ -3145,7 +3149,9 @@
     "extensionPackageInvalid": "Questo file non può essere letto come pacchetto di estensione, oppure la sua firma non corrisponde. Scarica di nuovo il pacchetto dall'editore.",
     "extensionUntrusted": "Questa estensione non è firmata da un editore di cui questo server si fida.",
     "extensionPackageTooLarge": "Questo pacchetto di estensione supera la dimensione consentita in questo spazio di lavoro.",
-    "nameTooLong": "Nomi e titoli possono avere al massimo 200 caratteri."
+    "nameTooLong": "Nomi e titoli possono avere al massimo 200 caratteri.",
+    "clientSecretRequired": "Inserisci di nuovo il client secret. Quello salvato non viene inviato a un altro emittente o client.",
+    "connectionChanged": "Qualcun altro ha modificato questa connessione. Ricarica la pagina e riprova."
   },
   "generalAccess": {
     "invited": "Solo persone invitate",

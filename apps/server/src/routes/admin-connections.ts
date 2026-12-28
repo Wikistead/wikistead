@@ -1,8 +1,10 @@
 import type { FastifyInstance } from 'fastify'
 import { randomUUID } from 'node:crypto'
 // Gated on `manage_connections`, which every admin has and which can also be granted on its own.
-import { requireConnectionManager } from '@wikistead/authz'
+import { requireConnectionManager, requireTenantAdmin } from '@wikistead/authz'
 import { emit } from '@wikistead/events'
+import { auditIfEntitled } from '../audit/sink.js'
+import { changesClient, requireSecretForNewClient } from '../auth/connection-identity.js'
 import { encryptSecret } from '../auth/secret-crypto.js'
 import { safeFetchJson } from '../safe-fetch.js'
 import { validateIssuer, type DiscoveryFetch } from './tenant-oidc.js'
@@ -28,6 +30,9 @@ import { loadTenantOidcForTest } from './auth.js'
 //   - New connections prefix member subs with `wc<conn8>_`, derived from the id and immutable. The
 //     legacy connection has no prefix.
 //   - trust_groups defaults to false.
+//   - The fields that decide who a sign-in proves (issuer, client id, groups claim, and turning on
+//     trusted groups or email) need a workspace admin, not only `manage_connections`: whoever controls
+//     them controls which member, or which group, a sign-in becomes.
 
 /**
  * Maximum OIDC connections per tenant. The list is not paginated: reordering saves the full id list,
@@ -190,6 +195,7 @@ export async function adminConnectionsPlugin(app: FastifyInstance, opts?: { disc
     if (!validIssuerShape(issuer)) {
       throw Object.assign(new Error('issuer must be an http(s) URL'), { statusCode: 400 })
     }
+    if (b.trustGroups === true || b.trustEmail === true) await requireTenantAdmin(app.fga, req.user.sub, req.tenant.id)
     const enabled = b.enabled === true
     if (enabled) {
       const err = await validateIssuer(issuer, fetchJson)
@@ -205,7 +211,8 @@ export async function adminConnectionsPlugin(app: FastifyInstance, opts?: { disc
     }
     const [{ next }] = await req.db.sql<[{ next: number }]>`
       SELECT COALESCE(MAX(sort) + 1, 0)::int AS next FROM tenant_oidc`
-    await req.db.sql`
+    await req.db.tx(async (tx) => {
+      await tx`
       INSERT INTO tenant_oidc (id, tenant_id, issuer, client_id, client_secret_enc, scopes, redirect_uri,
                                enabled, sort, label, preset, trust_groups, trust_email, subject_prefix, groups_claim)
       VALUES (${id}, ${req.tenant.id}, ${issuer}, ${clientId}, ${b.clientSecret ? encryptSecret(b.clientSecret) : null},
@@ -213,6 +220,8 @@ export async function adminConnectionsPlugin(app: FastifyInstance, opts?: { disc
               ${next}, ${labelRes.label}, ${preset}, ${b.trustGroups === true}, ${b.trustEmail === true},
               ${subjectPrefixFor(id)}, ${b.groupsClaim?.trim() || null})
     `
+      await auditIfEntitled(tx, req.tenant, { actor: `user:${req.user.sub}`, action: 'connection.created', target: `connection:${id}` })
+    })
     emit({ type: 'tenant.oidc_updated', tenantId: req.tenant.id, actorId: req.user.sub, enabled })
     return reply.code(201).send({ id })
   })
@@ -245,6 +254,16 @@ export async function adminConnectionsPlugin(app: FastifyInstance, opts?: { disc
     if (b.issuer !== undefined && !validIssuerShape(issuer)) {
       throw Object.assign(new Error('issuer must be an http(s) URL'), { statusCode: 400 })
     }
+    const clientId = (b.clientId ?? row.client_id).trim()
+    const groupsClaim = b.groupsClaim !== undefined ? (b.groupsClaim?.trim() || null) : row.groups_claim
+    const trustGroups = b.trustGroups ?? row.trust_groups
+    const trustEmail = b.trustEmail ?? row.trust_email
+    // Compared by value, so a form that repeats the stored values stays delegated.
+    if (changesClient(row, { issuer, clientId }) || groupsClaim !== row.groups_claim
+      || (trustGroups && !row.trust_groups) || (trustEmail && !row.trust_email)) {
+      await requireTenantAdmin(app.fga, req.user.sub, req.tenant.id)
+    }
+    requireSecretForNewClient(row, { issuer, clientId, clientSecret: b.clientSecret })
     const enabled = b.enabled ?? row.enabled
     if (enabled && (b.enabled === true || b.issuer !== undefined)) {
       const err = await validateIssuer(issuer, fetchJson)
@@ -254,20 +273,42 @@ export async function adminConnectionsPlugin(app: FastifyInstance, opts?: { disc
     let secretEnc = row.client_secret_enc
     if (b.clientSecret === null) secretEnc = null
     else if (b.clientSecret) secretEnc = encryptSecret(b.clientSecret)
+    const scopes = (b.scopes ?? row.scopes).trim() || 'openid email profile'
+    const mcpEnabled = b.mcpEnabled ?? row.mcp_enabled
+    const changed = [
+      issuer !== row.issuer && 'issuer', clientId !== row.client_id && 'client_id', secretEnc !== row.client_secret_enc && 'client_secret',
+      scopes !== row.scopes && 'scopes', enabled !== row.enabled && 'enabled', labelRes.label !== row.label && 'label',
+      trustGroups !== row.trust_groups && 'trust_groups', trustEmail !== row.trust_email && 'trust_email',
+      groupsClaim !== row.groups_claim && 'groups_claim', mcpEnabled !== row.mcp_enabled && 'mcp_enabled',
+    ].filter((f): f is string => f !== false)
     await req.db.tx(async (tx) => {
-      await tx`
+      // The WHERE repeats the identity fields the checks above ran against, so a concurrent change to
+      // them cannot be overwritten with values nobody authorized.
+      const written = await tx`
         UPDATE tenant_oidc SET
-          issuer = ${issuer}, client_id = ${(b.clientId ?? row.client_id).trim()}, client_secret_enc = ${secretEnc},
-          scopes = ${(b.scopes ?? row.scopes).trim() || 'openid email profile'}, redirect_uri = ${(b.redirectUri ?? row.redirect_uri).trim()},
+          issuer = ${issuer}, client_id = ${clientId}, client_secret_enc = ${secretEnc},
+          scopes = ${scopes}, redirect_uri = ${(b.redirectUri ?? row.redirect_uri).trim()},
           enabled = ${enabled}, label = ${labelRes.label},
-          trust_groups = ${b.trustGroups ?? row.trust_groups}, trust_email = ${b.trustEmail ?? row.trust_email}, groups_claim = ${b.groupsClaim !== undefined ? (b.groupsClaim?.trim() || null) : row.groups_claim},
-          mcp_enabled = ${b.mcpEnabled ?? row.mcp_enabled},
+          trust_groups = ${trustGroups}, trust_email = ${trustEmail}, groups_claim = ${groupsClaim},
+          mcp_enabled = ${mcpEnabled},
           updated_at = now()
-        WHERE id = ${row.id}`
+        WHERE id = ${row.id} AND issuer = ${row.issuer} AND client_id = ${row.client_id}
+          AND groups_claim IS NOT DISTINCT FROM ${row.groups_claim}
+          AND trust_groups = ${row.trust_groups} AND trust_email = ${row.trust_email}`
+      if (written.count === 0) {
+        throw Object.assign(new Error('this connection was changed by someone else; reload and try again'), { statusCode: 409, code: 'connection_changed' })
+      }
       // Revoking trust removes synced groups immediately, because the member's next sign-in may
       // never come through this connection. Same transaction as the row update.
       if (b.trustGroups === false && row.trust_groups) {
         await revokeConnectionGroups(tx, app.fga, req.tenant.id, row.id)
+      }
+      if (changed.length > 0) {
+        // Field names only: an issuer or a client id is not the ledger's to publish.
+        await auditIfEntitled(tx, req.tenant, {
+          actor: `user:${req.user.sub}`, action: 'connection.updated', target: `connection:${row.id}`,
+          changes: { connection_fields: { from: null, to: changed.join(',') } },
+        })
       }
     })
     emit({ type: 'tenant.oidc_updated', tenantId: req.tenant.id, actorId: req.user.sub, enabled })
@@ -303,6 +344,7 @@ export async function adminConnectionsPlugin(app: FastifyInstance, opts?: { disc
       await revokeConnectionGroups(tx, app.fga, req.tenant.id, row.id)
       await tx`DELETE FROM member_identities WHERE tenant_id = ${req.tenant.id} AND connection_id = ${row.id}`
       await tx`DELETE FROM tenant_oidc WHERE id = ${row.id}`
+      await auditIfEntitled(tx, req.tenant, { actor: `user:${req.user.sub}`, action: 'connection.deleted', target: `connection:${row.id}` })
     })
     emit({ type: 'tenant.oidc_updated', tenantId: req.tenant.id, actorId: req.user.sub, enabled: false })
     return reply.code(204).send()

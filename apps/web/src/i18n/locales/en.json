@@ -34,7 +34,8 @@
     "confirmStrandedTitle": "Sign out these members for good?",
     "confirmStrandedBody": "Deleting this connection would leave {{names}} with no way to sign in. Their content stays, but getting them back in needs the deployment's operator.",
     "recoveryDocsLink": "Recovery steps (documentation)",
-    "confirmLastWayInAction": "Continue anyway"
+    "confirmLastWayInAction": "Continue anyway",
+    "adminOnly": "Only a workspace admin can change this."
   },
   "common": {
     "cancel": "Cancel",
@@ -2688,7 +2689,10 @@
       "seats_changed": "Changed the number of paid seats"
     },
     "connection": {
-      "superseded": "Moved sign-in links to a replacement connection"
+      "superseded": "Moved sign-in links to a replacement connection",
+      "created": "Added a sign-in connection",
+      "updated": "Changed a sign-in connection",
+      "deleted": "Deleted a sign-in connection"
     },
     "invite": {
       "reissued": "Reissued an invitation link",
@@ -3146,7 +3150,9 @@
     "extensionPackageInvalid": "This file cannot be read as an extension package, or its signature does not match. Get the package again from its publisher.",
     "extensionUntrusted": "This extension is not signed by a publisher this server trusts.",
     "extensionPackageTooLarge": "This extension package is larger than this workspace allows.",
-    "nameTooLong": "Names and titles can be at most 200 characters."
+    "nameTooLong": "Names and titles can be at most 200 characters.",
+    "clientSecretRequired": "Enter the client secret again. The saved one is not sent to a different issuer or client.",
+    "connectionChanged": "Someone else changed this connection. Reload the page and try again."
   },
   "generalAccess": {
     "invited": "Only people invited",

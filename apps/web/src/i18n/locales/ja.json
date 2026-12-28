@@ -34,7 +34,8 @@
     "confirmStrandedTitle": "このメンバーをサインインできなくしますか？",
     "confirmStrandedBody": "この接続を削除すると、{{names}} はサインインする手段を失います。作成済みのコンテンツは残りますが、再びサインインできるようにするには、この環境の運用担当者による復旧が必要です。",
     "recoveryDocsLink": "復旧の手順（ドキュメント）",
-    "confirmLastWayInAction": "このまま続ける"
+    "confirmLastWayInAction": "このまま続ける",
+    "adminOnly": "ワークスペースの管理者だけが変更できます。"
   },
   "common": {
     "cancel": "キャンセル",
@@ -2660,7 +2661,10 @@
       "seats_changed": "有料の席数を変更しました"
     },
     "connection": {
-      "superseded": "サインイン接続の連携を新しい接続へ引き継ぎました"
+      "superseded": "サインイン接続の連携を新しい接続へ引き継ぎました",
+      "created": "サインイン接続を追加しました",
+      "updated": "サインイン接続を変更しました",
+      "deleted": "サインイン接続を削除しました"
     },
     "invite": {
       "reissued": "招待リンクを再発行しました",
@@ -3113,7 +3117,9 @@
     "extensionPackageInvalid": "このファイルは拡張機能のパッケージとして読み込めないか、署名が一致しません。発行者からパッケージを入手し直してください。",
     "extensionUntrusted": "この拡張機能には、このサーバーが信頼する発行者の署名がありません。",
     "extensionPackageTooLarge": "この拡張機能のパッケージは、このワークスペースで使える大きさを超えています。",
-    "nameTooLong": "名前とタイトルは 200 文字までです。"
+    "nameTooLong": "名前とタイトルは 200 文字までです。",
+    "clientSecretRequired": "クライアントシークレットをもう一度入力してください。発行元やクライアント ID を変えると、保存済みのシークレットは使えません。",
+    "connectionChanged": "この接続は、ほかの人が先に変更しました。ページを再読み込みして、もう一度お試しください。"
   },
   "generalAccess": {
     "invited": "招待した人だけ",

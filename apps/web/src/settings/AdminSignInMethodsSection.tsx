@@ -27,7 +27,7 @@ import { useSettledSaml } from "./saml-settled";
 import { methodBadge } from "./login-method-badge";
 import { AddSignInMethod } from "./AddSignInMethod";
 import { SamlLockedBadge } from "./SamlLockedBadge";
-import { problemToast } from "../data/problem-message";
+import { problemMessage, problemToast } from "../data/problem-message";
 
 // Sign-in methods and security policies, one row per way in. `enabled` (the tenant's choice) and
 // `effective` (what actually answers a login) get separate badges: e.g. a connection whose secret cannot
@@ -255,9 +255,12 @@ export function AdminSignInMethodsSection() {
       code === "login_lockout" ? t("adminConnections.lockoutRefused")
       : code === "oidc_unreachable" ? t("adminAuth.saveFailed")
       : code === "connection_limit_reached" ? t("adminConnections.limitReached", { count: methods.data?.oidcConnectionCap })
-      : t("toast.actionFailed"),
+      : problemMessage(e, t, "toast.actionFailed"),
     );
   };
+  // Under a field that decides who a sign-in proves, for a connection manager who is not an admin.
+  const adminOnly = (field: string) => canManageStance ? null
+    : <span className="block text-xs text-fg-dim" data-testid={`oidc-admin-only-${field}`}>{t("adminConnections.adminOnly")}</span>;
   const move = (idx: number, dir: -1 | 1) => {
     const ids = rows.map((r) => r.id);
     const j = idx + dir;
@@ -277,7 +280,9 @@ export function AdminSignInMethodsSection() {
         // Preset connections reject issuer and label. Otherwise always send the label: "" clears it.
         ...(c.preset ? {} : { issuer: draft.issuer, label: draft.label }),
         clientId: draft.clientId,
-        ...(draft.clientSecret ? { clientSecret: draft.clientSecret } : {}),
+        // A new issuer or client needs its secret stated. A connection saved without one stays public.
+        ...(draft.clientSecret ? { clientSecret: draft.clientSecret }
+          : !c.hasSecret && (draft.issuer !== c.issuer || draft.clientId !== c.clientId) ? { clientSecret: null } : {}),
         scopes: draft.scopes,
         groupsClaim: draft.groupsClaim.trim() || null,
         trustGroups: draft.trustGroups,
@@ -413,6 +418,7 @@ export function AdminSignInMethodsSection() {
           <AddSignInMethod
             redirectUri={oidcRedirectUri}
             productName={productName}
+            canTrust={canManageStance}
             saml={!canManageStance || samlSettled === null || samlState.kind === "hidden" ? "absent" : samlState.kind === "locked" ? "locked" : "available"}
             onPickSaml={(id) => { setAdding(false); setSamlPreset(id); setExpanded("saml"); }}
             onCancel={() => setAdding(false)}
@@ -480,8 +486,9 @@ export function AdminSignInMethodsSection() {
                   <>
                     <label className="flex flex-col gap-1 text-xs text-fg-dim">
                       {t("adminAuth.issuer")}
-                      <Input inputSize="sm" value={draft.issuer} data-testid="oidc-issuer"
+                      <Input inputSize="sm" value={draft.issuer} data-testid="oidc-issuer" readOnly={!canManageStance}
                         onChange={(e) => setDraft({ ...draft, issuer: e.target.value })} />
+                      {adminOnly("issuer")}
                     </label>
                     <label className="flex flex-col gap-1 text-xs text-fg-dim">
                       {t("adminConnections.labelField")}
@@ -494,8 +501,9 @@ export function AdminSignInMethodsSection() {
                 )}
                 <label className="flex flex-col gap-1 text-xs text-fg-dim">
                   {t("adminAuth.clientId")}
-                  <Input inputSize="sm" value={draft.clientId} data-testid="oidc-client-id"
+                  <Input inputSize="sm" value={draft.clientId} data-testid="oidc-client-id" readOnly={!canManageStance}
                     onChange={(e) => setDraft({ ...draft, clientId: e.target.value })} />
+                  {adminOnly("client-id")}
                 </label>
                 <label className="flex flex-col gap-1 text-xs text-fg-dim">
                   {t("adminAuth.clientSecret")}
@@ -525,23 +533,27 @@ export function AdminSignInMethodsSection() {
                     {/* The id_token claim that carries the user's groups (blank → 'groups'). */}
                     <label className="flex flex-col gap-1 text-xs text-fg-dim">
                       {t("adminAuth.groupsClaim")}
-                      <Input inputSize="sm" value={draft.groupsClaim} placeholder="groups" data-testid="oidc-groups-claim"
+                      <Input inputSize="sm" value={draft.groupsClaim} placeholder="groups" data-testid="oidc-groups-claim" readOnly={!canManageStance}
                         onChange={(e) => setDraft({ ...draft, groupsClaim: e.target.value })} />
+                      {adminOnly("groups-claim")}
                     </label>
                     {/* Whether the connection's groups are trusted. */}
                     <label className="flex w-fit items-center gap-2 text-xs text-fg-dim">
-                      <Switch checked={draft.trustGroups} ariaLabel={t("adminConnections.trustGroups")} testId={`admin-connection-trust-groups-${c.id}`}
+                      {/* Turning trust off is open to every connection manager; turning it on is not. */}
+                      <Switch checked={draft.trustGroups} disabled={!canManageStance && !c.trustGroups} ariaLabel={t("adminConnections.trustGroups")} testId={`admin-connection-trust-groups-${c.id}`}
                         onChange={(on: boolean) => setDraft({ ...draft, trustGroups: on })} />
                       {t("adminConnections.trustGroups")}
+                      {!c.trustGroups && adminOnly("trust-groups")}
                     </label>
                     {/* Whether addresses count as verified when the ID token omits email_verified.
                         Invites are accepted only on a verified address. */}
                     <label className="flex w-fit items-start gap-2 text-xs text-fg-dim">
-                      <Switch checked={draft.trustEmail} ariaLabel={t("adminConnections.trustEmail")} testId={`admin-connection-trust-email-${c.id}`}
+                      <Switch checked={draft.trustEmail} disabled={!canManageStance && !c.trustEmail} ariaLabel={t("adminConnections.trustEmail")} testId={`admin-connection-trust-email-${c.id}`}
                         onChange={(on: boolean) => setDraft({ ...draft, trustEmail: on })} />
                       <span>
                         {t("adminConnections.trustEmail")}
                         <span className="block">{t("adminConnections.trustEmailHint")}</span>
+                        {!c.trustEmail && adminOnly("trust-email")}
                         {/* With this off, email invites depend on the provider sending email_verified. */}
                         {!draft.trustEmail && (
                           <span className="block text-[var(--state-warning-fg)]" data-testid={`admin-connection-trust-email-warning-${c.id}`}>
