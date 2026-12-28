@@ -93,6 +93,25 @@ describe('the sample vault', () => {
   })
 })
 
+describe('a heading that repeats the title', () => {
+  it('is removed from vault and Notion pages, and a different heading stays', async () => {
+    const vault = await importZip(zipFixture('obsidian-vault'))
+    expect(vault.page('Bread recipe').body.startsWith('Flour and water.')).toBe(true)
+    expect(vault.page('Home', null).body.startsWith('---\ntags: [home, index]\naliases: [Start]\n---\nWelcome.')).toBe(true)
+    expect(vault.page('Garden plan').body.startsWith('# Plan for spring')).toBe(true)
+    expect(vault.report.degraded.filter((d) => d.code === 'titleHeadingRemoved').map((d) => d.node).sort())
+      .toEqual(['Bread recipe', 'Home', 'Notes 日本語'])
+
+    const notion = await importZip(zipFixture('notion-export'))
+    expect(notion.page('Meeting notes').body.startsWith('Created: March 1, 2024')).toBe(true)
+  }, 120_000)
+
+  it('still publishes a page that held nothing else', async () => {
+    const { page } = await importZip(zipSync({ 'Only a title.md': strToU8('# Only a title\n') }))
+    expect(page('Only a title')).toMatchObject({ body: '', published: true })
+  })
+})
+
 describe('folders deeper than the page tree goes', () => {
   it('imports every note, putting the deepest beside each other, and says which moved', async () => {
     const dirs = Array.from({ length: MAX_PAGE_DEPTH + 3 }, (_, i) => `level${i}`).join('/')

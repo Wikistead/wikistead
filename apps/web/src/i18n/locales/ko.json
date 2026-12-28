@@ -2198,7 +2198,8 @@
       "docxContentDropped": "가져오지 못한 Word 내용",
       "folderBecamePage": "폴더가 페이지가 됨",
       "trashNotImported": "휴지통의 노트는 가져오지 않음",
-      "nestingFlattened": "너무 깊게 중첩되어 페이지를 상위 단계에 배치함"
+      "nestingFlattened": "너무 깊게 중첩되어 페이지를 상위 단계에 배치함",
+      "titleHeadingRemoved": "페이지 제목과 같은 첫 제목을 삭제함"
     },
     "degradedDetail": {
       "embedSizeDropped": "노트가 {{target}}|{{label}}을(를) 작성했습니다; 이미지는 도착했지만 크기 조정은 도착하지 않았습니다",

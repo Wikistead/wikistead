@@ -2198,7 +2198,8 @@
       "docxContentDropped": "未能带过来的 Word 内容",
       "folderBecamePage": "文件夹已变为页面",
       "trashNotImported": "回收站中的笔记未导入",
-      "nestingFlattened": "嵌套层级过深，页面已上移"
+      "nestingFlattened": "嵌套层级过深，页面已上移",
+      "titleHeadingRemoved": "已删除与页面标题重复的标题行"
     },
     "degradedDetail": {
       "embedSizeDropped": "该笔记写的是 {{target}}|{{label}}；图片已到达，尺寸设置未到达",

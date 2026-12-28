@@ -11,7 +11,7 @@ import { unzipSync, strFromU8, strToU8 } from 'fflate'
 import { sanitizeExportHtml } from '../render/sanitize.js'
 import { htmlToMarkdown, genericHtmlDialect, escapeMarkdownText } from './html-to-markdown.js'
 import { convertDocxInWorker, DocxConversionError, UNSUPPORTED_IMAGE_SRC } from './docx.js'
-import { prepareImport, prepareFiles, streamingUnzip, ImportTooLargeError, ImportInvalidError, type PreparedImport, type ImportDegradation } from './index.js'
+import { prepareImport, prepareFiles, streamingUnzip, ImportTooLargeError, ImportInvalidError, type PreparedImport, type ImportDegradation, dropRepeatedTitles } from './index.js'
 import { walkNodes } from './obsidian.js'
 import { readIntEnv } from '../env-number.js'
 

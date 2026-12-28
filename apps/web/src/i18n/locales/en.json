@@ -2212,7 +2212,8 @@
       "docxContentDropped": "Word content that did not carry over",
       "folderBecamePage": "folder became a page",
       "trashNotImported": "notes in the trash were not imported",
-      "nestingFlattened": "page moved up a level because it was nested too deeply"
+      "nestingFlattened": "page moved up a level because it was nested too deeply",
+      "titleHeadingRemoved": "heading that repeated the page title removed"
     },
     "degradedDetail": {
       "embedSizeDropped": "the note wrote {{target}}|{{label}}; the picture came across, the sizing did not",

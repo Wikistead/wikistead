@@ -2212,7 +2212,8 @@
       "docxContentDropped": "contenuto Word non trasferito",
       "folderBecamePage": "la cartella è diventata una pagina",
       "trashNotImported": "le note nel cestino non sono state importate",
-      "nestingFlattened": "pagina spostata più in alto perché annidata troppo in profondità"
+      "nestingFlattened": "pagina spostata più in alto perché annidata troppo in profondità",
+      "titleHeadingRemoved": "rimossa l’intestazione che ripeteva il titolo della pagina"
     },
     "degradedDetail": {
       "embedSizeDropped": "la nota scriveva {{target}}|{{label}}; l'immagine è arrivata, il dimensionamento no",

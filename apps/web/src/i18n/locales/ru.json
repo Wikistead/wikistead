@@ -2263,7 +2263,8 @@
       "docxContentDropped": "содержимое Word, которое не перенеслось",
       "folderBecamePage": "папка стала страницей",
       "trashNotImported": "заметки из корзины не импортированы",
-      "nestingFlattened": "страница поднята выше: вложенность слишком глубокая"
+      "nestingFlattened": "страница поднята выше: вложенность слишком глубокая",
+      "titleHeadingRemoved": "удалён заголовок, повторявший название страницы"
     },
     "degradedDetail": {
       "embedSizeDropped": "заметка писала {{target}}|{{label}}; изображение прибыло, размер — нет",
