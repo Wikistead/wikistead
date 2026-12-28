@@ -3076,6 +3076,11 @@ export interface BlockRenderer {
   enter(node: RenderNode, ctx: RenderCtx): void | boolean;
 }
 
+// A surface nobody types into: the source characters serve no one there.
+const readsRendered = (state: EditorState): boolean => state.readOnly && !isSourceMode(state);
+// Source shown as text on a read surface, without the highlighter's colour.
+const sourcePlainMark = Decoration.mark({ class: "cm-lp-source-plain" });
+
 const RENDERERS: BlockRenderer[] = [
   {
     // Heading line styling. The HeaderMark child is hidden by its own renderer.
@@ -3126,6 +3131,16 @@ const RENDERERS: BlockRenderer[] = [
       return false; // block-hidden, so skip children
     }
     ctx.add(footnoteDefLine, ctx.state.doc.lineAt(node.from).from);
+  } },
+  // On a surface nobody types into, a backslash escape or line break shows without its backslash. While
+  // editing the backslash stays, because the caret needs it.
+  { match: (n) => n === "Escape", enter: (node, ctx) => {
+    if (!readsRendered(ctx.state)) return;
+    ctx.hideMarker(node.from, node.from + 1);
+    ctx.add(sourcePlainMark, node.from + 1, node.to);
+  } },
+  { match: (n) => n === "HardBreak", enter: (node, ctx) => {
+    if (readsRendered(ctx.state) && ctx.state.doc.sliceString(node.from, node.from + 1) === "\\") ctx.hideMarker(node.from, node.from + 1);
   } },
   { match: (n) => n === "InlineCode", enter: (node, ctx) => ctx.add(inlineCodeMark, node.from, node.to) },
   {
@@ -4111,6 +4126,7 @@ const livePreviewBaseTheme = EditorView.baseTheme({
     borderRadius: "var(--wks-inline-code-radius, 3px)",
     padding: "0 3px",
   },
+  ".cm-lp-source-plain, .cm-lp-source-plain span": { color: "inherit !important" },
   ".cm-lp-link": { color: "var(--link, #4ea1ff)", textDecoration: "underline" }, // semantic token
   // A bare `[text]` is plain text, and the nested highlighter span must inherit too.
   ".cm-lp-link-plain, .cm-lp-link-plain span": { color: "inherit !important", textDecoration: "none !important" },

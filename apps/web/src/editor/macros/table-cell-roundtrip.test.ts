@@ -61,7 +61,8 @@ const CONSTRUCTS: [string, string][] = [
 function cell(md: string): HTMLElement {
   const el = document.createElement("td");
   // The strictest case: with an image host the renderer draws an <img>, which has no text at all.
-  withImageHost({ resolve: async () => null } as never, () => renderCellInline(el, md));
+  withImageHost({ resolve: async () => null } as never, () => renderCellInline(el, md, true));
+  for (const n of Array.from(el.childNodes)) if (n.nodeValue === "\u200b") n.remove(); // the caret helpers at an edge
   document.body.appendChild(el);
   return el;
 }

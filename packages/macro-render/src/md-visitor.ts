@@ -52,6 +52,8 @@ export interface MdSink {
   close(role: MdOpenRole): void;
   text(s: string): void; // must stay inert (textContent / escaped)
   leaf(role: MdLeafRole, data?: MdRoleData): void;
+  // A backslash escape, as the character it stands for. Without the hook it goes out as text.
+  escape?(char: string, raw: string): void;
   // Called between two block-level siblings and before the footnote section.
   blockGap(): void;
   // `![alt](wks-attachment:<id>)`. Returns true if the sink drew it. Otherwise the source is emitted
@@ -293,6 +295,12 @@ function walkInlineNode(st: WalkState, node: MdNode): void {
       const ref = attachmentImageRef(st.src, node);
       if (ref && st.sink.attachmentImage?.({ ...ref, source: atomSource(txt(st.src, node)) })) return;
       emitProse(st, txt(st.src, node));
+      return;
+    }
+    case "Escape": {
+      const raw = txt(st.src, node);
+      if (st.sink.escape) st.sink.escape(raw.slice(1), raw);
+      else st.sink.text(raw.slice(1));
       return;
     }
     // Inline HTML and anything else is emitted as inert text.

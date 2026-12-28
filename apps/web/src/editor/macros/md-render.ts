@@ -407,7 +407,7 @@ class DomSink implements MdSink {
   private stack: Node[];
   // Set when a registered macro produced the element. `stamp` reads it.
   private drewMacro = false;
-  constructor(root: Node, private readonly onInline?: OnInline) { this.stack = [root]; }
+  constructor(root: Node, private readonly onInline?: OnInline, private readonly keepEscapes = false) { this.stack = [root]; }
   private top(): Node { return this.stack[this.stack.length - 1]!; }
   private push(el: HTMLElement): void { this.top().appendChild(el); this.stack.push(el); }
 
@@ -485,6 +485,9 @@ class DomSink implements MdSink {
     if (!last || last.hasAttribute("data-wks-el") || last.hasAttribute("data-wks-el-fallback")) return;
     last.setAttribute(this.drewMacro ? "data-wks-el" : "data-wks-el-fallback", el.name);
   }
+
+  // A cell being typed into keeps the backslash, because its text is read back as source.
+  escape(char: string, raw: string): void { this.text(this.keepEscapes ? raw : char); }
 
   text(s: string): void { this.top().appendChild(document.createTextNode(s)); }
 
@@ -812,9 +815,9 @@ export function renderInlineMarkdownToDom(text: string): DocumentFragment {
 }
 
 // The text of a table cell to sanitized DOM.
-export function renderCellMarkdownToDom(text: string, onInline?: OnInline): DocumentFragment {
+export function renderCellMarkdownToDom(text: string, onInline?: OnInline, keepEscapes = false): DocumentFragment {
   const frag = document.createDocumentFragment();
-  walkCellMarkdown(text, new DomSink(frag, onInline));
+  walkCellMarkdown(text, new DomSink(frag, onInline, keepEscapes));
   return frag;
 }
 
