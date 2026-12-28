@@ -2177,7 +2177,9 @@
       "folderBecamePage": "フォルダはページになりました",
       "trashNotImported": "ゴミ箱のノートは取り込んでいません",
       "nestingFlattened": "階層が深すぎるため、ページを 1 つ上の階層に置きました",
-      "titleHeadingRemoved": "ページ名と同じ冒頭の見出しを削除しました"
+      "titleHeadingRemoved": "ページ名と同じ冒頭の見出しを削除しました",
+      "asideBecameCallout": "Notion のコールアウトを、ノートのコールアウトに変換しました",
+      "calloutIconKeptAsLink": "コールアウトのアイコンは、リンクとして残しました"
     },
     "degradedDetail": {
       "embedSizeDropped": "元は {{target}}|{{label}} でした。画像そのものは入っています",
@@ -2206,7 +2208,9 @@
       "docxContentDropped": "{{kind}}",
       "folderBecamePage": "{{folder}}。フォルダ内のノートは、この空のページの下にあります",
       "trashNotImported": ".trash 内のノート {{count}} 件",
-      "nestingFlattened": "元は「{{parent}}」の下にありました"
+      "nestingFlattened": "元は「{{parent}}」の下にありました",
+      "asideBecameCallout": "{{count}} 件。色の情報はエクスポートに含まれていません",
+      "calloutIconKeptAsLink": "{{url}}"
     },
     "degradedTitle": "そのままの形では入らなかったもの",
     "degradedHint": "それぞれ元のページと合わせて示しています。手作業で直すものを決める参考にしてください。",

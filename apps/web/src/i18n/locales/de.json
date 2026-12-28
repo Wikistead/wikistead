@@ -2213,7 +2213,9 @@
       "folderBecamePage": "Ordner wurde zu einer Seite",
       "trashNotImported": "Notizen im Papierkorb wurden nicht importiert",
       "nestingFlattened": "Seite eine Ebene höher eingeordnet, weil sie zu tief verschachtelt war",
-      "titleHeadingRemoved": "Überschrift entfernt, die den Seitentitel wiederholte"
+      "titleHeadingRemoved": "Überschrift entfernt, die den Seitentitel wiederholte",
+      "asideBecameCallout": "Notion-Callout in einen Hinweis-Callout umgewandelt",
+      "calloutIconKeptAsLink": "Callout-Symbol als Link beibehalten"
     },
     "degradedDetail": {
       "embedSizeDropped": "die Notiz schrieb {{target}}|{{label}}; das Bild kam herüber, die Größenangabe nicht",
@@ -2243,7 +2245,9 @@
       "docxContentDropped": "{{kind}}",
       "folderBecamePage": "{{folder}}. Eine leere Seite, unter der die Notizen aus dem Ordner liegen.",
       "trashNotImported": "{{count}} Notiz(en) in .trash",
-      "nestingFlattened": "lag unter {{parent}}"
+      "nestingFlattened": "lag unter {{parent}}",
+      "asideBecameCallout": "{{count}} Callout(s). Farben sind im Export nicht enthalten.",
+      "calloutIconKeptAsLink": "{{url}}"
     },
     "degradedTitle": "Was nicht erhalten blieb",
     "degradedHint": "Jedes davon ist mit der Seite benannt, auf der es stand, damit Sie entscheiden können, was Sie von Hand nachholen möchten.",

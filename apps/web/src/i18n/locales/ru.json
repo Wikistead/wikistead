@@ -2264,7 +2264,9 @@
       "folderBecamePage": "папка стала страницей",
       "trashNotImported": "заметки из корзины не импортированы",
       "nestingFlattened": "страница поднята выше: вложенность слишком глубокая",
-      "titleHeadingRemoved": "удалён заголовок, повторявший название страницы"
+      "titleHeadingRemoved": "удалён заголовок, повторявший название страницы",
+      "asideBecameCallout": "выноска Notion преобразована в заметку",
+      "calloutIconKeptAsLink": "значок выноски сохранён как ссылка"
     },
     "degradedDetail": {
       "embedSizeDropped": "заметка писала {{target}}|{{label}}; изображение прибыло, размер — нет",
@@ -2293,7 +2295,9 @@
       "docxContentDropped": "{{kind}}",
       "folderBecamePage": "{{folder}}. Пустая страница, под которой находятся заметки из папки.",
       "trashNotImported": "Заметок в .trash: {{count}}",
-      "nestingFlattened": "находилась внутри «{{parent}}»"
+      "nestingFlattened": "находилась внутри «{{parent}}»",
+      "asideBecameCallout": "Выносок: {{count}}. Цвета в экспорте отсутствуют.",
+      "calloutIconKeptAsLink": "{{url}}"
     },
     "degradedTitle": "Что не сохранилось",
     "degradedHint": "Каждый из этих элементов назван по странице, на которой он находился, чтобы вы могли решить, что переделать вручную.",

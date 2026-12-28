@@ -2264,7 +2264,9 @@
       "folderBecamePage": "папка стала сторінкою",
       "trashNotImported": "нотатки з кошика не імпортовано",
       "nestingFlattened": "сторінку піднято вище: вкладеність занадто глибока",
-      "titleHeadingRemoved": "вилучено заголовок, що повторював назву сторінки"
+      "titleHeadingRemoved": "вилучено заголовок, що повторював назву сторінки",
+      "asideBecameCallout": "виноску Notion перетворено на примітку",
+      "calloutIconKeptAsLink": "значок виноски збережено як посилання"
     },
     "degradedDetail": {
       "embedSizeDropped": "нотатка писала {{target}}|{{label}}; зображення прибуло, розмір — ні",
@@ -2293,7 +2295,9 @@
       "docxContentDropped": "{{kind}}",
       "folderBecamePage": "{{folder}}. Порожня сторінка, під якою розміщені нотатки з папки.",
       "trashNotImported": "Нотаток у .trash: {{count}}",
-      "nestingFlattened": "була всередині «{{parent}}»"
+      "nestingFlattened": "була всередині «{{parent}}»",
+      "asideBecameCallout": "Виносок: {{count}}. Кольорів в експорті немає.",
+      "calloutIconKeptAsLink": "{{url}}"
     },
     "degradedTitle": "Що не збереглося",
     "degradedHint": "Кожен з цих елементів названо за сторінкою, на якій він знаходився, щоб ви могли вирішити, що переробити вручну.",

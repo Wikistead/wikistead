@@ -2213,7 +2213,9 @@
       "folderBecamePage": "la cartella è diventata una pagina",
       "trashNotImported": "le note nel cestino non sono state importate",
       "nestingFlattened": "pagina spostata più in alto perché annidata troppo in profondità",
-      "titleHeadingRemoved": "rimossa l’intestazione che ripeteva il titolo della pagina"
+      "titleHeadingRemoved": "rimossa l’intestazione che ripeteva il titolo della pagina",
+      "asideBecameCallout": "callout di Notion convertito in un riquadro nota",
+      "calloutIconKeptAsLink": "icona del callout conservata come link"
     },
     "degradedDetail": {
       "embedSizeDropped": "la nota scriveva {{target}}|{{label}}; l'immagine è arrivata, il dimensionamento no",
@@ -2245,7 +2247,9 @@
       "docxContentDropped": "{{kind}}",
       "folderBecamePage": "{{folder}}. Una pagina vuota che contiene le note della cartella.",
       "trashNotImported": "{{count}} nota/e in .trash",
-      "nestingFlattened": "si trovava sotto {{parent}}"
+      "nestingFlattened": "si trovava sotto {{parent}}",
+      "asideBecameCallout": "{{count}} callout. I colori non sono nell’esportazione.",
+      "calloutIconKeptAsLink": "{{url}}"
     },
     "degradedTitle": "Cosa non è sopravvissuto",
     "degradedHint": "Ognuno di questi elementi è nominato con la pagina in cui si trovava, così puoi decidere cosa rifare a mano.",

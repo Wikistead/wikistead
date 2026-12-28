@@ -15,7 +15,7 @@ import { makeS3Key } from '../storage/driver.js'
 import { sniffInlineKind } from '../routes/attachments.js'
 import { createPage, publishPage, deletePage, ancestorDepth, MAX_PAGE_DEPTH } from '../routes/pages.js'
 import { noteNameOf, rewriteWikilinks, detectVaultDegradations, canvasDegradations, walkNodes, vaultAttachments, isIgnoredPath, convertVaultCallouts, isExcalidrawNote, convertExcalidrawNote } from './obsidian.js'
-import { looksLikeNotionExport, splitNotionName, notionFolderName, parseCsv, csvToMarkdownTable, databaseDegradation, rewriteNotionLinks } from './notion.js'
+import { looksLikeNotionExport, splitNotionName, notionFolderName, parseCsv, csvToMarkdownTable, databaseDegradation, rewriteNotionLinks, convertNotionAsides } from './notion.js'
 import { looksLikeConfluenceExport, confluenceHtmlToMarkdown } from './confluence.js'
 import { linkKey, withoutRepeatedTitle } from './shared.js'
 import { looksLikeDocmostExport, parseDocmostManifest, collapseEmptySegments, splitDocmostTitle, rewriteDocmostLinks, absolutizeAttachmentRefs, docmostKey, iconDegradation, DOCMOST_MANIFEST } from './docmost.js'
@@ -333,7 +333,7 @@ export const DEGRADATION_CODES = [
   // Where a page ended up.
   'folderBecamePage', 'trashNotImported', 'nestingFlattened',
   // What the importer changed in a body.
-  'titleHeadingRemoved',
+  'titleHeadingRemoved', 'asideBecameCallout', 'calloutIconKeptAsLink',
   // A single HTML or DOCX file.
   'htmlElementFlattened', 'remoteImageKept', 'docxImageUnsupported', 'docxContentDropped',
 ] as const
@@ -900,6 +900,15 @@ export function prepareFiles(entries: Record<string, Uint8Array>): PreparedImpor
       if (meta?.icon) docmostDegradations.push(iconDegradation(node.title || node.dir, meta.icon))
     }
   }
+  // Notion's callouts arrive as `<aside>`.
+  const asideDegradations: ImportDegradation[] = []
+  if (sourceKind === 'notion') {
+    for (const node of walkNodes(ir.roots)) {
+      const converted = convertNotionAsides(node.markdown, { title: node.title })
+      node.markdown = converted.markdown
+      asideDegradations.push(...converted.degraded)
+    }
+  }
   // Our own export writes bodies as they are, so only other sources repeat the title.
   const titleDegradations = ir.hasManifest ? [] : dropRepeatedTitles(nodes)
   // Files not already claimed by a page become shared attachments, so `![[file]]` can resolve.
@@ -926,7 +935,7 @@ export function prepareFiles(entries: Record<string, Uint8Array>): PreparedImpor
         })),
       ...(trashed ? [{ node: '.trash', code: 'trashNotImported', what: 'notes in the trash were not imported',
         detail: `${trashed} note(s)`, params: { count: trashed } } satisfies ImportDegradation] : []),
-      ...titleDegradations, ...csvDegradations, ...confluenceDegradations, ...docmostDegradations, ...canvasDegradations(Object.keys(files)),
+      ...titleDegradations, ...asideDegradations, ...csvDegradations, ...confluenceDegradations, ...docmostDegradations, ...canvasDegradations(Object.keys(files)),
     ],
     // Counted after the Notion branch, which can add a database root of its own.
     nodeCount: walkNodes(ir.roots).length,
