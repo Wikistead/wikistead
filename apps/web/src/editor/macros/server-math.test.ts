@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import { renderMarkdownToHtml, findMathSpans, renderMathHtml } from "@wikistead/macro-render";
 
 // Math and task lists in the DOM-free renderer used by export, public pages and print. The math
-// delimiter rules mirror the editor's findMath (live-preview/math.ts).
-describe("math spans on the static path (mirrors the editor's rules)", () => {
+// delimiter rules are the editor's: both use findMathSpans.
+describe("math spans on the static path", () => {
   const texOf = (s: string) => findMathSpans(s).map((m) => `${m.display ? "block" : "inline"}:${m.tex}`);
 
   it("finds inline and block math", () => {
@@ -15,6 +15,14 @@ describe("math spans on the static path (mirrors the editor's rules)", () => {
     expect(texOf("it costs $5 and $6 total"), "closing $ preceded by a space").toEqual([]);
     expect(texOf("$5 and$6"), "opening $ followed by a digit is fine, but the pair must not span prose").toEqual([]);
     expect(texOf("$100$200"), "closing $ runs into a digit").toEqual([]);
+  });
+
+  it("never starts or ends math at a dollar sign in code or an address", async () => {
+    const shown = async (md: string) => (await renderMarkdownToHtml(md)).value;
+    expect(await shown("Set `$HOME` and `$PATH` here.")).toBe("<p>Set <code>$HOME</code> and <code>$PATH</code> here.</p>");
+    expect(await shown("Costs $5 and `$X` then")).toBe("<p>Costs $5 and <code>$X</code> then</p>");
+    expect(await shown("**`$A`** then $x^2$ and `$B`")).toMatch(/<code>\$A<\/code><\/strong> then <span class="katex">.*<\/span> and <code>\$B<\/code>/);
+    expect(await shown("[a](https://x.example/$b) or `$c`")).toContain("or <code>$c</code>");
   });
 
   it("respects an escaped delimiter", () => {
