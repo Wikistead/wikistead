@@ -30,6 +30,7 @@ async function expectCloseInCorner(page: Page, testId: string) {
 
 // A narrow header folds its actions into the overflow menu.
 async function headerAction(page: Page, testId: string) {
+  await expect(page.locator("[role=menu]")).toHaveCount(0); // by attribute: an open dialog hides the fading menu from getByRole
   const action = page.getByTestId(testId);
   if (!(await action.isVisible())) await page.getByRole("button", { name: "More actions" }).click();
   await action.click();
