@@ -86,20 +86,29 @@ export function splitPipeRow(line: string): string[] {
 }
 const isDelim = (cells: string[]) => cells.length > 0 && cells.every((c) => /^:?-+:?$/.test(c));
 
-// Row 0 is the header and all spans are 1.
+const delimAlign = (cell: string | undefined): CellStyle["align"] =>
+  !cell ? undefined : cell.startsWith(":") ? (cell.endsWith(":") && cell.length > 1 ? "center" : "left") : cell.endsWith(":") ? "right" : undefined;
+// The align of the delimiter row's columns, or null when `cells` is not a delimiter row.
+export function delimiterAligns(cells: string[]): CellStyle["align"][] | null {
+  return isDelim(cells) ? cells.map(delimAlign) : null;
+}
+
+// Row 0 is the header and all spans are 1. The outer pipes are optional. A column's align goes on each
+// of its cells, so it survives the :::table form.
 export function parsePipe(src: string): Grid {
   const lines = src.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("|"));
   const rows: string[][] = [];
   let hasHeader = false;
+  let aligns: CellStyle["align"][] = [];
   for (let i = 0; i < lines.length; i++) {
     const cells = splitPipeRow(lines[i]!);
-    if (i === 1 && isDelim(cells)) { hasHeader = true; continue; }
+    if (i === 1 && isDelim(cells)) { hasHeader = true; aligns = cells.map(delimAlign); continue; }
     rows.push(cells);
   }
   const ncols = rows.reduce((m, r) => Math.max(m, r.length), 0);
   return rows.map((r, ri) => {
     const out: (TCell | null)[] = [];
-    for (let c = 0; c < ncols; c++) out.push({ text: r[c] ?? "", header: hasHeader && ri === 0, colspan: 1, rowspan: 1 });
+    for (let c = 0; c < ncols; c++) out.push({ text: r[c] ?? "", header: hasHeader && ri === 0, colspan: 1, rowspan: 1, ...alignStyle(aligns[c]) });
     return out;
   });
 }
@@ -152,7 +161,15 @@ export function hasSpans(grid: Grid): boolean {
   return grid.some((row) => row.some((cell) => cell && (cell.colspan > 1 || cell.rowspan > 1)));
 }
 
-const hasStyle = (grid: Grid): boolean => grid.some((row) => row.some((c) => c && c.style));
+const alignStyle = (align: CellStyle["align"]): { style?: CellStyle } => (align ? { style: { align } } : {});
+// The align every cell of column `c` shares, if any. A pipe table can carry only that.
+function columnAlign(grid: Grid, c: number): CellStyle["align"] {
+  const aligns = new Set(grid.map((row) => row[c]).filter((cell) => !!cell).map((cell) => cell.style?.align));
+  return aligns.size === 1 ? [...aligns][0] : undefined;
+}
+// Style a pipe table can't carry.
+const hasStyle = (grid: Grid): boolean =>
+  grid.some((row) => row.some((cell, c) => cell?.style && (Object.keys(cell.style).some((k) => k !== "align") || cell.style.align !== columnAlign(grid, c))));
 // Pipes only have a header row 0.
 const complexHeader = (grid: Grid): boolean => grid.some((row, r) => r > 0 && row.some((c) => c && c.header));
 // Pipe rows are single-line.
@@ -174,12 +191,13 @@ export function toHtml(grid: Grid): string {
   return s + "</table>";
 }
 
+const DELIM = { none: "---", left: ":---", center: ":---:", right: "---:" };
 // Span-free grid. Row 0 is the header. A `|` in the text is escaped, or it would start a new cell.
 export function toPipe(grid: Grid): string {
   if (!grid.length) return "";
   const ncols = grid[0]!.length;
   const row = (cells: (TCell | null)[]) => "| " + cells.map((c) => (c ? c.text.replace(/\|/g, "\\|") : "")).join(" | ") + " |";
-  const out = [row(grid[0]!), "| " + Array(ncols).fill("---").join(" | ") + " |"];
+  const out = [row(grid[0]!), "| " + Array.from({ length: ncols }, (_, c) => DELIM[columnAlign(grid, c) ?? "none"]).join(" | ") + " |"];
   for (let r = 1; r < grid.length; r++) out.push(row(grid[r]!));
   return out.join("\n");
 }
@@ -212,7 +230,7 @@ export function unmergeAt(grid: Grid, r: number, c: number): Grid {
   for (let dr = 0; dr < rowspan; dr++) {
     for (let dc = 0; dc < colspan; dc++) {
       if (dr === 0 && dc === 0) continue;
-      g[r + dr]![c + dc] = { text: "", header, colspan: 1, rowspan: 1 };
+      g[r + dr]![c + dc] = { text: "", header, colspan: 1, rowspan: 1, ...alignStyle(columnAlign(grid, c + dc)) };
     }
   }
   origin.colspan = 1;
@@ -255,7 +273,7 @@ export function insertRowAt(grid: Grid, at: number): Grid {
       const cell = g[r]?.[c];
       if (cell) { if (r + cell.rowspan > at) { cell.rowspan += 1; inside = true; } break; }
     }
-    newRow.push(inside ? null : { text: "", header: false, colspan: 1, rowspan: 1 });
+    newRow.push(inside ? null : { text: "", header: false, colspan: 1, rowspan: 1, ...alignStyle(columnAlign(grid, c)) });
   }
   g.splice(at, 0, newRow);
   return normalizeGrid(g);
@@ -292,7 +310,7 @@ export function deleteRowAt(grid: Grid, at: number): Grid {
   return normalizeGrid(g);
 }
 
-// Pipe-representable: no spans, no cell style, no body header.
+// Pipe-representable: no spans, no body header, no cell style but a whole column's align.
 export function representableAsPipe(grid: Grid): boolean {
   return !hasSpans(grid) && !hasStyle(grid) && !complexHeader(grid) && !hasMultilineCell(grid);
 }
