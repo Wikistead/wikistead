@@ -2263,7 +2263,8 @@
       "docxContentDropped": "вміст Word, який не перенісся",
       "folderBecamePage": "папка стала сторінкою",
       "trashNotImported": "нотатки з кошика не імпортовано",
-      "nestingFlattened": "сторінку піднято вище: вкладеність занадто глибока"
+      "nestingFlattened": "сторінку піднято вище: вкладеність занадто глибока",
+      "titleHeadingRemoved": "вилучено заголовок, що повторював назву сторінки"
     },
     "degradedDetail": {
       "embedSizeDropped": "нотатка писала {{target}}|{{label}}; зображення прибуло, розмір — ні",

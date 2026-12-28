@@ -2212,7 +2212,8 @@
       "docxContentDropped": "conteúdo do Word que não foi transferido",
       "folderBecamePage": "a pasta se tornou uma página",
       "trashNotImported": "as notas da lixeira não foram importadas",
-      "nestingFlattened": "a página subiu de nível porque estava aninhada fundo demais"
+      "nestingFlattened": "a página subiu de nível porque estava aninhada fundo demais",
+      "titleHeadingRemoved": "título inicial que repetia o nome da página removido"
     },
     "degradedDetail": {
       "embedSizeDropped": "a nota escrevia {{target}}|{{label}}; a imagem chegou, o dimensionamento não",

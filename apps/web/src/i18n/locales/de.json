@@ -2212,7 +2212,8 @@
       "docxContentDropped": "Word-Inhalt, der nicht übernommen wurde",
       "folderBecamePage": "Ordner wurde zu einer Seite",
       "trashNotImported": "Notizen im Papierkorb wurden nicht importiert",
-      "nestingFlattened": "Seite eine Ebene höher eingeordnet, weil sie zu tief verschachtelt war"
+      "nestingFlattened": "Seite eine Ebene höher eingeordnet, weil sie zu tief verschachtelt war",
+      "titleHeadingRemoved": "Überschrift entfernt, die den Seitentitel wiederholte"
     },
     "degradedDetail": {
       "embedSizeDropped": "die Notiz schrieb {{target}}|{{label}}; das Bild kam herüber, die Größenangabe nicht",

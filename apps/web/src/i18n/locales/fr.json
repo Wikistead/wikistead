@@ -2212,7 +2212,8 @@
       "docxContentDropped": "contenu Word non repris",
       "folderBecamePage": "le dossier est devenu une page",
       "trashNotImported": "les notes de la corbeille n’ont pas été importées",
-      "nestingFlattened": "page remontée d’un niveau car elle était imbriquée trop profondément"
+      "nestingFlattened": "page remontée d’un niveau car elle était imbriquée trop profondément",
+      "titleHeadingRemoved": "titre de section répétant le titre de la page supprimé"
     },
     "degradedDetail": {
       "embedSizeDropped": "la note écrivait {{target}}|{{label}} ; l'image est arrivée, le dimensionnement non",

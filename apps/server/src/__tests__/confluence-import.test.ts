@@ -93,7 +93,7 @@ describe('a Confluence HTML export imports as Markdown', () => {
 
     expect(body, 'no raw HTML reached the body').not.toMatch(/<div|<table|<script/i)
 
-    expect(body, 'heading').toContain('# Runbook')
+    expect(body, 'the heading repeating the title is gone').not.toContain('# Runbook')
     // A link to `Other.html` must point at the page that file became.
     const onboardingId = rows.find((r) => r.title === 'Onboarding')!.id
     expect(body, 'the internal page link resolved').toContain(`[Onboarding](/p/${onboardingId})`)

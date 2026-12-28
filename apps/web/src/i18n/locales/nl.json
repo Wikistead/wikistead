@@ -2212,7 +2212,8 @@
       "docxContentDropped": "Word-inhoud die niet is meegekomen",
       "folderBecamePage": "map werd een pagina",
       "trashNotImported": "notities in de prullenbak zijn niet geïmporteerd",
-      "nestingFlattened": "pagina hoger geplaatst omdat ze te diep genest was"
+      "nestingFlattened": "pagina hoger geplaatst omdat ze te diep genest was",
+      "titleHeadingRemoved": "kop verwijderd die de paginatitel herhaalde"
     },
     "degradedDetail": {
       "embedSizeDropped": "de notitie schreef {{target}}|{{label}}; de afbeelding kwam aan, de dimensionering niet",

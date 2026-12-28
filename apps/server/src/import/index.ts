@@ -17,7 +17,7 @@ import { createPage, publishPage, deletePage, ancestorDepth, MAX_PAGE_DEPTH } fr
 import { noteNameOf, rewriteWikilinks, detectVaultDegradations, canvasDegradations, walkNodes, vaultAttachments, isIgnoredPath, convertVaultCallouts, isExcalidrawNote, convertExcalidrawNote } from './obsidian.js'
 import { looksLikeNotionExport, splitNotionName, notionFolderName, parseCsv, csvToMarkdownTable, databaseDegradation, rewriteNotionLinks } from './notion.js'
 import { looksLikeConfluenceExport, confluenceHtmlToMarkdown } from './confluence.js'
-import { linkKey } from './shared.js'
+import { linkKey, withoutRepeatedTitle } from './shared.js'
 import { looksLikeDocmostExport, parseDocmostManifest, collapseEmptySegments, splitDocmostTitle, rewriteDocmostLinks, absolutizeAttachmentRefs, docmostKey, iconDegradation, DOCMOST_MANIFEST } from './docmost.js'
 import type { DocmostLinkMaps } from './docmost.js'
 import { looksLikeOutlineExport, rewriteOutlineLinks, outlineKey, outlineDocIdOf, outlineLinkTargets, safeDecodeOnce } from './outline.js'
@@ -98,6 +98,8 @@ export interface ImportNode {
   excalidrawNote?: boolean
   /** The `slugId` a Docmost manifest gives this page, which its full-URL links point at. */
   docmostSlug?: string | null
+  /** True when a heading repeating the title was removed, which can leave the body empty. */
+  titleStripped?: boolean
   /** True when the source had no file for this page. Links do not resolve to it. */
   synthetic?: boolean
   /** An empty page standing for a folder of the source. Published only when a page under it is. */
@@ -330,6 +332,8 @@ export const DEGRADATION_CODES = [
   'sourcePageLinkKept', 'docmostIconDropped',
   // Where a page ended up.
   'folderBecamePage', 'trashNotImported', 'nestingFlattened',
+  // What the importer changed in a body.
+  'titleHeadingRemoved',
   // A single HTML or DOCX file.
   'htmlElementFlattened', 'remoteImageKept', 'docxImageUnsupported', 'docxContentDropped',
 ] as const
@@ -537,7 +541,7 @@ function pageKeyOf(url: string, fromDir: string): string {
 /** A page with text publishes unless its source was a draft. A folder page follows what is under it. */
 function isPublishable(node: ImportNode): boolean {
   if (node.folder) return node.children.some(isPublishable)
-  return node.published && node.markdown.trim() !== ''
+  return node.published && (node.markdown.trim() !== '' || !!node.titleStripped)
 }
 
 // Materialize an IR into pages in a space. Every node goes through `createPage`, so the usual `edit`
@@ -896,6 +900,8 @@ export function prepareFiles(entries: Record<string, Uint8Array>): PreparedImpor
       if (meta?.icon) docmostDegradations.push(iconDegradation(node.title || node.dir, meta.icon))
     }
   }
+  // Our own export writes bodies as they are, so only other sources repeat the title.
+  const titleDegradations = ir.hasManifest ? [] : dropRepeatedTitles(nodes)
   // Files not already claimed by a page become shared attachments, so `![[file]]` can resolve.
   const claimed = new Set<string>()
   for (const node of nodes) {
@@ -920,11 +926,24 @@ export function prepareFiles(entries: Record<string, Uint8Array>): PreparedImpor
         })),
       ...(trashed ? [{ node: '.trash', code: 'trashNotImported', what: 'notes in the trash were not imported',
         detail: `${trashed} note(s)`, params: { count: trashed } } satisfies ImportDegradation] : []),
-      ...csvDegradations, ...confluenceDegradations, ...docmostDegradations, ...canvasDegradations(Object.keys(files)),
+      ...titleDegradations, ...csvDegradations, ...confluenceDegradations, ...docmostDegradations, ...canvasDegradations(Object.keys(files)),
     ],
     // Counted after the Notion branch, which can add a database root of its own.
     nodeCount: walkNodes(ir.roots).length,
   }
+}
+
+/** Remove the heading that repeats a page's title, which the page already shows. */
+export function dropRepeatedTitles(nodes: readonly ImportNode[]): ImportDegradation[] {
+  const out: ImportDegradation[] = []
+  for (const node of nodes) {
+    const body = withoutRepeatedTitle(node.markdown, node.title)
+    if (body === null) continue
+    node.markdown = body
+    node.titleStripped = true
+    out.push({ node: node.title, code: 'titleHeadingRemoved', what: 'heading that repeats the page title removed' })
+  }
+  return out
 }
 
 /**

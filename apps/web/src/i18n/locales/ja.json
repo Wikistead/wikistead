@@ -2176,7 +2176,8 @@
       "docxContentDropped": "Word の内容の一部は取り込めませんでした",
       "folderBecamePage": "フォルダはページになりました",
       "trashNotImported": "ゴミ箱のノートは取り込んでいません",
-      "nestingFlattened": "階層が深すぎるため、ページを 1 つ上の階層に置きました"
+      "nestingFlattened": "階層が深すぎるため、ページを 1 つ上の階層に置きました",
+      "titleHeadingRemoved": "ページ名と同じ冒頭の見出しを削除しました"
     },
     "degradedDetail": {
       "embedSizeDropped": "元は {{target}}|{{label}} でした。画像そのものは入っています",

@@ -83,14 +83,14 @@ afterAll(async () => {
 }, 300_000)
 
 describe('Markdown and HTML through the synchronous route', () => {
-  it('stores a .md file verbatim as one page', async () => {
+  it('stores a .md file as one page, without the heading that repeats its name', async () => {
     const md = '# Field notes\n\nA [link](https://example.com).\n'
     const res = await postFile(SPACE, strToU8(md), 'Field notes.md')
     expect(res.statusCode, res.body).toBe(200)
     expect(res.json()).toMatchObject({ pagesCreated: 1 })
     const page = await pageTitled(SPACE, 'Field notes')
     expect(page, 'page should be titled after the file').toBeTruthy()
-    expect(await storedBody(page!.id)).toBe(md)
+    expect(await storedBody(page!.id)).toBe('A [link](https://example.com).\n')
   }, 120_000)
 
   it('strips executable HTML and stores a data PNG as an attachment', async () => {

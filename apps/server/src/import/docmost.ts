@@ -8,6 +8,7 @@
 //
 // Links are either relative paths or full URLs `…/s/<space>/p/<slugId>`, resolved via the manifest.
 import type { ImportDegradation } from './index.js'
+import { leadingHeading } from './shared.js'
 
 export const DOCMOST_MANIFEST = 'docmost-metadata.json'
 
@@ -87,11 +88,8 @@ export function collapseEmptySegments(files: Record<string, Uint8Array>): { file
  * body without it. A body that does not start with a heading is returned unchanged.
  */
 export function splitDocmostTitle(markdown: string): { title: string | null; body: string } {
-  const m = /^﻿?#[ \t]+([^\n]+?)[ \t]*(?:\n|$)/.exec(markdown)
-  if (!m) return { title: null, body: markdown }
-  const title = m[1]!.trim()
-  if (!title) return { title: null, body: markdown }
-  return { title, body: markdown.slice(m[0].length).replace(/^\n+/, '') }
+  const heading = leadingHeading(markdown)
+  return heading?.title ? heading : { title: null, body: markdown }
 }
 
 // The leading `!` is captured so embeds are left to the attachment passes.
