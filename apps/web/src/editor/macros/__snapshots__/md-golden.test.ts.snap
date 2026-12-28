@@ -31,7 +31,7 @@ exports[`golden corpus (byte-stable rendering) > SafeHtml sink golden (builtin r
 
 exports[`golden corpus (byte-stable rendering) > SafeHtml sink golden (no registry, plain markdown) 1`] = `
 "<hr>
-<h2>tags: <span>alpha, &quot;beta gamma&quot;</span></h2>
+<h2>tags: [alpha, &quot;beta gamma&quot;]</h2>
 <h1>H1 title</h1>
 <h2>H2 with <strong>bold</strong> and <code>code</code></h2>
 <h6>H6 small</h6>
