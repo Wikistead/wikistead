@@ -482,7 +482,7 @@ async function applyInviteRole(
     await auditIfEntitled(tx, tenant, {
       actor: `user:${invite.invited_by}`, action: 'invite.role_dropped',
       target: invite.role_id ? `role:${invite.role_id}` : `member:${sub}`,
-    }).catch(() => {})
+    })
     return
   }
   await assignRoleWithinTx(tx, fga, {
