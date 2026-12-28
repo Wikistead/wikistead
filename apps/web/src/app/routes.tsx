@@ -1909,18 +1909,19 @@ export function SpaceHomeRoute() {
  * Where "/" goes: the last visited page, else the first visible space (and its home page if readable).
  * A member with no space sees an empty state instead of a redirect loop.
  */
-function HomeLanding() {
+export function HomeLanding() {
   const { tenantId, sub } = useSession();
-  // The stored id is only a hint. A page since trashed or unshared 404s and falls back.
+  // The stored id is only a hint. A page since trashed or unshared 404s and falls back, so ask now: the
+  // cached answer may be from before.
   const [lastId] = useState(() => readLastPage(tenantId, sub));
-  const last = usePage(lastId ?? "");
+  const last = usePage(lastId ?? "", { refetchOnMount: "always" });
   const lastFailed = !!lastId && last.isError;
   useEffect(() => {
     // Only a 404 forgets the hint. A transient failure keeps it.
     if (lastFailed && (last.error as { status?: number } | null)?.status === 404) forgetLastPage(tenantId, sub, lastId!);
   }, [lastFailed, last.error, tenantId, sub, lastId]);
-  if (lastId && last.isPending) return <AppShell><FullPageLoader /></AppShell>;
-  if (lastId && last.data?.id) return <AppShell><Navigate to={`/p/${last.data.id}`} replace /></AppShell>;
+  if (lastId && !last.isFetchedAfterMount) return <AppShell><FullPageLoader /></AppShell>;
+  if (lastId && !lastFailed && last.data?.id) return <AppShell><Navigate to={`/p/${last.data.id}`} replace /></AppShell>;
   return <FirstSpaceLanding />;
 }
 

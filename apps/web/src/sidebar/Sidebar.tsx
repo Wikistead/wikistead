@@ -37,6 +37,7 @@ import {
 import { resolveSidebarSpace } from "./resolve-sidebar-space";
 import { apiFetch } from "../data/apiClient";
 import { useSession } from "../session/SessionProvider";
+import { forgetLastPage } from "../app/last-page";
 import { useActiveSpace } from "../app/ActiveSpace";
 import { RenameDialog, ConfirmDialog } from "../ui/dialogs";
 import { DeleteBacklinkWarning } from "../app/DeleteBacklinkWarning";
@@ -58,7 +59,7 @@ export const Sidebar = memo(SidebarImpl);
 function SidebarImpl() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { token, canonicalOrigin } = useSession();
+  const { token, canonicalOrigin, tenantId, sub } = useSession();
   const navigate = useNavigate();
   const { pageId } = useParams<{ pageId: string }>();
   const { activeSpaceId, setActiveSpaceId } = useActiveSpace();
@@ -254,6 +255,12 @@ function SidebarImpl() {
     });
   };
 
+  // "/" reopens the last page, so forget the removed one first.
+  const leaveRemovedPage = (id: string) => {
+    forgetLastPage(tenantId, sub, id);
+    navigate("/", { replace: true });
+  };
+
   // Trash without a confirm and offer Undo, since the trash keeps the page for 30 days. Permanent
   // delete appears only in spaces without a trash, behind a typed confirm.
   const trashPage = (d: PageTreeNode) => {
@@ -263,7 +270,7 @@ function SidebarImpl() {
     const wasOpen = d.pageId === pageId;
     deletePage.mutate({ pageId: d.pageId, spaceId }, {
       onSuccess: () => {
-        if (wasOpen) navigate("/", { replace: true });
+        if (wasOpen) leaveRemovedPage(d.pageId);
         notify.success(t("toast.pageTrashed"), {
           duration: 8000,
           action: {
@@ -538,7 +545,7 @@ function SidebarImpl() {
           if (deletingForever) {
             const wasOpen = deletingForever.id === pageId;
             directDeletePage.mutate({ pageId: deletingForever.id, spaceId: currentId! }, {
-              onSuccess: () => { notify.success(t("toast.pageDeletedForever")); if (wasOpen) navigate("/", { replace: true }); },
+              onSuccess: () => { notify.success(t("toast.pageDeletedForever")); if (wasOpen) leaveRemovedPage(deletingForever.id); },
               onError: problemToast(t),
             });
           }
