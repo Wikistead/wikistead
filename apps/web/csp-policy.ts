@@ -70,9 +70,8 @@ export function cspMetaPlugin(): Plugin {
 }
 
 // ── Excalidraw fonts, self-hosted ──────────────────────────────────────────────────────────────────
-// Excalidraw loads fonts from `window.EXCALIDRAW_ASSET_PATH`, falling back to the esm.sh CDN. Copying its
-// `dist/prod/fonts/` into the bundle avoids the third-party dependency and a `font-src` exception. The
-// path constant lives in `./excalidraw-asset-path.ts` so browser code can import it without `node:fs`.
+// Excalidraw loads fonts from `window.EXCALIDRAW_ASSET_PATH`. Copying its `dist/prod/fonts/` into the
+// bundle avoids the esm.sh CDN it uses otherwise, and a `font-src` exception. The path constant lives in `./excalidraw-asset-path.ts` so browser code can import it without `node:fs`.
 export { EXCALIDRAW_ASSET_PATH };
 
 /** The package's production entry is index.js under `dist/prod`, and its `fonts/` sibling is what ships. */
@@ -110,6 +109,25 @@ export function excalidrawFontsPlugin(): Plugin {
         const rel = relative(root, file).split(sep).join("/");
         this.emitFile({ type: "asset", fileName: `${EXCALIDRAW_ASSET_PATH.slice(1)}fonts/${rel}`, source: readFileSync(file) });
       }
+    },
+  };
+}
+
+// Excalidraw 0.18.1 adds its CDN as a second source for every font even when the asset path is set, and
+// the browser reports each one as blocked. Until a release includes the fix, make the same change as it does:
+// add the CDN only when there is no other source.
+// https://github.com/excalidraw/excalidraw/issues/12609
+// https://github.com/excalidraw/excalidraw/pull/12618
+const CDN_FONT_SOURCE = /(\w+)\.push\(new URL\((\w+),\s*(\w+)\.ASSETS_FALLBACK_URL\)\)/;
+
+export function excalidrawFontSourcePlugin(): Plugin {
+  return {
+    name: "wikistead:excalidraw-font-source",
+    apply: "build",
+    transform(code, id) {
+      if (!id.includes("/@excalidraw/excalidraw/dist/") || !code.includes("ASSETS_FALLBACK_URL")) return null;
+      if (!CDN_FONT_SOURCE.test(code)) this.error("Excalidraw's font source code has changed. Check whether this plugin is still needed.");
+      return { code: code.replace(CDN_FONT_SOURCE, "$1.length||$1.push(new URL($2,$3.ASSETS_FALLBACK_URL))"), map: null };
     },
   };
 }
