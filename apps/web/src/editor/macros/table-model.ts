@@ -68,11 +68,21 @@ export function htmlToCellText(html: string): string {
   return unesc(html.replace(/<br\s*\/?>/gi, "\n"));
 }
 
-function splitPipeRow(line: string): string[] {
+// Split a table row into trimmed cells, dropping the outer pipes.
+export function splitPipeRow(line: string): string[] {
   let s = line.trim();
   if (s.startsWith("|")) s = s.slice(1);
-  if (s.endsWith("|")) s = s.slice(0, -1);
-  return s.split("|").map((c) => c.trim());
+  if (s.endsWith("|") && !s.endsWith("\\|")) s = s.slice(0, -1); // trailing bar, but not an escaped \|
+  // Split on unescaped `|` only, then unescape.
+  const cells: string[] = [];
+  let cur = "";
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "\\" && s[i + 1] === "|") { cur += "|"; i++; continue; } // escaped pipe → literal
+    if (s[i] === "|") { cells.push(cur); cur = ""; continue; }
+    cur += s[i];
+  }
+  cells.push(cur);
+  return cells.map((c) => c.trim());
 }
 const isDelim = (cells: string[]) => cells.length > 0 && cells.every((c) => /^:?-+:?$/.test(c));
 
@@ -164,11 +174,11 @@ export function toHtml(grid: Grid): string {
   return s + "</table>";
 }
 
-// Span-free grid. Row 0 is the header.
+// Span-free grid. Row 0 is the header. A `|` in the text is escaped, or it would start a new cell.
 export function toPipe(grid: Grid): string {
   if (!grid.length) return "";
   const ncols = grid[0]!.length;
-  const row = (cells: (TCell | null)[]) => "| " + cells.map((c) => (c ? c.text : "")).join(" | ") + " |";
+  const row = (cells: (TCell | null)[]) => "| " + cells.map((c) => (c ? c.text.replace(/\|/g, "\\|") : "")).join(" | ") + " |";
   const out = [row(grid[0]!), "| " + Array(ncols).fill("---").join(" | ") + " |"];
   for (let r = 1; r < grid.length; r++) out.push(row(grid[r]!));
   return out.join("\n");

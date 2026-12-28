@@ -13,7 +13,7 @@ import {
 import { findFenceMacro, findDirectiveMacro, isDiagramFence, editModeOf, hasEditUI, asMacroSource, type FenceMacro, type MacroTheme, type MacroSource, type MacroTier, type EditUI, type EditUIController } from "../macros/registry";
 import { autoDemote } from "../macros/tier-cap";
 import { fenceLang, fenceBody, macroFenceAt, directiveMacroAt, directiveChainAt, tableBlockAt } from "../macros/fence";
-import { toHtml, toPipe, representableAsPipe, tableFence, tableAlignOf, type TableAlign } from "../macros/table-model";
+import { splitPipeRow, toHtml, toPipe, representableAsPipe, tableFence, tableAlignOf, type TableAlign } from "../macros/table-model";
 import { currentMacroTheme } from "../macros/theme";
 import { parseDirectiveOpen, resolveDirectiveRanges, serializeDirectiveAttrs } from "../macros/directive-parser";
 import { parseFrontmatterRange, FrontmatterWidget } from "./frontmatter";
@@ -1372,22 +1372,6 @@ class StandaloneImageWidget extends WidgetType {
   ignoreEvent() { return false; }
 }
 
-// Split a table row into trimmed cells, dropping the outer pipes.
-function splitTableRow(line: string): string[] {
-  let s = line.trim();
-  if (s.startsWith("|")) s = s.slice(1);
-  if (s.endsWith("|") && !s.endsWith("\\|")) s = s.slice(0, -1); // trailing bar, but not an escaped \|
-  // Split on unescaped `|` only, then unescape.
-  const cells: string[] = [];
-  let cur = "";
-  for (let i = 0; i < s.length; i++) {
-    if (s[i] === "\\" && s[i + 1] === "|") { cur += "|"; i++; continue; } // escaped pipe → literal
-    if (s[i] === "|") { cells.push(cur); cur = ""; continue; }
-    cur += s[i];
-  }
-  cells.push(cur);
-  return cells.map((c) => c.trim());
-}
 const isDelimiterRow = (cells: string[]) => cells.length > 0 && cells.every((c) => /^:?-+:?$/.test(c));
 
 // Destination of `[text](dest "title")`. Only http(s), mailto and relative URLs pass, so a link can
@@ -1440,7 +1424,7 @@ class TableWidget extends WidgetType {
     let inBody = false;
     for (const line of this.source.split("\n")) {
       if (!line.trim()) continue;
-      const cells = splitTableRow(line);
+      const cells = splitPipeRow(line);
       if (isDelimiterRow(cells)) { inBody = true; continue; } // the |---|---| separator
       const tr = document.createElement("tr");
       for (const c of cells) {
