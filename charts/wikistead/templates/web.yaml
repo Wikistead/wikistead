@@ -15,13 +15,17 @@ spec:
       {{- with .Values.image.pullSecrets }}
       imagePullSecrets: {{- toYaml . | nindent 8 }}
       {{- end }}
+      securityContext: {{- include "wikistead.podSecurityContext" (list .Values.web .) | nindent 8 }}
+      volumes: [{ name: tmp, emptyDir: {} }]
       containers:
         # Static nginx: the SPA bundle and nothing else. It reads no configuration and holds no
-        # secret, which is why nothing is mounted here.
+        # secret, so the only mount is its scratch space.
         - name: web
           image: {{ include "wikistead.image" (list .Values.web .) }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          ports: [{ containerPort: 80 }]
+          securityContext: {{- include "wikistead.securityContext" (list .Values.web .) | nindent 12 }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+          ports: [{ name: http, containerPort: 8080 }]
           {{- with .Values.web.resources }}
           resources: {{- toYaml . | nindent 12 }}
           {{- end }}
@@ -42,4 +46,4 @@ metadata:
   labels: {{- include "wikistead.labels" . | nindent 4 }}
 spec:
   selector: { app: {{ include "wikistead.fullname" . }}-web }
-  ports: [{ port: 80, targetPort: 80 }]
+  ports: [{ port: 80, targetPort: http }]

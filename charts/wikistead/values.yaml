@@ -18,6 +18,8 @@ server:
   replicas: 1
   image: { repository: wikistead-server, tag: "", digest: "" }
   resources: {}
+  podSecurityContext: {}   # merged over the chart-wide podSecurityContext below
+  securityContext: {}      # merged over the chart-wide securityContext below
   nodeSelector: {}
   tolerations: []
   affinity: {}
@@ -25,6 +27,8 @@ collab:
   replicas: 1
   image: { repository: wikistead-collab, tag: "", digest: "" }
   resources: {}
+  podSecurityContext: {}   # merged over the chart-wide podSecurityContext below
+  securityContext: {}      # merged over the chart-wide securityContext below
   nodeSelector: {}
   tolerations: []
   affinity: {}
@@ -32,9 +36,27 @@ web:
   replicas: 1
   image: { repository: wikistead-web, tag: "", digest: "" }
   resources: {}
+  podSecurityContext: {}   # merged over the chart-wide podSecurityContext below
+  securityContext: {}      # merged over the chart-wide securityContext below
   nodeSelector: {}
   tolerations: []
   affinity: {}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Security context
+#
+# For every pod that runs a Wikistead image: server, collab, web, the migration hook and the CronJobs. The
+# defaults meet the "restricted" Pod Security Standard. The user comes from each image (uid 1000, or 101
+# for web), so a platform that assigns its own, such as OpenShift, can do so. The bundled middleware is
+# not covered.
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile: { type: RuntimeDefault }
+securityContext:
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: { drop: [ALL] }
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Addresses

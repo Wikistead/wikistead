@@ -62,6 +62,9 @@ services:
   migrate:
     image: ghcr.io/wikistead/wikistead-server:${WIKISTEAD_VERSION:-0.4.2}
     command: ["node", "dist/migrate.js"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     environment:
       NODE_ENV: production
       DATABASE_URL: postgres://app:${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD in .env}@postgres:5432/app
@@ -162,12 +165,22 @@ services:
   web-shell:
     image: ghcr.io/wikistead/wikistead-web:${WIKISTEAD_VERSION:-0.4.2}
     command: ["sh", "-c", "cp /usr/share/nginx/html/index.html /shell/index.html"]
+    # The volume belongs to root, so this one copy runs as root, with no capabilities and no network.
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     volumes:
       - web-shell:/shell
     restart: "no"
 
   server:
     image: ghcr.io/wikistead/wikistead-server:${WIKISTEAD_VERSION:-0.4.2}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
     environment:
       # Outside production the server accepts the `dev-token` bearer.
       NODE_ENV: production
@@ -255,6 +268,10 @@ services:
 
   collab:
     image: ghcr.io/wikistead/wikistead-collab:${WIKISTEAD_VERSION:-0.4.2}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
     # Collab reads OPENFGA_STORE_ID but does not create the store. It starts after the server is
     # healthy and looks the store up by name, requiring exactly one match. A non-empty
     # OPENFGA_STORE_ID in .env skips the lookup.
@@ -282,8 +299,12 @@ services:
 
   web:
     image: ghcr.io/wikistead/wikistead-web:${WIKISTEAD_VERSION:-0.4.2}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
       interval: 5s
       timeout: 3s
       retries: 20

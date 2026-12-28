@@ -17,6 +17,8 @@ spec:
       {{- with .Values.image.pullSecrets }}
       imagePullSecrets: {{- toYaml . | nindent 8 }}
       {{- end }}
+      securityContext: {{- include "wikistead.podSecurityContext" (list .Values.collab .) | nindent 8 }}
+      volumes: [{ name: tmp, emptyDir: {} }]
       # The server creates the OpenFGA store on its first start, and collab only reads it.
       initContainers:
         {{- include "wikistead.waitFor" (dict "root" . "conditions" (list "model")) | nindent 8 }}
@@ -24,6 +26,8 @@ spec:
         - name: collab
           image: {{ include "wikistead.image" (list .Values.collab .) }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- include "wikistead.securityContext" (list .Values.collab .) | nindent 12 }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
           ports: [{ containerPort: 4100 }]
           # Config via envFrom, secrets one by one. Anonymous guests reach this pod over share-link
           # WebSockets, so it gets only the two secrets it reads and never the search key or storage

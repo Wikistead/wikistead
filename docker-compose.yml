@@ -78,6 +78,10 @@ services:
   # with index.html.
   server:
     build: { context: ., dockerfile: apps/server/Dockerfile }
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
     env_file: [.env]
     environment:
       NODE_ENV: production
@@ -124,6 +128,10 @@ services:
 
   collab:
     build: { context: ., dockerfile: apps/collab/Dockerfile }
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
     env_file: [.env]
     environment:
       NODE_ENV: production
@@ -143,6 +151,10 @@ services:
 
   web:
     build: { context: ., dockerfile: apps/web/Dockerfile }
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
     profiles: ["apps"]
 
   # Compose has no initContainers, so this one-shot service copies the shell the server injects head
@@ -150,6 +162,12 @@ services:
   web-shell:
     build: { context: ., dockerfile: apps/web/Dockerfile }
     command: ["sh", "-c", "cp /usr/share/nginx/html/index.html /shell/index.html"]
+    # The volume belongs to root, so this one copy runs as root, with no capabilities and no network.
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     volumes:
       - web-shell:/shell
     profiles: ["apps"]

@@ -12,6 +12,10 @@ recommended for everyone.
 If a script sends your identity provider's token as `Authorization: Bearer`, create an API key and use
 that instead. Without this it gets a 401. Scripts that already use an API key need no change.
 
+The web container now listens on port 8080 instead of 80. If you wrote your own proxy settings or manifests,
+change the port there. With Docker Compose, download `docker-compose.yml` and `Caddyfile` together with the new
+images, and restart the proxy at the end, as the guide says.
+
 ### Security
 
 - **Sign-in connections.** Changing the provider, client or claims of an existing connection, and
@@ -91,7 +95,9 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
 
 - Diagrams, embeds, images and page lists show one animated placeholder while they load, and a message with a
   retry button when they cannot be loaded.
-- The `server` and `collab` images run as an unprivileged user (uid 1000) instead of root.
+- The images run as an unprivileged user instead of root: uid 1000 for `server` and `collab`, uid 101 for
+  `web`. The compose files and the Helm chart also start them with a read-only file system. In the chart,
+  `podSecurityContext` and `securityContext` change these settings.
 - The images carry the standard OCI labels, including the commit they were built from.
 
 ### Removed

@@ -21,12 +21,14 @@ spec:
       {{- with .Values.image.pullSecrets }}
       imagePullSecrets: {{- toYaml . | nindent 8 }}
       {{- end }}
+      securityContext: {{- include "wikistead.podSecurityContext" (list dict .) | nindent 8 }}
       initContainers:
         {{- include "wikistead.waitFor" (dict "root" . "conditions" (list "database")) | nindent 8 }}
       containers:
         - name: migrate
           image: {{ include "wikistead.image" (list .Values.server .) }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- include "wikistead.securityContext" (list dict .) | nindent 12 }}
           command: ["node", "dist/migrate.js"]
           envFrom:
             - configMapRef: { name: {{ $full }}-config }

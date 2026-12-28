@@ -536,7 +536,9 @@ command makes it read the new one.
 ### Your own manifests
 
 Run the migration command from the new server image (see [Production](#production-kubernetes)), then roll
-`server`, `collab` and `web` to the same version. If you set `OPENFGA_MODEL_ID` yourself, `collab` uses it as
+`server`, `collab` and `web` to the same version. None of the images needs root or a writable root file
+system: `server` and `collab` run as uid 1000 and `web` as uid 101, which writes only under `/tmp`. They
+listen on 4000, 4100 and 8080. If you set `OPENFGA_MODEL_ID` yourself, `collab` uses it as
 given: change it to the id after `model=` in the server's `openfga-resolve:` start-up line, or remove the
 variable, and restart `collab`.
 

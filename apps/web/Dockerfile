@@ -31,8 +31,18 @@ RUN find apps/web/dist -type f \( -name '*.map' -o -iname '*.md' -o -iname '*.ma
 FROM nginx:alpine AS runtime-base
 
 FROM runtime-base AS runtime
+# nginx runs as its own user (uid 101) on port 8080, set up like nginxinc/nginx-unprivileged: no `user`
+# directive and the pid file under /tmp. The temporary directories are set in nginx.conf. The last two commands fail
+# the build if the base image's configuration no longer has the lines edited here.
+RUN sed -i -e '/^user  *nginx;/d' -e 's,^pid .*;,pid /tmp/nginx.pid;,' /etc/nginx/nginx.conf \
+ && grep -qx 'pid /tmp/nginx.pid;' /etc/nginx/nginx.conf \
+ && ! grep -q '^user ' /etc/nginx/nginx.conf
+# Replaces the base image's own value.
+LABEL maintainer="Wikistead"
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 # The security headers nginx.conf includes in every block that adds a header.
 COPY apps/web/security-headers.conf /etc/nginx/wikistead/security-headers.conf
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
 COPY LICENSE NOTICE /usr/share/licenses/wikistead/
+EXPOSE 8080
+USER 101:101

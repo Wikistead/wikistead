@@ -32,10 +32,12 @@ spec:
           {{- with .Values.image.pullSecrets }}
           imagePullSecrets: {{- toYaml . | nindent 12 }}
           {{- end }}
+          securityContext: {{- include "wikistead.podSecurityContext" (list dict .) | nindent 12 }}
           containers:
             - name: workspace-removal-sweep
               image: {{ include "wikistead.image" (list .Values.server .) }}
               imagePullPolicy: {{ .Values.image.pullPolicy }}
+              securityContext: {{- include "wikistead.securityContext" (list dict .) | nindent 16 }}
               command: ["node", "dist/scripts/workspace-removal-sweep.js"]
               envFrom:
                 - configMapRef: { name: {{ $full }}-config }
