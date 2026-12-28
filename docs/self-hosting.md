@@ -655,8 +655,8 @@ print nothing:
 docker volume ls -q --filter "label=com.docker.compose.project=$(docker compose config | sed -n 's/^name: //p')"
 ```
 
-If it prints volumes, they belong to an installation with the same directory name. Use another directory name rather
-than writing over them. Then:
+If it prints volumes, this machine already has an installation. Restore on another machine rather than writing over
+them. Then:
 
 ```bash
 docker compose create postgres seaweedfs
