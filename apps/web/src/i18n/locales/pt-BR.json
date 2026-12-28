@@ -154,6 +154,7 @@
     "apiKeyRevoked": "Chave de API revogada",
     "copied": "Link copiado para a área de transferência",
     "memberLinkCopied": "Link de membros copiado. Só membros deste espaço de trabalho podem abri-lo.",
+    "signOutFailed": "Não foi possível sair. Você continua conectado.",
     "actionFailed": "Ocorreu um erro",
     "taskToggleDirty": "Publique primeiro suas alterações em rascunho para marcar isso",
     "taskToggleNotStored": "Esta marcação não chegou ao servidor, então foi revertida. Verifique sua conexão e tente novamente.",

@@ -154,6 +154,7 @@
     "apiKeyRevoked": "API-sleutel ingetrokken",
     "copied": "Link gekopieerd naar klembord",
     "memberLinkCopied": "Ledenlink gekopieerd. Alleen leden van deze werkruimte kunnen hem openen.",
+    "signOutFailed": "Afmelden is mislukt. Je bent nog aangemeld.",
     "actionFailed": "Er is een fout opgetreden",
     "taskToggleDirty": "Publiceer eerst uw conceptwijzigingen om dit aan te vinken",
     "taskToggleNotStored": "Dit vinkje heeft de server niet bereikt, dus is teruggezet. Controleer uw verbinding en probeer opnieuw.",

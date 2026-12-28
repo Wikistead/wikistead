@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Toasts } from "../ui/toast";
 import { useTranslation } from "react-i18next";
 import { AuthCard } from "../app/AuthCard";
 import { Button } from "../ui/Button";
@@ -31,6 +32,7 @@ export function AccountDeletionHold({ scheduledFor, onKept, onSignOut }: {
   };
 
   return (
+    <>
     <AuthCard testId="account-deletion-hold">
       <h1 className="mb-2 text-xl font-semibold">{t("accountDeletion.title")}</h1>
       <p className="mb-4 text-sm text-fg-dim" data-testid="account-deletion-date">{t("accountDeletion.body", { date })}</p>
@@ -48,5 +50,8 @@ export function AccountDeletionHold({ scheduledFor, onKept, onSignOut }: {
         </Button>
       </div>
     </AuthCard>
+      {/* The app's own toaster is not mounted here. A failed sign-out is reported through it. */}
+      <Toasts />
+    </>
   );
 }
