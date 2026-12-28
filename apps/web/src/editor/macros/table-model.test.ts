@@ -45,10 +45,11 @@ describe("round-trips table-model in-cell newlines through <br>", () => {
     expect(htmlToCellText(cellTextToHtml(jp))).toBe(jp); // lossless, no <br> dup, no mojibake
   });
 
-  it("forces the :::table HTML tier for a multiline cell (a pipe would flatten the newline)", () => {
-    const multiline = [[{ text: "a\nb", header: false, colspan: 1, rowspan: 1 }]];
-    expect(representableAsPipe(multiline)).toBe(false);
-    expect(serialize(multiline).tier).toBe("html");
+  it("keeps a multiline cell in a pipe table as <br>", () => {
+    const grid = (text: string) => [[{ text, header: false, colspan: 1, rowspan: 1 }]];
+    expect(serialize(grid("a\nb"))).toEqual({ tier: "pipe", text: "| a<br>b |\n| --- |" });
+    // a pipe would change these: a newline in code, and `<br>` shown as text
+    for (const text of ["`a\nb`", "a<br>b"]) expect(serialize(grid(text)).tier).toBe("html");
     // a single-line grid still demotes to a pipe table
     const flat = [[{ text: "a", header: false, colspan: 1, rowspan: 1 }]];
     expect(representableAsPipe(flat)).toBe(true);

@@ -148,7 +148,13 @@ function wrapSource(src: string, node: MdNode): MdInlineSource {
 }
 
 // fnNumbers is null for nested bodies, which render footnotes literally.
-interface WalkState { src: string; sink: MdSink; fnNumbers: Map<string, number> | null; pendingBr?: boolean }
+interface WalkState {
+  src: string; sink: MdSink; fnNumbers: Map<string, number> | null; pendingBr?: boolean;
+  // Set inside a pipe table cell, where `<br>` is a line break. Collects the breaks found.
+  breaks?: { from: number; to: number }[];
+  // Set for cell text from walkCellMarkdown, where a newline is a line break.
+  newlineBreaks?: boolean;
+}
 
 // Splits `$…$` / `$$…$$` out of prose as `math` leaves, so both sinks agree on the delimiter rules.
 function emitProse(st: WalkState, s: string): void {
@@ -274,7 +280,15 @@ function walkInlineNode(st: WalkState, node: MdNode): void {
       return;
     }
     case "TaskMarker": st.sink.leaf("taskMarker", { checked: /x/i.test(txt(st.src, node)) }); return;
-    case "HardBreak": st.sink.leaf("br"); return;
+    case "HardBreak":
+      if (st.newlineBreaks && txt(st.src, node) !== "\n") { emitProse(st, txt(st.src, node)); return; } // a real CELL_BREAK character
+      st.sink.leaf("br");
+      return;
+    case "HTMLTag":
+      if (!st.breaks || !BR_TAG.test(txt(st.src, node))) { emitProse(st, txt(st.src, node)); return; }
+      st.breaks.push({ from: node.from, to: node.to });
+      st.sink.leaf("br");
+      return;
     case "Image": {
       const ref = attachmentImageRef(st.src, node);
       if (ref && st.sink.attachmentImage?.({ ...ref, source: atomSource(txt(st.src, node)) })) return;
@@ -316,6 +330,7 @@ function walkBlock(st: WalkState, node: MdNode): number | void {
     case "HorizontalRule": sink.leaf("hr"); return;
     case "Table": {
       sink.open("table");
+      const cellState: WalkState = { ...st, breaks: [] };
       let tbodyOpen = false;
       let width: number | null = null;
       for (let row = node.firstChild; row; row = row.nextSibling) {
@@ -333,7 +348,7 @@ function walkBlock(st: WalkState, node: MdNode): number | void {
         const role: MdOpenRole = isHeader ? "th" : "td";
         for (let i = 0; i < width; i++) {
           const cell = slots[i] ?? null;
-          sink.open(role); if (cell) walkInlineChildren(st, cell); sink.close(role);
+          sink.open(role); if (cell) walkInlineChildren(cellState, cell); sink.close(role);
         }
         sink.close("tr");
         if (isHeader) sink.close("thead");
@@ -417,6 +432,54 @@ export function walkInlineMarkdown(text: string, sink: MdSink): boolean {
   if (!para) return false;
   walkInlineChildren({ src: text, sink, fnNumbers: null }, para);
   return true;
+}
+
+const BR_TAG = /^<br\s*\/?>$/i;
+
+// A pipe table cell holds one line, so its line breaks are `<br>` tags. Editors work on the cell's text
+// instead, where a break is a newline. Cell text is inline only: `- x` and `# x` are plain text.
+// Parsed with CELL_BREAK for each newline. It is punctuation, as `<` and `>` are, so emphasis beside a
+// break resolves the same in both forms.
+const CELL_BREAK = "\u2027";
+const cellParser = mdParser.configure({
+  remove: [
+    "LinkReference", "IndentedCode", "FencedCode", "Blockquote", "HorizontalRule", "BulletList", "OrderedList",
+    "ATXHeading", "HTMLBlock", "SetextHeading", "Directive", "Table", "TaskList", "FootnoteDef", "HardBreak",
+  ],
+  parseInline: [{
+    name: "CellBreak",
+    before: "Escape",
+    parse: (cx, next, pos) => (next === CELL_BREAK.charCodeAt(0) ? cx.addElement(cx.elt("HardBreak", pos, pos + 1)) : -1),
+  }],
+});
+
+function walkCell(text: string, st: WalkState): void {
+  const para = cellParser.parse(text.replace(/\n/g, CELL_BREAK)).topNode.getChild("Paragraph");
+  if (para) walkInlineChildren(st, para);
+}
+
+// Walks the text of one table cell. A newline is a line break; a `<br>` tag is literal.
+export function walkCellMarkdown(text: string, sink: MdSink): void {
+  walkCell(text, { src: text, sink, fnNumbers: null, newlineBreaks: true });
+}
+
+const IGNORE: MdSink = { open() {}, close() {}, text() {}, leaf() {}, blockGap() {}, fence() {}, directive() {} };
+
+// A pipe cell's source to cell text: every `<br>` the renderers draw as a break becomes a newline.
+export function pipeCellToText(source: string): string {
+  if (!/<br/i.test(source)) return source;
+  const breaks: { from: number; to: number }[] = [];
+  walkCell(source, { src: source, sink: IGNORE, fnNumbers: null, newlineBreaks: true, breaks });
+  let out = "", at = 0;
+  for (const b of breaks) { out += source.slice(at, b.from) + "\n"; at = b.to; }
+  return out + source.slice(at);
+}
+
+// Cell text to a pipe cell's source, or null when it would read back as something else, such as a
+// newline inside a code span.
+export function textToPipeCell(text: string): string | null {
+  const source = text.replace(/\n/g, "<br>");
+  return pipeCellToText(source) === text ? source : null;
 }
 
 // Cells by position: each `|` closes a slot, and a slot without a TableCell is empty. Leading and

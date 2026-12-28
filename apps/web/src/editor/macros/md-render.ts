@@ -1,4 +1,4 @@
-import { parseFenceInfo, safeHref, walkMarkdown, walkInlineMarkdown, type MdSink, type MdOpenRole, type MdLeafRole, type MdRoleData, type MdInlineSource } from "@wikistead/macro-render";
+import { parseFenceInfo, safeHref, walkMarkdown, walkInlineMarkdown, walkCellMarkdown, type MdSink, type MdOpenRole, type MdLeafRole, type MdRoleData, type MdInlineSource } from "@wikistead/macro-render";
 import katex from "katex";
 import { parseDirectiveOpen } from "./directive-parser";
 import { findDirectiveMacro, findFenceMacro, isDiagramFence, type MacroContext, type MacroSource, type MacroTheme } from "./registry";
@@ -804,10 +804,17 @@ export function renderMarkdownToDom(src: string, baseOffset?: number, opts?: { s
 }
 
 // One line of inline Markdown to sanitized DOM.
-export function renderInlineMarkdownToDom(text: string, onInline?: OnInline): DocumentFragment {
+export function renderInlineMarkdownToDom(text: string): DocumentFragment {
   const frag = document.createDocumentFragment();
-  const rendered = walkInlineMarkdown(text, new DomSink(frag, onInline));
+  const rendered = walkInlineMarkdown(text, new DomSink(frag));
   if (!rendered && text) frag.appendChild(document.createTextNode(text)); // no paragraph: literal text
+  return frag;
+}
+
+// The text of a table cell to sanitized DOM.
+export function renderCellMarkdownToDom(text: string, onInline?: OnInline): DocumentFragment {
+  const frag = document.createDocumentFragment();
+  walkCellMarkdown(text, new DomSink(frag, onInline));
   return frag;
 }
 

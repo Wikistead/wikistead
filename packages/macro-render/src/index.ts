@@ -9,7 +9,7 @@ export { footnoteExtension } from "./footnote-ext.js";
 export { renderMarkdownToHtml, renderMarkdownToHtmlWithReport, mdParser } from "./render.js";
 export { findMathSpans, renderMathHtml, type MathSpan } from "./math.js";
 export type { MacroHtmlDescriptor, MacroHtmlRegistry } from "./render.js";
-export { walkMarkdown, walkInlineMarkdown, memberMentionId } from "./md-visitor.js";
+export { walkMarkdown, walkInlineMarkdown, walkCellMarkdown, pipeCellToText, textToPipeCell, memberMentionId } from "./md-visitor.js";
 export { readerText, readerSnippet } from "./reader-text.js";
 export { extractMemberMentions } from "./mentions.js";
 export type { MdSink, MdOpenRole, MdLeafRole, MdRoleData, MdInlineSource } from "./md-visitor.js";

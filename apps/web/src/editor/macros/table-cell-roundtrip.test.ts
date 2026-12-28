@@ -47,6 +47,13 @@ const CONSTRUCTS: [string, string][] = [
   ["mark around a mention", `**ask [@Alice](/members/${ID})**`],
   ["mark around math", "**$x$**"],
   ["line break", "one\ntwo"],
+  ["breaks at both ends", "\none\n\n"],
+  ["line break in a mark", "**one\ntwo**"],
+  ["line break in a link", "[one\ntwo](https://example.com)"],
+  ["newline in code", "`one\ntwo`"],
+  ["mention before a line break", `[@Alice](/members/${ID})\ntwo`],
+  ["block syntax with a line break", "- one\n- two"],
+  ["backslash before a line break", "one\\\ntwo"],
   ["block syntax", "- item"],
   ["heading syntax", "# h"],
 ];
