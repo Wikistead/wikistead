@@ -64,6 +64,7 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
   filled its console with errors. The fonts now come only from your own site.
 - The close button of a dialog no longer covers its title, callouts are readable in light and dark themes, code
   is readable when the system uses a dark theme, and avatar colours, the date under a title and the Vim cursor look right.
+- The browser tab icon can now be seen on a dark tab.
 - Exporting or printing a code block inside a list or a quote kept only its first line. The page itself
   was not affected.
 - The compose bundle ignored several documented settings when they were put in `.env`. It now passes
