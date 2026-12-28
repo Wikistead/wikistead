@@ -15,7 +15,7 @@ import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import postgres from 'postgres'
 import { requireAdminUrl } from '../db/admin-url.js'
-import { bootErrorTracking } from '@wikistead/hooks'
+import { runStoreCommand } from '../cli/run-store-command.js'
 
 const FINAL_EDITOR = 'define editor: [share_link, share_link with non_expired] or editor_member'
 const STEP_A_EDITOR = 'define editor: [user, group#member] or editor_member'
@@ -95,11 +95,8 @@ export async function countLegacyEditorTuples(fga: OpenFgaClient, spaceIds: stri
 
 const isMain = process.argv[1]?.endsWith('migrate-editor.ts')
 if (isMain) {
-  await bootErrorTracking('job:migrate-editor') // before anything the run can fail on
-  ;(async () => {
+  await runStoreCommand('migrate-editor', async ({ storeId }) => {
     const apiUrl = process.env.OPENFGA_API_URL ?? 'http://localhost:8080'
-    const storeId = process.env.OPENFGA_STORE_ID
-    if (!storeId) { console.error('OPENFGA_STORE_ID required'); process.exit(1) }
     const fga = new OpenFgaClient({ apiUrl, storeId })
 
     const dbUrl = requireAdminUrl('migrate-editor')
@@ -124,5 +121,5 @@ if (isMain) {
     const finalId = await writeModel(fga, final)
     console.log(`OPENFGA_MODEL_ID=${finalId}`)
     console.log('done: update OPENFGA_MODEL_ID and restart server and collab.')
-  })().catch((e) => { console.error(e); process.exit(1) })
+  }).catch((e) => { console.error(e); process.exit(1) })
 }

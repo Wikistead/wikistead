@@ -10,8 +10,8 @@
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { OpenFgaClient } from '@openfga/sdk'
-import { fgaClient, readObjectTuples, resolveFgaReadOnly, runInAuthzScope, SYSTEM_SCOPE } from '@wikistead/authz'
-import { bootErrorTracking } from '@wikistead/hooks'
+import { readObjectTuples, runInAuthzScope, SYSTEM_SCOPE } from '@wikistead/authz'
+import { runStoreCommand } from '../cli/run-store-command.js'
 import { acquireTenantDb, pool, registry } from '../db/index.js'
 import { isEffectivelyPrivate, lockPageRow, settlePageParent } from '../page-parent.js'
 
@@ -82,15 +82,15 @@ const LABELS: Record<ParentClass, string> = {
 
 const isMain = process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])
 if (isMain) {
-  await bootErrorTracking('job:page-parents-repair')
-  const apply = process.argv.includes('--apply')
-  // The server finds its own store at boot, so a deployment's environment often does not name one.
-  await resolveFgaReadOnly(process.env, { who: 'page-parents:repair' })
-  try {
-    const r = await runInAuthzScope(SYSTEM_SCOPE, () => repairPageParents(fgaClient, { apply }))
-    console.log(`page-parents:repair: ${r.workspaces} workspace(s), ${r.pages} page(s) read. ${apply ? 'Repaired what is listed under "repair".' : 'Nothing was changed; run with --apply to repair.'}`)
-    for (const c of [...REPAIRED_CLASSES, ...REPORTED_CLASSES]) console.log(`${LABELS[c]}: ${r.found[c].length}${r.found[c].length ? `\n  ${r.found[c].join('\n  ')}` : ''}`)
-  } finally {
-    await pool.end()
-  }
+  await runStoreCommand('page-parents-repair', async ({ fga }) => {
+    const apply = process.argv.includes('--apply')
+    // The server finds its own store at boot, so a deployment's environment often does not name one.
+    try {
+      const r = await runInAuthzScope(SYSTEM_SCOPE, () => repairPageParents(fga, { apply }))
+      console.log(`page-parents:repair: ${r.workspaces} workspace(s), ${r.pages} page(s) read. ${apply ? 'Repaired what is listed under "repair".' : 'Nothing was changed; run with --apply to repair.'}`)
+      for (const c of [...REPAIRED_CLASSES, ...REPORTED_CLASSES]) console.log(`${LABELS[c]}: ${r.found[c].length}${r.found[c].length ? `\n  ${r.found[c].join('\n  ')}` : ''}`)
+    } finally {
+      await pool.end()
+    }
+  })
 }

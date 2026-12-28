@@ -1,4 +1,5 @@
 import { captureError } from '@wikistead/hooks'
+import { describeFailure } from './failure-cause.js'
 import type { Sql } from 'postgres'
 import { pool } from '../db/pool.js'
 import { claimOutboxBatch, startOutboxDrainWorker } from '../db/outbox-lease.js'
@@ -62,6 +63,7 @@ export async function drainOutbox(
   const orphans = await dropOrphanedRows(claimed)
   const live = claimed.filter((row) => !orphans.has(row.id))
   let processed = 0
+  const causes: string[] = []
   for (const row of live) {
     try {
       const { vectorPending } = await reindexOne(driver, row.tenant_id, row.page_id, row.operation)
@@ -72,17 +74,20 @@ export async function drainOutbox(
       processed++
     } catch (err) {
       captureError(err, { tenantId: row.tenant_id, worker: 'search' })
+      causes.push(describeFailure(err))
       // Leave the row. It is retried after the stale window.
     }
   }
   // `claimed` distinguishes an empty queue from a batch that failed entirely.
-  lastDrain = { claimed: claimed.length, processed, dropped: orphans.size }
+  lastDrain = { claimed: claimed.length, processed, dropped: orphans.size, causes }
   return processed
 }
 
 // The outcome of the most recent drain, for callers that must tell an empty queue from a failed batch.
-let lastDrain = { claimed: 0, processed: 0, dropped: 0 }
-export const lastDrainOutcome = (): { claimed: number; processed: number; dropped: number } => lastDrain
+// `causes` has one redacted line per row that failed.
+export interface DrainOutcome { claimed: number; processed: number; dropped: number; causes: string[] }
+let lastDrain: DrainOutcome = { claimed: 0, processed: 0, dropped: 0, causes: [] }
+export const lastDrainOutcome = (): DrainOutcome => lastDrain
 
 // Deletes claimed rows whose tenant is gone and returns their ids. Uses the pool, with no tenant handle.
 async function dropOrphanedRows(claimed: ClaimedRow[]): Promise<Set<string>> {
