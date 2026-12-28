@@ -2250,9 +2250,9 @@
       "docxImageUnsupported": "{{type}}. Only PNG, JPEG, GIF and WebP pictures are imported.",
       "docxContentDropped": "{{kind}}",
       "folderBecamePage": "{{folder}}. An empty page holding the notes that were in the folder.",
-      "trashNotImported": "{{count}} note(s) in .trash",
+      "trashNotImported": "Notes in .trash: {{count}}",
       "nestingFlattened": "was under {{parent}}",
-      "asideBecameCallout": "{{count}} callout(s). Colors are not in the export.",
+      "asideBecameCallout": "Callouts: {{count}}. Colors are not in the export.",
       "calloutIconKeptAsLink": "{{url}}",
       "obsidianCommentKept": "The comments are still in the text. Remove them before you publish, or readers will see them.",
       "calloutTitleMoved": "{{title}}. A callout title here is plain text."

@@ -2247,9 +2247,9 @@
       "docxImageUnsupported": "{{type}}. Importiert werden nur PNG-, JPEG-, GIF- und WebP-Bilder.",
       "docxContentDropped": "{{kind}}",
       "folderBecamePage": "{{folder}}. Eine leere Seite, unter der die Notizen aus dem Ordner liegen.",
-      "trashNotImported": "{{count}} Notiz(en) in .trash",
+      "trashNotImported": "Notizen in .trash: {{count}}",
       "nestingFlattened": "lag unter {{parent}}",
-      "asideBecameCallout": "{{count}} Callout(s). Farben sind im Export nicht enthalten.",
+      "asideBecameCallout": "Callouts: {{count}}. Farben sind im Export nicht enthalten.",
       "calloutIconKeptAsLink": "{{url}}",
       "obsidianCommentKept": "Die Kommentare stehen noch im Text. Entfernen Sie sie vor dem Veröffentlichen, sonst sehen die Leser sie.",
       "calloutTitleMoved": "{{title}}. Callout-Titel können hier nur reinen Text enthalten."
