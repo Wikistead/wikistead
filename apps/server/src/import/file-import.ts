@@ -136,7 +136,7 @@ function singlePage(stem: string, page: ConvertedPage, sourceKind: 'file-html' |
   const dir = stem.replace(/^\.+/, '_')
   const entries: Record<string, Uint8Array> = { [`${dir}/index.md`]: strToU8(page.markdown) }
   for (const img of page.images) entries[`${dir}/${img.path}`] = img.bytes
-  const prepared = prepareFiles(entries)
+  const prepared = prepareFiles(entries, { comments: false })
   // The tree builder titles pages after their directory, so use the document's own title.
   const [node] = walkNodes(prepared.ir.roots)
   if (node) node.title = page.title

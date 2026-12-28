@@ -2176,7 +2176,7 @@
       "calloutTypeMapped": "提示框已显示为“备注”",
       "calloutExpanded": "已折叠的提示框已显示为展开状态",
       "dataviewKeptAsSource": "Dataview 查询已保留为其源代码",
-      "obsidianCommentKept": "Obsidian 注释（%%…%%）已保留为普通文本",
+      "obsidianCommentKept": "因包含 %% 注释，保留为草稿",
       "inlineDataviewKept": "行内 Dataview 表达式已保留为文本",
       "rawHtmlKept": "原始 HTML 已保留为文本",
       "blockIdLeft": "块标识符（^id）已留在文本中",
@@ -2232,7 +2232,8 @@
       "trashNotImported": ".trash 中的 {{count}} 条笔记",
       "nestingFlattened": "原来位于“{{parent}}”之下",
       "asideBecameCallout": "{{count}} 个。导出内容不包含颜色信息。",
-      "calloutIconKeptAsLink": "{{url}}"
+      "calloutIconKeptAsLink": "{{url}}",
+      "obsidianCommentKept": "注释仍在正文中。发布前请删除，否则读者会看到。"
     },
     "degradedTitle": "未能保留的内容",
     "degradedHint": "以下每一项都以其所在的页面命名，以便您决定要手动重做哪些内容。",

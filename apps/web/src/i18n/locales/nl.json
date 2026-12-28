@@ -2190,7 +2190,7 @@
       "calloutTypeMapped": "kader getoond als een notitie",
       "calloutExpanded": "ingeklapt kader getoond als geopend",
       "dataviewKeptAsSource": "Dataview-query bewaard als zijn bron",
-      "obsidianCommentKept": "Obsidian-opmerking (%%…%%) bewaard als gewone tekst",
+      "obsidianCommentKept": "als concept gelaten omdat de pagina %%-opmerkingen bevat",
       "inlineDataviewKept": "inline Dataview-expressie bewaard als tekst",
       "rawHtmlKept": "onbewerkte HTML bewaard als tekst",
       "blockIdLeft": "blok-ID (^id) achtergelaten in de tekst",
@@ -2249,7 +2249,8 @@
       "trashNotImported": "{{count}} notitie(s) in .trash",
       "nestingFlattened": "stond onder {{parent}}",
       "asideBecameCallout": "{{count}} callout(s). Kleuren zitten niet in de export.",
-      "calloutIconKeptAsLink": "{{url}}"
+      "calloutIconKeptAsLink": "{{url}}",
+      "obsidianCommentKept": "De opmerkingen staan nog in de tekst. Verwijder ze voor het publiceren, anders zien lezers ze."
     },
     "degradedTitle": "Wat niet heeft overleefd",
     "degradedHint": "Elk van deze items is genoemd naar de pagina waar het zich bevond, zodat u kunt beslissen wat u handmatig opnieuw wilt doen.",

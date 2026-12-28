@@ -2190,7 +2190,7 @@
       "calloutTypeMapped": "recuadro mostrado como una nota",
       "calloutExpanded": "recuadro plegado mostrado abierto",
       "dataviewKeptAsSource": "consulta Dataview conservada como su fuente",
-      "obsidianCommentKept": "comentario de Obsidian (%%…%%) conservado como texto normal",
+      "obsidianCommentKept": "se dejó como borrador porque tiene comentarios %%",
       "inlineDataviewKept": "expresión Dataview en línea conservada como texto",
       "rawHtmlKept": "HTML sin procesar conservado como texto",
       "blockIdLeft": "identificador de bloque (^id) dejado en el texto",
@@ -2250,7 +2250,8 @@
       "trashNotImported": "{{count}} nota(s) en .trash",
       "nestingFlattened": "estaba dentro de {{parent}}",
       "asideBecameCallout": "{{count}} destacado(s). Los colores no vienen en la exportación.",
-      "calloutIconKeptAsLink": "{{url}}"
+      "calloutIconKeptAsLink": "{{url}}",
+      "obsidianCommentKept": "Los comentarios siguen en el texto. Quítalos antes de publicar o los lectores los verán."
     },
     "degradedTitle": "Lo que no sobrevivió",
     "degradedHint": "Cada uno de estos elementos está nombrado con la página donde se encontraba, para que pueda decidir qué rehacer a mano.",

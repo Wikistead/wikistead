@@ -69,3 +69,15 @@ export function withoutRepeatedTitle(markdown: string, title: string): string | 
   const heading = leadingHeading(markdown)
   return heading && plain(heading.title) === plain(title) ? heading.body : null
 }
+
+/**
+ * Whether the text holds an Obsidian comment, which its author does not see when reading: a `%%` pair,
+ * or one `%%` opening a line, which hides the rest of the note. Signs shown in code or escaped do not
+ * count.
+ */
+export function hasObsidianComment(markdown: string): boolean {
+  const masked = maskCode(markdown)
+  const marks = [...masked.matchAll(/(?<!\\)%%/g)]
+  return marks.length > 1
+    || marks.some((m) => /^[ \t>]*$/.test(masked.slice(masked.lastIndexOf('\n', m.index) + 1, m.index)))
+}

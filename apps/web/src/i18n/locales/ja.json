@@ -2154,7 +2154,7 @@
       "calloutTypeMapped": "コールアウトをノートとして取り込みました",
       "calloutExpanded": "折りたたまれたコールアウトが開いた状態になりました",
       "dataviewKeptAsSource": "Dataview のクエリを、書いてあるままの文字として残しました",
-      "obsidianCommentKept": "Obsidian のコメント（%%…%%）を、ふつうの文字として残しました",
+      "obsidianCommentKept": "%% コメントがあるため、下書きのままにしました",
       "inlineDataviewKept": "文中の Dataview 式を、文字として残しました",
       "rawHtmlKept": "HTML のタグを、文字として残しました",
       "blockIdLeft": "ブロック識別子（^id）が本文に残りました",
@@ -2210,7 +2210,8 @@
       "trashNotImported": ".trash 内のノート {{count}} 件",
       "nestingFlattened": "元は「{{parent}}」の下にありました",
       "asideBecameCallout": "{{count}} 件。色の情報はエクスポートに含まれていません",
-      "calloutIconKeptAsLink": "{{url}}"
+      "calloutIconKeptAsLink": "{{url}}",
+      "obsidianCommentKept": "コメントは本文に残っています。そのまま公開すると読者に見えるので、公開する前に削除してください"
     },
     "degradedTitle": "そのままの形では入らなかったもの",
     "degradedHint": "それぞれ元のページと合わせて示しています。手作業で直すものを決める参考にしてください。",

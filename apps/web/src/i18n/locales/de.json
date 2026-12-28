@@ -2190,7 +2190,7 @@
       "calloutTypeMapped": "Hinweisbox als Notiz angezeigt",
       "calloutExpanded": "eingeklappte Hinweisbox offen angezeigt",
       "dataviewKeptAsSource": "Dataview-Abfrage als Quelltext beibehalten",
-      "obsidianCommentKept": "Obsidian-Kommentar (%%…%%) als gewöhnlicher Text beibehalten",
+      "obsidianCommentKept": "als Entwurf belassen, weil die Seite %%-Kommentare enthält",
       "inlineDataviewKept": "Inline-Dataview-Ausdruck als Text beibehalten",
       "rawHtmlKept": "rohes HTML als Text beibehalten",
       "blockIdLeft": "Blockkennung (^id) im Text belassen",
@@ -2247,7 +2247,8 @@
       "trashNotImported": "{{count}} Notiz(en) in .trash",
       "nestingFlattened": "lag unter {{parent}}",
       "asideBecameCallout": "{{count}} Callout(s). Farben sind im Export nicht enthalten.",
-      "calloutIconKeptAsLink": "{{url}}"
+      "calloutIconKeptAsLink": "{{url}}",
+      "obsidianCommentKept": "Die Kommentare stehen noch im Text. Entfernen Sie sie vor dem Veröffentlichen, sonst sehen die Leser sie."
     },
     "degradedTitle": "Was nicht erhalten blieb",
     "degradedHint": "Jedes davon ist mit der Seite benannt, auf der es stand, damit Sie entscheiden können, was Sie von Hand nachholen möchten.",

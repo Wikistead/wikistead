@@ -2190,7 +2190,7 @@
       "calloutTypeMapped": "callout shown as a note",
       "calloutExpanded": "collapsed callout shown open",
       "dataviewKeptAsSource": "Dataview query kept as its source text",
-      "obsidianCommentKept": "Obsidian comment (%%…%%) kept as ordinary text",
+      "obsidianCommentKept": "left as a draft because it has %% comments",
       "inlineDataviewKept": "inline Dataview expression kept as text",
       "rawHtmlKept": "raw HTML kept as text",
       "blockIdLeft": "block identifier (^id) left in the text",
@@ -2250,7 +2250,8 @@
       "trashNotImported": "{{count}} note(s) in .trash",
       "nestingFlattened": "was under {{parent}}",
       "asideBecameCallout": "{{count}} callout(s). Colors are not in the export.",
-      "calloutIconKeptAsLink": "{{url}}"
+      "calloutIconKeptAsLink": "{{url}}",
+      "obsidianCommentKept": "The comments are still in the text. Remove them before you publish, or readers will see them."
     },
     "degradedTitle": "What did not survive",
     "degradedHint": "Each of these is named with the page it was on, so you can decide what to redo by hand.",

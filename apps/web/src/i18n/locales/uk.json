@@ -2241,7 +2241,7 @@
       "calloutTypeMapped": "блок показано як примітку",
       "calloutExpanded": "згорнутий блок показано відкритим",
       "dataviewKeptAsSource": "запит Dataview збережено як вихідний текст",
-      "obsidianCommentKept": "коментар Obsidian (%%…%%) збережено як звичайний текст",
+      "obsidianCommentKept": "залишено чернеткою через коментарі %%",
       "inlineDataviewKept": "вбудований вираз Dataview збережено як текст",
       "rawHtmlKept": "необроблений HTML збережено як текст",
       "blockIdLeft": "ідентифікатор блока (^id) залишено в тексті",
@@ -2297,7 +2297,8 @@
       "trashNotImported": "Нотаток у .trash: {{count}}",
       "nestingFlattened": "була всередині «{{parent}}»",
       "asideBecameCallout": "Виносок: {{count}}. Кольорів в експорті немає.",
-      "calloutIconKeptAsLink": "{{url}}"
+      "calloutIconKeptAsLink": "{{url}}",
+      "obsidianCommentKept": "Коментарі залишилися в тексті. Видаліть їх перед публікацією, інакше читачі їх побачать."
     },
     "degradedTitle": "Що не збереглося",
     "degradedHint": "Кожен з цих елементів названо за сторінкою, на якій він знаходився, щоб ви могли вирішити, що переробити вручну.",
