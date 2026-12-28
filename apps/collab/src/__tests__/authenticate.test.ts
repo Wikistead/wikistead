@@ -2,7 +2,7 @@
 import { describe, it, expect, afterAll } from "vitest";
 import { mintMemberCollabToken, mintGuestToken } from "@wikistead/auth";
 import type { Capability } from "@wikistead/types";
-import { fgaClient, writeTuples, deleteTuples, deleteObjectTuples } from "@wikistead/authz";
+import { check, fgaClient, writeTuples, deleteTuples, deleteObjectTuples } from "@wikistead/authz";
 import { beforeAll } from "vitest";
 import { authenticate, parseDocName } from "../authenticate.js";
 
@@ -11,6 +11,7 @@ const cfg = { secret: process.env.GUEST_TOKEN_SECRET!, ttlSeconds: 300 };
 const PAGE = "collab-authz";
 const SUITE_SPACE = "collab-authz-space";
 const DOC = `t:tenant_dev:p:${PAGE}`;
+const DENIED = { reason: "access_denied" };
 const SUITE_TUPLES = [
   { user: "tenant:tenant_dev", relation: "tenant", object: `space:${SUITE_SPACE}` },
   { user: "user:dev-user", relation: "manager", object: `space:${SUITE_SPACE}` }, // manager => writable member
@@ -42,7 +43,7 @@ describe("authenticating a member collab token", () => {
 
   it("rejects a validly signed token for a subject with no FGA access", async () => {
     const token = await mintMemberCollabToken(cfg, { tenantId: "tenant_dev", sub: "collab-stranger", groups: [] });
-    await expect(authenticate({ token, documentName: DOC })).rejects.toThrow(/no access/);
+    await expect(authenticate({ token, documentName: DOC })).rejects.toMatchObject(DENIED);
   });
 
   it("dev-token bypass still works (dev only)", async () => {
@@ -50,8 +51,8 @@ describe("authenticating a member collab token", () => {
     expect(r.principal).toMatchObject({ kind: "member", userId: "dev-user" });
   });
 
-  // A view-only member is admitted read-only, so the server rejects writes whatever the client does.
-  it("admits a view-only member as read-only", async () => {
+  // The room holds the unpublished draft, which a viewer may not read over HTTP either.
+  it("refuses a view-only member", async () => {
     const VIEWER = "collab-viewonly";
     await writeTuples(fgaClient, [
       { user: `user:${VIEWER}`, relation: "view_direct", object: `page:${PAGE}` },
@@ -59,14 +60,36 @@ describe("authenticating a member collab token", () => {
     ]);
     try {
       const token = await mintMemberCollabToken(cfg, { tenantId: "tenant_dev", sub: VIEWER, groups: [] });
-      const r = await authenticate({ token, documentName: DOC });
-      expect(r.principal).toMatchObject({ kind: "member", userId: VIEWER });
-      expect(r.readOnly).toBe(true);
+      await expect(authenticate({ token, documentName: DOC })).rejects.toMatchObject(DENIED);
+      // The same person with edit is admitted, so the refusal is about the right and nothing else.
+      const edit = { user: `user:${VIEWER}`, relation: "edit_direct", object: `page:${PAGE}` };
+      await writeTuples(fgaClient, [edit]);
+      try {
+        expect((await authenticate({ token, documentName: DOC })).readOnly).toBe(false);
+      } finally {
+        await deleteTuples(fgaClient, [edit]).catch(() => {});
+      }
     } finally {
       await deleteTuples(fgaClient, [
         { user: `user:${VIEWER}`, relation: "view_direct", object: `page:${PAGE}` },
         { user: `user:${VIEWER}`, relation: "member", object: "tenant:tenant_dev" },
       ]).catch(() => {});
+    }
+  });
+
+  it("refuses a member who can only read because the page is public", async () => {
+    const READER = "collab-public-reader";
+    const tuples = [
+      { user: "user:*", relation: "view_base", object: `page:${PAGE}` },
+      { user: `user:${READER}`, relation: "member", object: "tenant:tenant_dev" },
+    ];
+    await writeTuples(fgaClient, tuples);
+    try {
+      expect(await check(fgaClient, `user:${READER}`, "view", { type: "page", id: PAGE })).toBe(true);
+      const token = await mintMemberCollabToken(cfg, { tenantId: "tenant_dev", sub: READER, groups: [] });
+      await expect(authenticate({ token, documentName: DOC })).rejects.toMatchObject(DENIED);
+    } finally {
+      for (const t of tuples) await deleteTuples(fgaClient, [t]).catch(() => {});
     }
   });
 });
@@ -76,17 +99,17 @@ describe("authenticating a member collab token", () => {
 describe("blocking a guest's reconnect after revoke", () => {
   const guestCfg = { secret: process.env.GUEST_TOKEN_SECRET!, ttlSeconds: 300 };
   const LINK = "collab-revoke-link";
-  const tuple = { user: `share_link:${LINK}`, relation: "view_direct", object: `page:${PAGE}` }; // view is computed → grant view_base
+  const tuple = { user: `share_link:${LINK}`, relation: "edit_direct", object: `page:${PAGE}` };
 
   it("admits a guest while the tuple exists and rejects the same token after deletion", async () => {
     await writeTuples(fgaClient, [tuple]);
     const token = await mintGuestToken(guestCfg, {
-      tenantId: "tenant_dev", shareLinkId: LINK, resource: { type: "page", id: PAGE }, capability: "view",
+      tenantId: "tenant_dev", shareLinkId: LINK, resource: { type: "page", id: PAGE }, capability: "edit",
     });
     try {
       const ok = await authenticate({ token, documentName: DOC });
       expect(ok.principal).toMatchObject({ kind: "guest", shareLinkId: LINK });
-      expect(ok.readOnly).toBe(true);
+      expect(ok.readOnly).toBe(false);
 
       await deleteTuples(fgaClient, [tuple]);
       await expect(authenticate({ token, documentName: DOC })).rejects.toThrow(/denied|expired|forbidden/);
@@ -96,9 +119,8 @@ describe("blocking a guest's reconnect after revoke", () => {
   });
 });
 
-// Edit guests write. View and comment guests are read-only, and a token claiming edit without edit
-// authority is denied.
-describe("deriving readOnly from the guest capability", () => {
+// Only an edit link joins, and only while it still has edit on the page.
+describe("which guest capability may join", () => {
   const guestCfg = { secret: process.env.GUEST_TOKEN_SECRET!, ttlSeconds: 300 };
   const LINK = "cap-link-collab";
   const editTuple = { user: `share_link:${LINK}`, relation: "edit_direct", object: `page:${PAGE}` };
@@ -116,26 +138,29 @@ describe("deriving readOnly from the guest capability", () => {
     await deleteTuples(fgaClient, [editTuple]).catch(() => {});
   });
 
-  it("admits a comment guest as read-only", async () => {
-    // Comments go over HTTP. Collab only distinguishes edit from non-edit, so it checks 'view'.
+  it("refuses view and comment guests", async () => {
     await writeTuples(fgaClient, [{ user: `share_link:${LINK}`, relation: "view_direct", object: `page:${PAGE}` }]);
-    const r = await authenticate({ token: await mint("comment"), documentName: DOC });
-    expect(r.readOnly).toBe(true);
+    for (const capability of ["view", "comment"] as const) {
+      await expect(authenticate({ token: await mint(capability), documentName: DOC }), capability).rejects.toMatchObject(DENIED);
+    }
     await deleteTuples(fgaClient, [{ user: `share_link:${LINK}`, relation: "view_direct", object: `page:${PAGE}` }]).catch(() => {});
+  });
+
+  it("refuses a view token even when its link was given edit", async () => {
+    await writeTuples(fgaClient, [editTuple]);
+    try {
+      await expect(authenticate({ token: await mint("view"), documentName: DOC })).rejects.toMatchObject(DENIED);
+    } finally { await deleteTuples(fgaClient, [editTuple]).catch(() => {}); }
   });
 
   it("denies a token claiming edit when the link has only view authority", async () => {
     await writeTuples(fgaClient, [viewTuple]);
     await expect(authenticate({ token: await mint("edit"), documentName: DOC })).rejects.toThrow(/denied|expired|forbidden|access/);
-    // The same link with a view token is admitted read-only.
-    const r = await authenticate({ token: await mint("view"), documentName: DOC });
-    expect(r.readOnly).toBe(true);
     await deleteTuples(fgaClient, [viewTuple]).catch(() => {});
   });
 });
 
-// A space share-link token admits the guest to any published page in the space, never to a page
-// outside it or after revoke.
+// A space view link reads every published page in the space over HTTP, and joins none of their rooms.
 describe("authenticating a space share-link token", () => {
   const guestCfg = { secret: process.env.GUEST_TOKEN_SECRET!, ttlSeconds: 300 };
   const SPACE = "sl-space-view";
@@ -143,7 +168,7 @@ describe("authenticating a space share-link token", () => {
   const spaceGrant = { user: `share_link:${LINK}`, relation: "viewer", object: `space:${SPACE}` };
   const pageInSpace = { user: `space:${SPACE}`, relation: "space", object: `page:${PAGE}` };
 
-  it("admits a space view guest to pages in the space and rejects others and after revoke", async () => {
+  it("refuses a space view guest, with the same reason for a page in the space and one outside it", async () => {
     // Delete one at a time: a batch delete aborts if any tuple is already gone.
     for (const t of [spaceGrant, pageInSpace]) await deleteTuples(fgaClient, [t]).catch(() => {});
     await writeTuples(fgaClient, [spaceGrant, pageInSpace]);
@@ -151,19 +176,10 @@ describe("authenticating a space share-link token", () => {
       tenantId: "tenant_dev", shareLinkId: LINK, resource: { type: "space", id: SPACE }, capability: "view",
     });
     try {
-      const r = await authenticate({ token, documentName: DOC });
-      expect(r.principal).toMatchObject({ kind: "guest", shareLinkId: LINK });
-      expect(r.readOnly).toBe(true);
-
-      // A page outside the space is rejected.
-      await expect(authenticate({ token, documentName: "t:tenant_dev:p:not-in-space-xyz" }))
-        .rejects.toThrow(/denied|expired|forbidden/);
-
-      // Revoke by deleting the space tuple, after which the same token is rejected.
-      await deleteTuples(fgaClient, [spaceGrant]);
-      await expect(authenticate({ token, documentName: DOC })).rejects.toThrow(/denied|expired|forbidden/);
+      expect(await check(fgaClient, `share_link:${LINK}`, "view", { type: "page", id: PAGE }, { current_time: new Date().toISOString() })).toBe(true);
+      await expect(authenticate({ token, documentName: DOC })).rejects.toMatchObject(DENIED);
+      await expect(authenticate({ token, documentName: "t:tenant_dev:p:not-in-space-xyz" })).rejects.toMatchObject(DENIED);
     } finally {
-      // One at a time: spaceGrant is already gone.
       for (const t of [spaceGrant, pageInSpace]) await deleteTuples(fgaClient, [t]).catch(() => {});
     }
   });

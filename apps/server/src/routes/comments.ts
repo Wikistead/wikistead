@@ -254,7 +254,11 @@ export interface CommentThread {
   comments: { id: string; body: string; authorSub: string; authorName: string | null; authorHasAvatar: boolean; createdAt: Date; editedAt: Date | null }[]
 }
 
-/** A page's threads (+ non-deleted comments), `view`-gated, most recent activity first. `cursor` is the raw position. */
+/**
+ * A page's threads (+ non-deleted comments), `view`-gated, most recent activity first. `cursor` is the raw position.
+ * An inline comment stores the text it was placed on, which can be unpublished. A reader without `edit` gets that
+ * quote only when the published page contains it.
+ */
 export async function listCommentThreads(
   deps: CommentDeps, args: { tenantId: string; pageId: string; actor: CommentActor; cursor?: string; limit?: number; status?: 'open' | 'resolved' },
 ): Promise<{ threads: CommentThread[]; nextCursor: string | null }> {
@@ -284,6 +288,10 @@ export async function listCommentThreads(
   const byThread = new Map<string, CommentRow[]>()
   for (const c of rows) (byThread.get(c.thread_id) ?? byThread.set(c.thread_id, []).get(c.thread_id)!).push(c)
   const oldest = page[page.length - 1]
+  const mayReadDraft = page.some((t) => t.quoted_text)
+    && await check(deps.fga, args.actor.subject, 'edit', { type: 'page', id: args.pageId }, args.actor.context)
+  const publishedMd = mayReadDraft ? '' : (await db.sql<[{ published_md: string | null }?]>`SELECT published_md FROM pages WHERE id = ${args.pageId}`)[0]?.published_md ?? ''
+  const quoteFor = (quote: string | null) => (quote && (mayReadDraft || publishedMd.includes(quote)) ? quote : null)
   // Author names are shown here, including to guests. Resolved on the caller's RLS handle, so
   // authors from another tenant resolve to null.
   const authorIds = await resolveAuthorIdentities(db, [...rows.map((c) => c.author_sub), ...page.map((t) => t.created_by)].filter((s): s is string => s != null))
@@ -291,7 +299,7 @@ export async function listCommentThreads(
     threads: page.map((t) => {
       const tby = authorFields(authorIds, t.created_by)
       return {
-        id: t.id, kind: t.kind, status: t.status, quotedText: t.quoted_text,
+        id: t.id, kind: t.kind, status: t.status, quotedText: quoteFor(t.quoted_text),
         anchorStart: b64(t.anchor_start), anchorEnd: b64(t.anchor_end),
         createdBy: t.created_by, createdByName: tby.name, createdByHasAvatar: tby.hasAvatar,
         createdAt: t.created_at, resolvedBy: t.resolved_by, resolvedAt: t.resolved_at,

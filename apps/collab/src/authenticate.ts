@@ -1,5 +1,8 @@
 // Authentication for collab rooms. One function handles every principal kind and derives authority
 // from OpenFGA, never from documentName or the token's claims.
+//
+// A room holds the page's unpublished draft and the names of the people in it, so joining needs `edit`,
+// the same right as reading the draft over HTTP. Everyone else reads the published page over HTTP.
 import {
   looksLikeGuestToken,
   verifyGuestToken,
@@ -98,20 +101,24 @@ export async function authenticate(args: { token: string; documentName: string }
 }
 
 async function authenticatePrincipal(args: { token: string; documentName: string }): Promise<AuthResult> {
-  const { tenantId, pageId, ephemeral } = parseDocName(args.documentName);
+  const { tenantId, pageId } = parseDocName(args.documentName);
   const token = args.token;
 
   // Members must belong to the room's tenant. The token's tenant claim is not enough: an OIDC token
   // from another tenant could otherwise join any public page's room and appear in presence.
-  const asMember = async (userId: string, groups: string[], readOnly: boolean, via?: "dev-token"): Promise<AuthResult> => {
+  const asMember = async (userId: string, groups: string[], via?: "dev-token"): Promise<AuthResult> => {
     assertAccess(await isTenantMember(fgaClient, userId, tenantId), "not a member of this tenant");
     assertAccess(!(await memberIsHeld(tenantId, userId)), "member is held");
-    return { principal: { kind: "member", tenantId, userId, groups, ...(via ? { via } : {}) }, readOnly };
+    return { principal: { kind: "member", tenantId, userId, groups, ...(via ? { via } : {}) }, readOnly: false };
+  };
+  const assertMemberEdits = async (sub: string): Promise<void> => {
+    const access = await checkMemberAccess(fgaClient, sub, { type: "page", id: pageId });
+    assertAccess(access !== null && !access.readOnly, "member may not edit this page");
   };
 
   // Dev-only bypass (disabled in production at the env level).
   if (process.env.NODE_ENV !== "production" && token === "dev-token") {
-    return asMember("dev-user", [], false, "dev-token");
+    return asMember("dev-user", [], "dev-token");
   }
 
   if (looksLikeGuestToken(token)) {
@@ -123,21 +130,20 @@ async function authenticatePrincipal(args: { token: string; documentName: string
       assert(false, "unsupported resource");
     }
     const capability = c.capability;
-    // Only edit links can write. View and comment guests join read-only (comments go through the
-    // HTTP API). Ephemeral rooms require edit. Revoked or expired links fail this check.
-    const needEdit = ephemeral || capability === "edit";
+    // View and comment links never join: they read the published page and comment over HTTP. An edit
+    // link still needs `edit` on this page, which also refuses a revoked or expired link.
+    assertAccess(capability === "edit", "an edit link is required");
     const allowed = await check(
       fgaClient,
       `share_link:${c.shareLinkId}`,
-      needEdit ? "edit" : "view",
+      "edit",
       { type: "page", id: pageId },
       { current_time: new Date().toISOString() },
     );
     assertAccess(allowed, "share_link access denied or expired");
-    if (ephemeral) assert(capability === "edit", "ephemeral room requires an edit link");
     return {
       principal: { kind: "guest", tenantId, shareLinkId: c.shareLinkId, capability, anonId: c.anonId },
-      readOnly: capability !== "edit",
+      readOnly: false,
       expiresAt: await readShareLinkExpiry(tenantId, c.shareLinkId),
     };
   }
@@ -146,10 +152,8 @@ async function authenticatePrincipal(args: { token: string; documentName: string
   if (looksLikeMemberCollabToken(token)) {
     const c = await verifyMemberCollabToken(guestCfg, token);
     assert(c.tenantId === tenantId, "tenant mismatch");
-    const access = await checkMemberAccess(fgaClient, c.sub, { type: "page", id: pageId });
-    assertAccess(access !== null, "member has no access to this page");
-    if (ephemeral) assert(!access.readOnly, "ephemeral room requires edit"); // co-editing = edit
-    return asMember(c.sub, c.groups, access.readOnly);
+    await assertMemberEdits(c.sub);
+    return asMember(c.sub, c.groups);
   }
 
   // OIDC bearer member token. A tenant claim, if present, must match the room's tenant by id or slug
@@ -160,10 +164,8 @@ async function authenticatePrincipal(args: { token: string; documentName: string
   // minted by this server and need no such check.
   assertAccess(!externalSubViolation(m.sub), "not a member of this tenant");
   assert(!m.tenantId || m.tenantId === tenantId || m.tenantId === (await tenantSlug(tenantId)), "tenant mismatch");
-  const access = await checkMemberAccess(fgaClient, m.sub, { type: "page", id: pageId });
-  assertAccess(access !== null, "member has no access to this page");
-  if (ephemeral) assert(!access.readOnly, "ephemeral room requires edit"); // co-editing = edit
-  return asMember(m.sub, m.groups, access.readOnly);
+  await assertMemberEdits(m.sub);
+  return asMember(m.sub, m.groups);
 }
 
 // Re-authorization of an open connection (driven by reauth.ts).
@@ -171,8 +173,8 @@ async function authenticatePrincipal(args: { token: string; documentName: string
 // Hocuspocus authenticates only at connect. This asks the same questions as authenticate() for the
 // principal on the connection's context and returns:
 //   "keep":      access still holds;
-//   "read-only": it was writable and lost only edit;
-//   "close":     it may no longer be in the room.
+//   "read-only": the workspace entered its removal window. The person still holds edit;
+//   "close":     it may no longer be in the room, which includes losing only edit.
 // Never widens access. A failing OpenFGA call throws (an outage is not a denial). The caller keeps
 // the connection and retries on the next pass.
 export type Reauth = "keep" | "read-only" | "close";
@@ -195,7 +197,7 @@ export async function reauthorize(
   const p = context.principal;
   if (p.tenantId !== tenantId) return "close";
   const page = { type: "page" as const, id: pageId };
-  const verdict = await reauthorizePrincipal(fga, p, readOnlyNow, tenantId, page, ephemeral, opts);
+  const verdict = await reauthorizePrincipal(fga, p, tenantId, page, opts);
   // A workspace entering its removal window turns writable connections read-only.
   if (verdict === "keep" && !readOnlyNow && (await inRemovalWindow(tenantId))) return ephemeral ? "close" : "read-only";
   return verdict;
@@ -204,20 +206,13 @@ export async function reauthorize(
 async function reauthorizePrincipal(
   fga: typeof fgaClient,
   p: AuthResult["principal"],
-  readOnlyNow: boolean,
   tenantId: string,
   page: { type: "page"; id: string },
-  ephemeral: boolean,
   opts: ReauthOptions,
 ): Promise<Reauth> {
-
   if (p.kind === "guest") {
-    const may = (capability: "edit" | "view") =>
-      check(fga, `share_link:${p.shareLinkId}`, capability, page, { current_time: new Date().toISOString() });
-    if (readOnlyNow) return (await may("view")) ? "keep" : "close";
-    if (await may("edit")) return "keep";
-    if (ephemeral) return "close"; // the ephemeral room requires edit
-    return (await may("view")) ? "read-only" : "close";
+    return (await check(fga, `share_link:${p.shareLinkId}`, "edit", page, { current_time: new Date().toISOString() }))
+      ? "keep" : "close";
   }
 
   // Member: tenant membership and holds first, as in authenticate().
@@ -232,7 +227,5 @@ async function reauthorizePrincipal(
   if (p.via === "dev-token" && process.env.NODE_ENV !== "production") return "keep";
   // An errored batch item means "could not answer", so keep the connection and retry.
   const access = await checkMemberAccess(fga, p.userId, page, { onItemError: "throw" });
-  if (access === null) return "close";
-  if (access.readOnly && !readOnlyNow) return ephemeral ? "close" : "read-only";
-  return "keep";
+  return access !== null && !access.readOnly ? "keep" : "close";
 }

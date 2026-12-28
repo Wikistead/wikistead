@@ -4,8 +4,8 @@
 // Any other loss of access (removed from a space, page made private, edit reduced to view) is
 // caught here by re-running reauthorize() (authenticate.ts):
 //   "close":     close the connection. The reconnect meets the connect check.
-//   "read-only": set readOnly at once (it is read per message), then close so the client
-//                 reconnects and learns it is read-only.
+//   "read-only": the workspace is being removed. Set readOnly at once (it is read per message),
+//                 then close so the client reconnects and learns it is read-only.
 //   "keep":      nothing.
 //
 // One pass every COLLAB_REAUTH_INTERVAL_MS (±25% jitter). Connections in a room that share a

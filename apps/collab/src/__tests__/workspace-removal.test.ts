@@ -1,6 +1,7 @@
 // The removal freeze has to hold on the collab socket too, which the HTTP request hook never sees.
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import postgres from "postgres";
+import { mintMemberCollabToken } from "@wikistead/auth";
 import { fgaClient, writeTuples, deleteTuples } from "@wikistead/authz";
 import { authenticate, reauthorize } from "../authenticate.js";
 
@@ -37,6 +38,28 @@ describe("collab honours the removal window", () => {
     await setWindow(T, true);
     expect((await authenticate({ token: "dev-token", documentName: DOC })).readOnly).toBe(true);
     expect((await authenticate({ token: "dev-token", documentName: OTHER_DOC })).readOnly).toBe(false);
+  });
+
+  it("admits an editor read-only inside the window, and refuses a viewer", async () => {
+    const page = "page:collab-wsremoval-page";
+    const people = ["wsremoval-editor", "wsremoval-viewer"];
+    const tuples = [
+      ...people.map((sub) => ({ user: `user:${sub}`, relation: "member", object: `tenant:${T}` })),
+      { user: `user:${people[0]}`, relation: "edit_direct", object: page },
+      { user: `user:${people[1]}`, relation: "view_direct", object: page },
+    ];
+    for (const t of tuples) await writeTuples(fgaClient, [t]).catch(() => {});
+    try {
+      await setWindow(T, true);
+      const [editor, viewer] = await Promise.all(people.map((sub) =>
+        mintMemberCollabToken({ secret: process.env.GUEST_TOKEN_SECRET!, ttlSeconds: 300 }, { tenantId: T, sub, groups: [] })));
+      const ctx = await authenticate({ token: editor, documentName: DOC });
+      expect(ctx.readOnly).toBe(true);
+      expect(await reauthorize(ctx, true, DOC)).toBe("keep");
+      await expect(authenticate({ token: viewer, documentName: DOC })).rejects.toMatchObject({ reason: "access_denied" });
+    } finally {
+      for (const t of tuples) await deleteTuples(fgaClient, [t]).catch(() => {});
+    }
   });
 
   it("refuses an ephemeral co-editing room inside the window", async () => {

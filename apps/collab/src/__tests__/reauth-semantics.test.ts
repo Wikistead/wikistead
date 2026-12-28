@@ -54,6 +54,12 @@ describe("a batch item error during re-authorization", () => {
     const { fga } = stubFga({ edit: { allowed: false }, view: { allowed: false } });
     expect(await reauthorize(member(), false, DOC, { fga })).toBe("close");
   });
+
+  it("closes when only view is left, whether the connection could write or not", async () => {
+    const { fga } = stubFga({ edit: { allowed: false }, view: { allowed: true } });
+    expect(await reauthorize(member(), false, DOC, { fga })).toBe("close");
+    expect(await reauthorize(member(), true, DOC, { fga })).toBe("close");
+  });
 });
 
 describe("dev-token bypass during re-authorization", () => {
