@@ -181,7 +181,9 @@ function walkInlineChildren(st: WalkState, parent: MdNode): void {
   };
   // Find math over the node's whole source. Searching per child would break up TeX, because the parser
   // splits text at every backslash `Escape`. Child nodes inside a span belong to the span.
-  const spans = findMathSpans(st.src.slice(parent.from, parent.to))
+  const literal: MdNode[] = [];
+  parent.cursor().iterate((n) => { if (n.name === "InlineCode" || n.name === "URL") literal.push(n.node); });
+  const spans = findMathSpans(st.src.slice(parent.from, parent.to), (i) => literal.some((n) => i + parent.from >= n.from && i + parent.from < n.to))
     .map((m) => ({ ...m, from: m.from + parent.from, to: m.to + parent.from }));
   const spanAt = (i: number) => spans.find((sp) => i >= sp.from && i < sp.to);
   // Emit source[pos, end) as prose, breaking out any math span it crosses.

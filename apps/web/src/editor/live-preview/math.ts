@@ -4,56 +4,22 @@ import { EditorView, Decoration, WidgetType, type DecorationSet } from "@codemir
 import { StateField, EditorState, RangeSetBuilder, type Range } from "@codemirror/state"
 import { syntaxTree } from "@codemirror/language"
 import katex from "katex"
+import { findMathSpans, type MathSpan } from "@wikistead/macro-render"
 import { displayMode, syntaxRevealsAt, selectionEverTouched, motionAtomProvider, observeBlockResize } from "./decorations"
 
-interface MathRange { from: number; to: number; tex: string; display: boolean }
-
-// Whether `pos` is inside code or a comment.
+// Whether `pos` is inside code, a comment or an address.
 function inCode(state: EditorState, pos: number): boolean {
   let n = syntaxTree(state).resolveInner(pos, 1)
   for (; n; n = n.parent as typeof n) {
     if (!n) break
-    if (/Code|Comment/.test(n.name)) return true
+    if (/Code|Comment|^URL$/.test(n.name)) return true
     if (!n.parent) break
   }
   return false
 }
 
-// Blocks are scanned first so `$$` is not read as two inline `$`. Inline math stays on one line.
-export function findMath(state: EditorState): MathRange[] {
-  const text = state.doc.toString()
-  const out: MathRange[] = []
-  const taken: [number, number][] = []
-  const overlaps = (a: number, b: number) => taken.some(([x, y]) => a < y && b > x)
-  const esc = (i: number) => i > 0 && text[i - 1] === "\\"
-  // Block $$…$$
-  for (let i = 0; i < text.length - 1; i++) {
-    if (text[i] === "$" && text[i + 1] === "$" && !esc(i)) {
-      let j = i + 2
-      while (j < text.length - 1 && !(text[j] === "$" && text[j + 1] === "$" && !esc(j))) j++
-      if (j < text.length - 1 && text[j] === "$" && text[j + 1] === "$") {
-        const from = i, to = j + 2, tex = text.slice(i + 2, j).trim()
-        if (tex && !inCode(state, from)) { out.push({ from, to, tex, display: true }); taken.push([from, to]) }
-        i = j + 1
-      }
-    }
-  }
-  // Pandoc rule so currency is not math: no space inside the delimiters and no digit after the closing
-  // one. Rejects "$5 and $6", accepts "$x^2$".
-  const nonWs = (c: string | undefined) => !!c && !/\s/.test(c)
-  const isDigit = (c: string | undefined) => !!c && c >= "0" && c <= "9"
-  for (let i = 0; i < text.length; i++) {
-    if (text[i] === "$" && !esc(i) && text[i + 1] !== "$" && !overlaps(i, i + 1) && nonWs(text[i + 1])) {
-      let j = i + 1
-      while (j < text.length && text[j] !== "$" && text[j] !== "\n") { if (text[j] === "\\") j++; j++ }
-      if (j < text.length && text[j] === "$" && !esc(j) && nonWs(text[j - 1]) && !isDigit(text[j + 1])) {
-        const from = i, to = j + 1, tex = text.slice(i + 1, j).trim()
-        if (tex && !overlaps(from, to) && !inCode(state, from)) { out.push({ from, to, tex, display: false }); taken.push([from, to]) }
-        i = j
-      }
-    }
-  }
-  return out.sort((a, b) => a.from - b.from)
+export function findMath(state: EditorState): MathSpan[] {
+  return findMathSpans(state.doc.toString(), (i) => inCode(state, i))
 }
 
 class MathWidget extends WidgetType {

@@ -1,15 +1,16 @@
 import katex from "katex";
 import { unsafeHtml, type SafeHtml } from "./safe-html.js";
 
-// Math for the static HTML renderer. The delimiter rules must match the editor's findMath
-// (live-preview/math.ts), including the Pandoc-style guards that keep prices from becoming math.
+// The delimiter rules for math, shared by the editor and the static HTML renderer. They include the
+// Pandoc-style guards that keep prices from becoming math.
 export interface MathSpan { from: number; to: number; tex: string; display: boolean }
 
-export function findMathSpans(text: string): MathSpan[] {
+/** `isLiteral(i)`: the `$` at `i` is inside code or an address, so it never delimits math. */
+export function findMathSpans(text: string, isLiteral: (i: number) => boolean = () => false): MathSpan[] {
   const out: MathSpan[] = [];
   const taken: [number, number][] = [];
   const overlaps = (a: number, b: number) => taken.some(([x, y]) => a < y && b > x);
-  const esc = (i: number) => i > 0 && text[i - 1] === "\\";
+  const esc = (i: number) => (i > 0 && text[i - 1] === "\\") || isLiteral(i);
 
   // Block $$…$$ first, so an inline scan can't chop one in half.
   for (let i = 0; i < text.length - 1; i++) {
