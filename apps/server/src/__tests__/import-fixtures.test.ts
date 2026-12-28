@@ -136,6 +136,18 @@ describe('Notion callouts', () => {
   }, 120_000)
 })
 
+describe('a Notion database inside a page', () => {
+  it('sits under that page with its rows under it, and the link goes to it', async () => {
+    const { page } = await importZip(zipFixture('notion-export'))
+    const tasks = page('Tasks')
+    expect(tasks.parent).toBe('Team Wiki')
+    expect(page('Paint wall').parent).toBe('Tasks')
+    expect(tasks.body).toContain('| Buy paint | Done |')
+    expect(page('Team Wiki').body).toContain(`[Tasks](/p/${tasks.id})`)
+    expect(page('Team Wiki').body).not.toContain('wks-attachment:')
+  }, 120_000)
+})
+
 describe('folders deeper than the page tree goes', () => {
   it('imports every note, putting the deepest beside each other, and says which moved', async () => {
     const dirs = Array.from({ length: MAX_PAGE_DEPTH + 3 }, (_, i) => `level${i}`).join('/')

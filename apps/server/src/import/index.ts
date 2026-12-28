@@ -432,6 +432,13 @@ function rewriteBody(
     const newId = attByRel.get(url) ?? attByName?.get(decodeAttUrl(url).split('/').pop()?.toLowerCase() ?? '')
     return newId ? `![${alt}](wks-attachment:${newId})` : m
   })
+  // Notion's page links come first: a database link ends in `.csv`, which the next pass would take
+  // for the CSV file.
+  if (notionHrefByHex && notionHrefByHex.size) {
+    const r = rewriteNotionLinks(md, notionHrefByHex)
+    md = r.markdown
+    report.deadCrossLinks += r.deadLinks
+  }
   // File links such as `[paper](attachments/paper.pdf)` become `wks-attachment:` links. This can only
   // happen here, once attachment ids exist, so unresolved file links are reported here too.
   md = md.replace(FILE_LINK, (m, text: string, url: string, offset: number) => {
@@ -458,11 +465,6 @@ function rewriteBody(
     report.deadCrossLinks++
     return m
   })
-  if (notionHrefByHex && notionHrefByHex.size) {
-    const r = rewriteNotionLinks(md, notionHrefByHex)
-    md = r.markdown
-    report.deadCrossLinks += r.deadLinks
-  }
   if (docmost) {
     // Runs before the wikilink pass so `reportSourcePageLinks` sees the final body.
     const r = rewriteDocmostLinks(md, wiki?.node.dir ?? '', docmost)
@@ -817,7 +819,10 @@ export function prepareFiles(entries: Record<string, Uint8Array>): PreparedImpor
   // Trashed notes, tool settings and archiver litter are not content. The trash is reported.
   const trashed = Object.keys(files).filter((p) => isIgnoredPath(p) && p.split('/').includes('.trash') && /\.md$/i.test(p)).length
   files = Object.fromEntries(Object.entries(files).filter(([p]) => !isIgnoredPath(p)))
-  const ir = buildIR(files, matchesAdapter('notion', Object.keys(files)) ? { folderNameOf: notionFolderName } : {})
+  const isNotion = matchesAdapter('notion', Object.keys(files))
+  // Written into the entries before the tree is built, so a database nests like any other page.
+  const databases = isNotion ? databasesToPages(files) : []
+  const ir = buildIR(files, isNotion ? { folderNameOf: notionFolderName } : {})
   if (ir.roots.length === 0) throw new ImportInvalidError('archive has no importable pages')
   const csvDegradations: ImportDegradation[] = []
   // The note name is what `[[…]]` refers to, so it is the default sourceRef.
@@ -851,7 +856,7 @@ export function prepareFiles(entries: Record<string, Uint8Array>): PreparedImpor
   }
 
   // Notion: detected by the 32-hex id suffix on file names.
-  if (matchesAdapter('notion', Object.keys(files))) {
+  if (isNotion) {
     sourceKind = 'notion'
     for (const node of nodes) {
       const { title, hex } = splitNotionName(noteNameOf(node.dir))
@@ -859,31 +864,13 @@ export function prepareFiles(entries: Record<string, Uint8Array>): PreparedImpor
       // Strip the id from the title but keep it as the link key.
       if (hex && title) node.title = title
     }
-    // A database (`<name> <hex>.csv` beside a folder of row pages) becomes one page with a GFM table
-    // and the rows as children. Views, filters and sorts are reported as lost. When both the view
-    // CSV and `_all.csv` exist, only `_all` (every row) is imported.
-    const csvPaths = Object.keys(files).filter((p) => /\.csv$/i.test(p))
-    const supersededByAll = new Set(
-      csvPaths.filter((p) => csvPaths.includes(p.replace(/\.csv$/i, '_all.csv'))),
-    )
-    for (const [path, bytes] of Object.entries(files)) {
-      if (!/\.csv$/i.test(path)) continue
-      if (supersededByAll.has(path)) continue
-      const base = path.replace(/(_all)?\.csv$/i, '')
-      const rows = parseCsv(strFromU8(bytes))
-      const { title, hex } = splitNotionName(base.slice(base.lastIndexOf('/') + 1))
-      const owner = nodes.find((n) => n.dir === base)
-      const table = csvToMarkdownTable(rows)
-      if (owner) {
-        // The folder is already a page: append the table to it.
-        owner.markdown = owner.markdown.trim() ? `${owner.markdown.trimEnd()}\n\n${table}\n` : `${table}\n`
-      } else {
-        ir.roots.push({
-          dir: base, title: title || base, markdown: `${table}\n`, published: true,
-          oldId: null, attachments: [], children: [], sourceRef: base, notionHex: hex,
-        })
-      }
-      csvDegradations.push(databaseDegradation(title || base, Math.max(0, rows.length - 1)))
+    for (const db of databases) {
+      const node = nodes.find((n) => n.dir === db.dir)
+      if (!node) continue
+      // The table is the page. The CSV stays with it, since a table cell cannot hold a line break.
+      node.published = true
+      node.attachments.push({ relPath: db.csvPath, name: baseName(db.csvPath), bytes: files[db.csvPath]!, mime: 'text/csv' })
+      csvDegradations.push(databaseDegradation(node.title, db.rows))
     }
   }
   if (sourceKind === 'docmost') {
@@ -940,6 +927,29 @@ export function prepareFiles(entries: Record<string, Uint8Array>): PreparedImpor
     // Counted after the Notion branch, which can add a database root of its own.
     nodeCount: walkNodes(ir.roots).length,
   }
+}
+
+/**
+ * Turn each Notion database (`<name> <hex>.csv` beside a folder of row pages) into a `.md` entry holding
+ * a GFM table, appended to the page of that name when there is one. Views, filters and sorts are lost.
+ * When both the view CSV and `_all.csv` exist, only `_all` (every row) is used. A CSV without an id in
+ * its name is a file someone attached, and stays one.
+ */
+function databasesToPages(files: Record<string, Uint8Array>): { dir: string; csvPath: string; rows: number }[] {
+  const out: { dir: string; csvPath: string; rows: number }[] = []
+  const csvPaths = Object.keys(files).filter((p) => /\.csv$/i.test(p))
+  const supersededByAll = new Set(csvPaths.filter((p) => csvPaths.includes(p.replace(/\.csv$/i, '_all.csv'))))
+  for (const csvPath of csvPaths) {
+    const dir = csvPath.replace(/(_all)?\.csv$/i, '')
+    if (supersededByAll.has(csvPath) || !splitNotionName(baseName(dir)).hex) continue
+    const rows = parseCsv(strFromU8(files[csvPath]!))
+    const target = files[`${dir}/index.md`] ? `${dir}/index.md` : `${dir}.md`
+    const above = files[target] ? strFromU8(files[target]!).trimEnd() : ''
+    const table = `${csvToMarkdownTable(rows)}\n`
+    files[target] = strToU8(above ? `${above}\n\n${table}` : table)
+    out.push({ dir, csvPath, rows: Math.max(0, rows.length - 1) })
+  }
+  return out
 }
 
 /** Remove the heading that repeats a page's title, which the page already shows. */
