@@ -495,6 +495,8 @@ Before any upgrade:
 2. Back up Postgres (the app database and the OpenFGA database), the object storage, and your secrets
    (`.env`, or the Kubernetes Secrets). Migrations only go forward, so the way back to an older version is
    to restore this backup.
+   If you go back to 0.4.1 with Docker Compose, `docker compose up -d` can stop with "server is unhealthy".
+   Wait 30 seconds and run it again.
 
 Expect a short interruption while the services restart. Sessions are kept in Postgres, so nobody has to sign
 in again, except once after the first upgrade to 0.4.2 or later: older versions kept sessions in Valkey.
