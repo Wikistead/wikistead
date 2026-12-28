@@ -13,7 +13,7 @@ import {
 import { findFenceMacro, findDirectiveMacro, isDiagramFence, editModeOf, hasEditUI, asMacroSource, type FenceMacro, type MacroTheme, type MacroSource, type MacroTier, type EditUI, type EditUIController } from "../macros/registry";
 import { autoDemote } from "../macros/tier-cap";
 import { fenceLang, fenceBody, macroFenceAt, directiveMacroAt, directiveChainAt, tableBlockAt } from "../macros/fence";
-import { splitPipeRow, delimiterAligns, toHtml, toPipe, representableAsPipe, tableFence, tableAlignOf, type TableAlign } from "../macros/table-model";
+import { splitPipeRow, delimiterAligns, tableSourceEditable, toHtml, toPipe, representableAsPipe, tableFence, tableAlignOf, type TableAlign } from "../macros/table-model";
 import { currentMacroTheme } from "../macros/theme";
 import { parseDirectiveOpen, resolveDirectiveRanges, serializeDirectiveAttrs } from "../macros/directive-parser";
 import { parseFrontmatterRange, FrontmatterWidget } from "./frontmatter";
@@ -82,7 +82,12 @@ function openTableEditing(view: EditorView, pos: number): boolean {
   const tb = tableBlockAt(view.state, pos);
   if (!tb) return false;
   // An explicit open mounts the rich table editor in every mode. Moving the caret in still shows raw.
-  view.dispatch({ effects: setMacroRenderActive.of({ from: tb.from, to: tb.to }) });
+  // A table the grid can't hold opens as raw source.
+  const raw = !tableSourceEditable(view.state.sliceDoc(tb.from, tb.to));
+  view.dispatch({
+    effects: setMacroRenderActive.of({ from: tb.from, to: tb.to, raw: raw || undefined }),
+    ...(raw ? { selection: EditorSelection.cursor(tb.from) } : {}),
+  });
   view.focus();
   return true;
 }
@@ -1963,7 +1968,7 @@ export function setTableAlign(view: EditorView, pos: number, align: FenceAlign):
   if (from == null) {
     if (align === "left") return;
     const blk = tableBlockAt(view.state, pos);
-    if (!blk || blk.tier !== "pipe") return;
+    if (!blk || blk.tier !== "pipe" || !tableSourceEditable(view.state.sliceDoc(blk.from, blk.to))) return;
     const insert = `${tableFence(align as TableAlign)}\n${toHtml(blk.grid)}\n:::`;
     view.dispatch({ changes: { from: blk.from, to: blk.to, insert }, userEvent: "input" });
     return;
@@ -1971,7 +1976,7 @@ export function setTableAlign(view: EditorView, pos: number, align: FenceAlign):
   // Left writes plain pipes again when the grid allows.
   if (align === "left") {
     const blk = tableBlockAt(view.state, pos);
-    if (blk && blk.tier === "html" && representableAsPipe(blk.grid)) {
+    if (blk && blk.tier === "html" && representableAsPipe(blk.grid) && tableSourceEditable(view.state.sliceDoc(blk.from, blk.to))) {
       view.dispatch({ changes: { from: blk.from, to: blk.to, insert: toPipe(blk.grid) }, userEvent: "input" });
       return;
     }
@@ -2097,8 +2102,8 @@ function mountNestedEditIsland(view: EditorView, slot: HTMLElement, sel: NestedS
   const clearAndRender = () => { view.dispatch({ effects: setNestedEditActive.of(null) }); view.focus(); };
   if (m.kind === "directive") {
     const macro = findDirectiveMacro(m.name) ?? noteCalloutMacro;
-    // :::table → in-editor WYSIWYG grid
-    if (macro.richEditUI?.present === "inline") {
+    // :::table → in-editor WYSIWYG grid. One the grid can't hold gets the source panel below.
+    if (macro.richEditUI?.present === "inline" && tableSourceEditable(doc.sliceString(m.from, to))) {
       const hostApi = makeInnerEditHost(view, m.from, to, tableTier);
       const ctrl = tableInlineEditor.mount(host, hostApi);
       host.querySelector('[data-testid="table-done"]')?.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); ctrl.destroy(); clearAndRender(); });
@@ -3263,8 +3268,9 @@ const RENDERERS: BlockRenderer[] = [
           ctx.addAtomic(Decoration.replace({ widget: new EditableEditUIWidget(from, to, editBody.join("\n"), macro.editUI, (b) => `${openLine}\n${b}\n${closeMark}`, ctx.macroTheme, macro.tier), block: true }), from, to);
           return false; // the inline editor owns the block
         }
-        if (macro.richEditUI?.present === "inline" && active && !active.raw && active.from <= from && active.to >= to && !ctx.state.readOnly) {
-          // `active.raw` (a peer is co-editing) falls through to raw source.
+        if (macro.richEditUI?.present === "inline" && active && active.from <= from && active.to >= to && !ctx.state.readOnly) {
+          // Raw source when asked for, or when the grid could not hold the table.
+          if (active.raw || !tableSourceEditable(doc.sliceString(from, to))) return false;
           ctx.addAtomic(Decoration.replace({ widget: new EditableTableWidget(from, to, doc.sliceString(from, to)), block: true }), from, to);
           return false; // skip inner nodes: the inline editor owns the block
         }
@@ -3513,14 +3519,15 @@ const RENDERERS: BlockRenderer[] = [
       // Raw while the cursor is inside. An explicit open mounts the table editor in every mode and wins over
       // the raw reveal.
       const active = ctx.state.field(macroRenderActiveField, false);
-      if (active && !active.raw && active.from <= from && active.to >= to && !ctx.state.readOnly) {
-        // `active.raw` (peer co-editing) falls through to raw pipes.
+      const editable = tableSourceEditable(doc.sliceString(from, to));
+      if (active && !active.raw && editable && active.from <= from && active.to >= to && !ctx.state.readOnly) {
+        // Otherwise falls through to raw pipes.
         ctx.addAtomic(Decoration.replace({ widget: new EditableTableWidget(from, to, doc.sliceString(from, to)), block: true }), from, to);
         return;
       }
       if (rangeRevealed(ctx.state, from, to)) {
         // Rich-editor pill on the raw state (Live only).
-        if (ctx.state.facet(displayMode) === "live") {
+        if (editable && ctx.state.facet(displayMode) === "live") {
           addRawPillContext(ctx, from, to);
           ctx.add(Decoration.widget({ widget: new MacroRawRichuiPill(from, openTableEditing, "table-richui-enter"), side: -1 }), from);
         }
