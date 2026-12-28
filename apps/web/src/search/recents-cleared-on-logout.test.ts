@@ -9,6 +9,7 @@ import { createRoot, type Root } from "react-dom/client";
 vi.mock("../data/apiClient", () => ({
   apiFetch: async (path: string) => (path === "/auth/me" ? { sub: "alice", tenantId: "t1" } : null),
   assetUrl: (p: string) => p,
+  SEAT_PAUSED_EVENT: "wks:seat-paused",
 }));
 
 const { SessionProvider, useSession } = await import("../session/SessionProvider");
