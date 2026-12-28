@@ -3629,7 +3629,6 @@ function buildDecorations(state: EditorState, themeOverride?: MacroTheme): {
   // After lezer's early close some fences are not DirectiveMark nodes and would show raw, so hide any
   // the resolver knows that fenceLineStarts lacks.
   for (const dir of resolveDirectiveRanges(state.doc.toString())) {
-    if (typeof window !== "undefined") { const w = window as unknown as { __pp?: unknown[] }; (w.__pp ??= []).push({ name: dir.name, from: dir.from, to: dir.to, closed: dir.closed, revealed: directiveRevealed(state, dir.name, dir.from, dir.to), nested: caretInNestedMacro(state, dir.from, dir.to) }); }
     // Same rule as DirectiveMark.
     if (directiveRevealed(state, dir.name, dir.from, dir.to) && !caretInNestedMacro(state, dir.from, dir.to)) continue; // editing this block → raw fences
     const openLine = state.doc.lineAt(dir.from);

@@ -113,20 +113,14 @@ export function pasteLinkify(): Extension {
     };
     const onPaste = (e: ClipboardEvent) => {
       const cd = e.clipboardData;
-      const dbg: Record<string, unknown> = {
-        fired: true, readOnly: view.state.readOnly, plainNext, hasClipboardData: !!cd, phase: "capture",
-        types: cd ? Array.from(cd.types) : [], plain: cd?.getData("text/plain"), htmlLen: cd?.getData("text/html")?.length ?? 0,
-      };
-      try { (window as unknown as { __wksPasteDebug?: unknown }).__wksPasteDebug = dbg; } catch { /* diag only */ }
-      if (view.state.readOnly) { dbg.result = "skip:readOnly"; return; }
-      if (plainNext) { plainNext = false; dbg.result = "skip:plainNext(Ctrl+Shift+V)"; return; }
-      if (!cd) { dbg.result = "skip:noClipboardData"; return; }
+      if (view.state.readOnly) return;
+      if (plainNext) { plainNext = false; return; }
+      if (!cd) return;
       // Leave the paste to a focused nested island. Testing `activeElement !== contentDOM` is too broad:
       // a context-menu paste can leave focus on the body.
       const ae = document.activeElement as HTMLElement | null;
-      dbg.activeElement = ae ? `${ae.tagName}.${ae.className}`.slice(0, 80) : null;
       const inNestedIsland = !!ae && ae !== view.contentDOM && !!ae.closest?.(".cm-lp-table, [data-testid=table-edit], .cm-lp-nested-edit-island, .cm-lp-slot-edit-island");
-      if (inNestedIsland) { dbg.result = "skip:nested-focus"; return; }
+      if (inNestedIsland) return;
       const sel = view.state.selection.main;
       // A whole block goes to a line boundary, since mid-line it would break the fence markers.
       if (sel.empty) {
@@ -147,7 +141,6 @@ export function pasteLinkify(): Extension {
             userEvent: "input.paste",
             scrollIntoView: true,
           });
-          dbg.result = "block-paste:line-boundary";
           return;
         }
       }
@@ -156,8 +149,7 @@ export function pasteLinkify(): Extension {
         html: cd.getData("text/html"),
         selectedText: view.state.sliceDoc(sel.from, sel.to),
       });
-      dbg.linkifyResult = md;
-      if (md == null) { dbg.result = "no-linkify:default-paste"; return; }
+      if (md == null) return;
       e.preventDefault();
       e.stopImmediatePropagation(); // keep CodeMirror from pasting it too
       // A URL over a selection inside a link replaces that link's URL instead of nesting.
@@ -171,12 +163,10 @@ export function pasteLinkify(): Extension {
             userEvent: "input.paste",
             scrollIntoView: true,
           });
-          dbg.result = "linkified:retargeted-existing-link";
           return;
         }
       }
       view.dispatch(view.state.replaceSelection(md), { scrollIntoView: true });
-      dbg.result = "linkified:inserted";
     };
     // CodeMirror copies the raw slice, cutting through hidden markers, so widen to whole links.
     const onCopyOrCut = (e: ClipboardEvent) => {
