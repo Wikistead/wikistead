@@ -76,3 +76,23 @@ test("typing beside an image keeps the image", async ({ browser }) => {
   await sleep(200);
   expect(await source(page)).toContain(`| see ${IMAGE} here |`);
 });
+
+test("entering a cell and leaving it changes nothing in the source", async ({ browser }) => {
+  const page = await (await newContext(browser)).newPage();
+  const row = `|ask ${MENTION}|b|`;
+  await openEditor(page, ["|A|B|", "|:---:|---|", row]);
+  await cellAt(page, 0).dblclick({ position: { x: 5, y: 5 } });
+  await expect(cellAt(page, 0)).toHaveAttribute("contenteditable", "true");
+  await page.keyboard.press("Enter");
+  await sleep(200);
+  await expect(cellAt(page, 0)).not.toHaveAttribute("contenteditable", "true");
+  // and by clicking away
+  await cellAt(page, 0).dblclick({ position: { x: 5, y: 5 } });
+  await cellAt(page, 1).click();
+  await sleep(200);
+  await expect(cellAt(page, 0)).not.toHaveAttribute("contenteditable", "true");
+  await cellAt(page, 1).click();
+  const src = await source(page);
+  expect(src).toContain("|:---:|---|");
+  expect(src).toContain(row);
+});

@@ -156,6 +156,20 @@ describe("the table editor", () => {
     return { written, td };
   }
 
+  it.each(["Enter", "Escape"])("writes nothing when a cell is left untouched with %s", (key) => {
+    const { written, td } = open();
+    td.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    expect(written).toEqual([]);
+    expect(td.hasAttribute("contenteditable")).toBe(false);
+    expect(td.textContent).toContain("ask @Alice");
+  });
+
+  it("writes nothing when an untouched cell loses focus", () => {
+    const { written, td } = open();
+    td.dispatchEvent(new FocusEvent("blur"));
+    expect(written).toEqual([]);
+  });
+
   it("writes the mention back with an edit beside it", () => {
     const { written, td } = open();
     td.prepend("please ");
