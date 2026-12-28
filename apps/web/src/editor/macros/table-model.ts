@@ -96,7 +96,7 @@ export function delimiterAligns(cells: string[]): CellStyle["align"][] | null {
 // Row 0 is the header and all spans are 1. The outer pipes are optional. A column's align goes on each
 // of its cells, so it survives the :::table form.
 export function parsePipe(src: string): Grid {
-  const lines = src.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("|"));
+  const lines = src.split("\n").map((l) => l.trim()).filter((l) => l.includes("|"));
   const rows: string[][] = [];
   let hasHeader = false;
   let aligns: CellStyle["align"][] = [];

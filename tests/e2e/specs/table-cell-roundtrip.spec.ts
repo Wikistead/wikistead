@@ -97,6 +97,20 @@ test("entering a cell and leaving it changes nothing in the source", async ({ br
   expect(src).toContain(row);
 });
 
+test("editing one cell keeps the pipes and align of the others", async ({ browser }) => {
+  const page = await (await newContext(browser)).newPage();
+  await openEditor(page, ["op | price", "--- | ---:", "`a \\| b` | 10", "x | y"]);
+  await expect(page.getByTestId("table-edit").locator("tr")).toHaveCount(3);
+  await cellAt(page, 2).dblclick({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("End");
+  await page.keyboard.type("|z");
+  await page.keyboard.press("Enter");
+  await sleep(200);
+  await expect(page.getByTestId("table-edit").locator("tr").nth(2).locator("td")).toHaveCount(2);
+  await expect(cellAt(page, 1)).toHaveCSS("text-align", "right");
+  expect(await source(page)).toContain(["| op | price |", "| --- | ---: |", "| `a \\| b` | 10 |", "| x\\|z | y |"].join("\n"));
+});
+
 test("a table with HTML the grid can't hold opens as source", async ({ browser }) => {
   const page = await (await newContext(browser)).newPage();
   const html = '<table><tr><th>a</th><td><strong>b</strong> <a href="https://example.com">link</a></td></tr></table>';
