@@ -207,7 +207,7 @@ describe('the Confluence macro people actually use converts', () => {
       { tenantId: TENANT, spaceId: SPACE, userId: USER, plan: 'free' },
     )
     const body = await bodyOfPage('Info')
-    expect(body, 'it becomes a note callout').toContain(':::note')
+    expect(body, 'it becomes an info callout').toContain(':::info')
     expect(body).toContain('Read this first.')
     expect(report.degraded.map((d) => d.detail ?? '').join(' '), 'and is not reported as unrepresentable')
       .not.toContain('information')

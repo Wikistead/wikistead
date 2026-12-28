@@ -16,7 +16,7 @@ import { sniffInlineKind } from '../routes/attachments.js'
 import { createPage, publishPage, deletePage, ancestorDepth, MAX_PAGE_DEPTH } from '../routes/pages.js'
 import { noteNameOf, rewriteWikilinks, detectVaultDegradations, canvasDegradations, walkNodes, vaultAttachments, isIgnoredPath, convertVaultCallouts, isExcalidrawNote, convertExcalidrawNote } from './obsidian.js'
 import { looksLikeNotionExport, splitNotionName, notionFolderName, parseCsv, csvToMarkdownTable, databaseDegradation, rewriteNotionLinks, convertNotionAsides } from './notion.js'
-import { looksLikeConfluenceExport, confluenceHtmlToMarkdown } from './confluence.js'
+import { looksLikeConfluenceExport, convertConfluenceArchive, type ConfluenceArchive } from './confluence.js'
 import { linkKey, withoutRepeatedTitle, hasObsidianComment } from './shared.js'
 import { looksLikeDocmostExport, parseDocmostManifest, collapseEmptySegments, splitDocmostTitle, rewriteDocmostLinks, absolutizeAttachmentRefs, docmostKey, iconDegradation, DOCMOST_MANIFEST } from './docmost.js'
 import type { DocmostLinkMaps } from './docmost.js'
@@ -336,6 +336,9 @@ export const DEGRADATION_CODES = [
   'folderBecamePage', 'trashNotImported', 'nestingFlattened',
   // What the importer changed in a body.
   'titleHeadingRemoved', 'calloutTitleMoved', 'asideBecameCallout', 'calloutIconKeptAsLink',
+  // Inside an HTML body.
+  'tableCellFlattened', 'calloutBecameQuote', 'embeddedContentDropped',
+  'confluenceTocDropped', 'confluenceCommentsDropped',
   // A single HTML or DOCX file.
   'htmlElementFlattened', 'remoteImageKept', 'docxImageUnsupported', 'docxContentDropped',
 ] as const
@@ -789,29 +792,13 @@ export function prepareFiles(
 ): PreparedImport {
   let files = entries
   let sourceKind: PreparedImport['sourceKind'] = 'native'
-  const confluenceDegradations: ImportDegradation[] = []
   // Confluence: convert each `.html` to a `.md` of the same name first, so the rest of the pipeline
   // only sees Markdown and no raw HTML reaches a page body.
+  let confluence: ConfluenceArchive | null = null
   if (matchesAdapter('confluence', Object.keys(files))) {
     sourceKind = 'confluence'
-    const converted: Record<string, Uint8Array> = {}
-    // Pages present in the archive, so links to pages outside it are not turned into wikilinks.
-    const pageNames = new Set(
-      Object.keys(files)
-        .filter((p) => /\.html?$/i.test(p))
-        .map((p) => p.replace(/\.html?$/i, '').split('/').pop()!.toLowerCase()),
-    )
-    for (const [path, bytes] of Object.entries(files)) {
-      if (!/\.html?$/i.test(path)) { converted[path] = bytes; continue }
-      const base = path.replace(/\.html?$/i, '')
-      const leaf = base.slice(base.lastIndexOf('/') + 1)
-      // Skip the export's index page, which only lists links the page tree already shows.
-      if (/^(index|main)$/i.test(leaf)) continue
-      const { markdown, degraded } = confluenceHtmlToMarkdown(strFromU8(bytes), leaf, pageNames)
-      converted[`${base}.md`] = strToU8(markdown)
-      confluenceDegradations.push(...degraded)
-    }
-    files = converted
+    confluence = convertConfluenceArchive(files)
+    files = confluence.files
   }
   // Docmost: attachment paths contain an empty segment (`Handbook//files/…`), collapsed before the
   // tree is built.
@@ -848,6 +835,9 @@ export function prepareFiles(
     // Flagged here because the tree builder strips the `.excalidraw` part of the name.
     if (isExcalidrawNote(`${node.dir}.md`) || isExcalidrawNote(`${node.dir}/index.md`)) node.excalidrawNote = true
   }
+
+  // Links between Confluence pages are written with the page's `ref`.
+  if (confluence) for (const node of nodes) node.oldId = confluence.pages.get(node.dir)?.ref ?? null
 
   // Outline document ids only appear in links (`/doc/<slug>-<id>`). Match each link's slug, which is
   // also the file name, against the tree to learn each node's id.
@@ -942,7 +932,7 @@ export function prepareFiles(
         })),
       ...(trashed ? [{ node: '.trash', code: 'trashNotImported', what: 'notes in the trash were not imported',
         detail: `${trashed} note(s)`, params: { count: trashed } } satisfies ImportDegradation] : []),
-      ...commentDegradations, ...titleDegradations, ...asideDegradations, ...csvDegradations, ...confluenceDegradations, ...docmostDegradations, ...canvasDegradations(Object.keys(files)),
+      ...commentDegradations, ...titleDegradations, ...asideDegradations, ...csvDegradations, ...(confluence?.degraded ?? []), ...docmostDegradations, ...canvasDegradations(Object.keys(files)),
     ],
     // Counted after the Notion branch, which can add a database root of its own.
     nodeCount: walkNodes(ir.roots).length,
