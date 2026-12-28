@@ -40,6 +40,31 @@ const groupPrincipalLabel = (principal: string, groupWord: string) =>
 
 type T = (key: string, opts?: Record<string, unknown>) => string;
 
+/**
+ * One person or group in the share dialog. Where the dialog is narrow the controls move under the
+ * name, so the name is not cut down to a letter.
+ */
+function PersonRow({ lead, name, detail, detailTestId, children, ...attrs }: {
+  lead: ReactNode;
+  name: ReactNode;
+  detail: ReactNode;
+  detailTestId?: string;
+  children?: ReactNode;
+  "data-testid": string;
+  "data-principal"?: string;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 py-1" {...attrs}>
+      {lead}
+      <div className="flex min-w-0 flex-[1_1_9rem] flex-col">
+        <span className="truncate text-sm text-foreground">{name}</span>
+        <span className="truncate text-xs text-fg-dim" data-testid={detailTestId}>{detail}</span>
+      </div>
+      <div className="ml-auto flex items-center gap-3 empty:hidden">{children}</div>
+    </div>
+  );
+}
+
 /** One section of the share dialog: a small heading over its controls. */
 export function ShareSection({ id, heading, testId, aside, children, className }: {
   id: string;
@@ -341,16 +366,11 @@ export function PagePeopleSection({ pageId, page, open, onNavigate, onOpenRestri
           const isRole = top.kind === "role";
           const isGroupWithoutName = r.principal.startsWith("group:") && !r.groupName;
           return (
-            <div key={r.principal} className="flex items-center gap-3 py-1" data-testid="grant-item" data-principal={r.principal}>
-              {lead(r, name)}
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm text-foreground">{name}{you(r.principal)}</span>
-                <span className="truncate text-xs text-fg-dim" data-testid="grant-source">
-                  {fromSpace
-                    ? t("shareAccess.sourcePageAndSpace", { role: fromSpace.map((g) => presetLabel(g.capability, t)).join(", ") })
-                    : t("shareAccess.sourcePage")}
-                </span>
-              </div>
+            <PersonRow key={r.principal} data-testid="grant-item" data-principal={r.principal}
+              lead={lead(r, name)} name={<>{name}{you(r.principal)}</>} detailTestId="grant-source"
+              detail={fromSpace
+                ? t("shareAccess.sourcePageAndSpace", { role: fromSpace.map((g) => presetLabel(g.capability, t)).join(", ") })
+                : t("shareAccess.sourcePage")}>
               {/* You cannot remove or demote yourself here, so a slip cannot lock you out. */}
               {/* Colour shows the origin (accent for a role, neutral for a grant), and hover shows what the
                   permission grants. */}
@@ -374,7 +394,7 @@ export function PagePeopleSection({ pageId, page, open, onNavigate, onOpenRestri
                   />
                 )}
               </RoleTip>
-            </div>
+            </PersonRow>
           );
         })}
         {/* A failed or unsettled fetch never renders as "nobody has access here". */}
@@ -388,19 +408,16 @@ export function PagePeopleSection({ pageId, page, open, onNavigate, onOpenRestri
             flag, since a private page inherits nothing. */}
         {!isPrivateLoading && !isPrivateError && (
           <div className="flex flex-col gap-1" data-testid="inherited-access">
-            <div className="flex items-center gap-3 py-1" data-testid="inherited-summary">
-              <GroupMark />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm text-foreground">{spaceName ? t("shareAccess.inheritedMembersOf", { space: spaceName }) : t("shareAccess.inheritedMembers")}</span>
-                <span className="truncate text-xs text-fg-dim" data-testid="inherited-state">{isPrivate ? t("shareAccess.notInherited") : t("shareAccess.fromSpace")}</span>
-              </div>
+            <PersonRow data-testid="inherited-summary" lead={<GroupMark />} detailTestId="inherited-state"
+              name={spaceName ? t("shareAccess.inheritedMembersOf", { space: spaceName }) : t("shareAccess.inheritedMembers")}
+              detail={isPrivate ? t("shareAccess.notInherited") : t("shareAccess.fromSpace")}>
               {canReadRoster && page.spaceId && (
                 <Link to={`/spaces/${page.spaceId}/settings/members`} onClick={() => onNavigate?.()} data-testid="inherited-settings-link"
                   className="whitespace-nowrap px-2 text-xs text-[var(--accent)] no-underline hover:underline">
                   {t("shareAccess.spaceSettingsLink")}
                 </Link>
               )}
-            </div>
+            </PersonRow>
             {!isPrivate && canReadRoster && (
               spaceAccess.isLoading
                 ? <LoadingRows testid="inherited-loading" />
@@ -409,12 +426,8 @@ export function PagePeopleSection({ pageId, page, open, onNavigate, onOpenRestri
                   : inheritedRows.map(({ row: g }) => {
                     const name = nameOf({ principal: g.grantee, groupName: g.groupName, displayName: g.displayName });
                     return (
-                      <div key={g.grantee} className="flex items-center gap-3 py-1" data-testid="inherited-item">
-                        {lead({ principal: g.grantee }, name)}
-                        <div className="flex min-w-0 flex-1 flex-col">
-                          <span className="truncate text-sm text-foreground">{name}{you(g.grantee)}</span>
-                          <span className="truncate text-xs text-fg-dim">{t("shareAccess.fromSpace")}</span>
-                        </div>
+                      <PersonRow key={g.grantee} data-testid="inherited-item" lead={lead({ principal: g.grantee }, name)}
+                        name={<>{name}{you(g.grantee)}</>} detail={t("shareAccess.fromSpace")}>
                         <span className="whitespace-nowrap px-2 text-sm text-fg-dim" data-testid="inherited-role" data-tip={t("shareAccess.inheritedRoleTip")}>{capRoleName(g.capability, t)}</span>
                         {/* Per-person removal. People only: groups cannot be removed from a page, and you
                             cannot remove yourself. */}
@@ -426,7 +439,7 @@ export function PagePeopleSection({ pageId, page, open, onNavigate, onOpenRestri
                             {t("permissions.restrictAdd")}
                           </Button>
                         )}
-                      </div>
+                      </PersonRow>
                     );
                   })
             )}
