@@ -9,7 +9,8 @@
 // The type is decided by content. The file name only breaks ties.
 import { unzipSync, strFromU8, strToU8 } from 'fflate'
 import { sanitizeExportHtml } from '../render/sanitize.js'
-import { htmlToMarkdown, genericHtmlDialect, escapeMarkdownText } from './html-to-markdown.js'
+import { htmlToMarkdown, parseHtml, genericHtmlDialect, embeddedDegradation, EMBEDDED_TAGS } from './html-to-markdown.js'
+import { escapeText, linkTarget } from './html-inline.js'
 import { convertDocxInWorker, DocxConversionError, UNSUPPORTED_IMAGE_SRC } from './docx.js'
 import { prepareImport, prepareFiles, streamingUnzip, ImportTooLargeError, ImportInvalidError, type PreparedImport, type ImportDegradation, dropRepeatedTitles } from './index.js'
 import { walkNodes } from './obsidian.js'
@@ -165,7 +166,7 @@ function htmlPage(dirtyHtml: string, title: string, docx: { images: Map<string, 
           const type = docx.unsupported.get(src) ?? 'unknown'
           walk.degraded.push({ node: walk.title, code: 'docxImageUnsupported',
             what: 'image in a format this product does not show, not imported', detail: type, params: { type } })
-          return escapeMarkdownText(`[image not imported: ${type}]`)
+          return escapeText(`[image not imported: ${type}]`)
         }
       }
       const data = DATA_IMAGE.exec(src)
@@ -178,7 +179,7 @@ function htmlPage(dirtyHtml: string, title: string, docx: { images: Map<string, 
         // The server never fetches remote images. They stay links and are reported.
         walk.degraded.push({ node: walk.title, code: 'remoteImageKept',
           what: 'remote image left as a link, not imported', detail: src, params: { url: src } })
-        return `![${alt}](${src.replace(/[()\s]/g, encodeURIComponent)})`
+        return `![${alt}](${linkTarget(src)})`
       }
       // A relative path refers to a file a single upload cannot carry, so report it as a missing attachment.
       if (!missing.has(src)) {
@@ -187,10 +188,19 @@ function htmlPage(dirtyHtml: string, title: string, docx: { images: Map<string, 
         walk.degraded.push({ node: walk.title, code: 'attachmentLinkMissing',
           what: 'link to an attached file the export does not carry', detail: file, params: { file } })
       }
-      return `![${alt}](${src.replace(/[()\s]/g, encodeURIComponent)})`
+      return `![${alt}](${linkTarget(src)})`
     },
   })
   const { markdown, degraded } = htmlToMarkdown(clean, title, dialect)
+  // The sanitizer removes embedded content, so what it removed is read from the original.
+  const embedded = new Set<string>()
+  for (const el of parseHtml(dirtyHtml).querySelectorAll(EMBEDDED_TAGS.join(','))) {
+    const src = el.getAttribute('src') ?? el.getAttribute('data') ?? ''
+    const report = embeddedDegradation(title, el.rawTagName.toLowerCase(), /^data:/i.test(src) ? '' : src)
+    if (embedded.has(report.detail!)) continue
+    embedded.add(report.detail!)
+    degraded.push(report)
+  }
   return { title, markdown, images, degraded }
 }
 

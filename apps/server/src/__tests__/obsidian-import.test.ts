@@ -197,6 +197,10 @@ describe('a vault callout becomes this product\'s callout', () => {
     expect(quote.markdown).toContain(':::note[Why]')
     expect(quote.degraded.map((d) => d.what).join(' '), 'the lost distinction is named').toMatch(/question/)
 
+    const colons = '> [!note] Syntax\n> Write this:\n> :::\n> and more\n'
+    expect(convertVaultCallouts(colons, { title: 'N' }), 'a line of ::: would close the callout early')
+      .toMatchObject({ markdown: colons, degraded: [{ code: 'calloutBecameQuote' }] })
+
     const folded = convertVaultCallouts('> [!note]- Hidden\n> body\n', { title: 'N' })
     expect(folded.degraded.map((d) => d.what).join(' ')).toMatch(/collaps/i)
 

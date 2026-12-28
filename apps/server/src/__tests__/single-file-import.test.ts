@@ -100,7 +100,7 @@ describe('HTML', () => {
 
   it('escapes tag-like text', async () => {
     const p = await prepareAnyImport(strToU8('<p>&lt;b onmouseover=x&gt;</p>'), 'a.html')
-    expect(p.ir.roots[0]!.markdown.trim()).toBe('\\<b onmouseover=x\\>')
+    expect(p.ir.roots[0]!.markdown.trim()).toBe('\\<b onmouseover=x>')
   })
 
   it('stores data images as attachments and reports remote ones without fetching', async () => {
@@ -159,14 +159,14 @@ describe('DOCX', () => {
     expect(md).toContain('![pic](images/1.png)')
     expect(md).toMatch(/1\. A footnote\./)
     expect(md, 'text box content expected').toContain('floating text')
-    expect(md, 'tag-like text should be escaped').toContain('\\<script\\>alert(1)\\</script\\>')
+    expect(md, 'tag-like text should be escaped').toContain('\\<script>alert(1)\\</script>')
     expect(node.attachments.map((a) => a.relPath)).toEqual(['images/1.png'])
   })
 
   it('reports EMF images and unknown styles', async () => {
     const p = await prepareAnyImport(rich(), 'plan.docx')
     const md = p.ir.roots[0]!.markdown
-    expect(md).toContain('\\[image not imported: image/x-emf\\]')
+    expect(md).toContain('\\[image not imported: image/x-emf]')
     const byCode = (c: string) => p.extraDegradations.filter((d) => d.code === c)
     expect(byCode('docxImageUnsupported').map((d) => d.detail)).toEqual(['image/x-emf'])
     expect(byCode('docxContentDropped').map((d) => d.params?.kind)).toContain('paragraph style')

@@ -133,6 +133,15 @@ export function convertVaultCallouts(
     const kind = rawType!.toLowerCase()
     const mapped = CALLOUT_TYPES.get(kind)
     if (!mapped) { out.push(lines[i]!); continue } // unrecognised callout: leave the quote alone
+    // A line of `:::` in the body would end the callout there, so the quote stays as it is.
+    let end = i + 1
+    while (end < lines.length && /^\s*>/.test(lines[end]!)) end++
+    if (lines.slice(i + 1, end).some((l) => /^\s*>\s?:{3}/.test(l))) {
+      degraded.push({ node: node.title, code: 'calloutBecameQuote', what: 'callout became a quote', detail: '1 callout(s)', params: { count: 1 } })
+      out.push(...lines.slice(i, end))
+      i = end - 1
+      continue
+    }
     if (mapped === 'note' && kind !== 'note') {
       degraded.push({ node: node.title, code: 'calloutTypeMapped',
         what: `callout type "${kind}" has no equivalent — shown as a note`, detail: kind, params: { kind } })
