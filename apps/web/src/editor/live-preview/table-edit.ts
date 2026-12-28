@@ -338,6 +338,8 @@ export const tableInlineEditor: InlineEditor = {
         plainPaste = false;
         // Rendered <a> now. cellElToText turns it back into `[text](url)` on commit.
         const frag = md != null ? renderCellFragment(md, true) : null;
+        // The renderer drops leading spaces, but here they join the text before the caret.
+        if (frag && md) frag.prepend(/^[ \t]*/.exec(md)![0]);
         if (frag && caretInLink()) insertTextAtCaret(stripZeroWidth(frag.textContent ?? "")); // a link cannot hold another
         else if (frag) insertInlineDomAtCaret(frag);
         else insertTextAtCaret(plain);

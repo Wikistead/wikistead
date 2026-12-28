@@ -227,6 +227,14 @@ describe("the table editor", () => {
     expect(td.querySelector(".cm-lp-mention")?.getAttribute("contenteditable")).toBe("false");
   });
 
+  it.each([" beta", "beta ", " **beta** ", " "])("keeps the spaces at the edges of copied text (%j)", (part) => {
+    const { td } = open();
+    renderCellInline(td, "ab", true);
+    select([td.firstChild!, 1], [td.firstChild!, 1]);
+    clipboard("paste", td, { "text/plain": part, "text/markdown": part });
+    expect(stripZeroWidth(cellElToText(td))).toBe(`a${part}b`);
+  });
+
   it("keeps the title of a link that is copied in part", () => {
     const { td } = open();
     renderCellInline(td, `see ${LINK}`, true);
