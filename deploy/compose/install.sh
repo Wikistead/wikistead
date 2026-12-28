@@ -11,7 +11,7 @@
 #      re-running it is safe and the keys survive restarts and upgrades);
 #   3. docker compose up -d;
 #   4. waits until the server reports healthy, failing fast if a one-shot step fails;
-#   5. prints the URL to open and the one-time setup token from the server log.
+#   5. prints the URL to open, with the one-time setup token from the server log while setup is open.
 set -eu
 
 cd "$(dirname "$0")"
@@ -143,6 +143,14 @@ while :; do
 done
 
 token=$(docker compose logs --no-color server 2>/dev/null | sed -n 's/.*enter this setup token: \([^ "]*\).*/\1/p' | tail -n 1)
+
+# The log keeps the token after setup is done, so ask the server whether the setup page still exists:
+# it answers 404 once it has closed. No answer leaves the token in the output.
+if [ -n "$token" ]; then
+  setup_status=$(docker compose exec -T server node -e \
+    'fetch(`http://127.0.0.1:${process.env.SERVER_PORT || 4000}/setup/status`).then((r) => console.log(r.status))' 2>/dev/null || true)
+  if [ "$setup_status" = 404 ]; then token=''; fi
+fi
 
 echo
 echo "Wikistead is running."
