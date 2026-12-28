@@ -44,6 +44,8 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
   rebuilt with the command. `orphan-claim-sweep`, which ends an admin's temporary access to an abandoned
   draft, also reported success without removing that access. If you ran it before, check who can manage
   those drafts.
+- Pages exported as HTML had no images in them. The same browser security setting also blocked images in
+  print and the PDF preview.
 - Exporting or printing a code block inside a list or a quote kept only its first line. The page itself
   was not affected.
 - The compose bundle ignored several documented settings when they were put in `.env`. It now passes
