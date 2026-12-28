@@ -258,6 +258,7 @@ export const tableInlineEditor: InlineEditor = {
       // Drop the resize handles.
       el.querySelectorAll(".cm-lp-col-resize, .cm-lp-row-resize").forEach((h) => h.remove());
       renderCellInline(el, overwrite ?? cur.text, true); // WYSIWYG inline marks
+      const untouched = overwrite === undefined ? cellElToText(el) : null;
       el.contentEditable = "true";
       el.classList.add("cm-lp-cell-editing");
       if (el.dataset.fit !== "fixed") delete el.dataset.fit; // text being typed must wrap, even in a short one-line cell
@@ -280,16 +281,19 @@ export const tableInlineEditor: InlineEditor = {
         el.removeEventListener("dragstart", onDragStart);
         editHandle?.end(); // hand focus back (view.focus() inline, no-op in the modal)
         editHandle = null;
-        if (!commit) {
-          // Esc stays in the table editor. No remount happens, so restore the cell's display by hand.
+        const read = cellElToText(el);
+        // Leaving a cell as it was writes nothing: a commit also reformats the rest of the table.
+        const changed = commit && read !== untouched && stripZeroWidth(read) !== cur.text;
+        if (!changed) {
+          // Stays in the table editor. No remount happens, so restore the cell's display by hand.
           el.classList.remove("cm-lp-cell-editing");
           el.removeAttribute("contenteditable");
           paintCellDisplay(el, r, c, cur);
-          selected.clear(); selected.add(`${r},${c}`); anchor = [r, c]; applySel();
+          if (!commit || keyboardSession) { selected.clear(); selected.add(`${r},${c}`); anchor = [r, c]; applySel(); }
           if (keyboardSession) table.focus({ preventScroll: true });
           return;
         }
-        const text = stripZeroWidth(cellElToText(el));
+        const text = stripZeroWidth(read);
         const next: Grid = grid.map((row) => row.map((cl) => (cl ? { ...cl } : null)));
         const target = next[r]?.[c];
         if (target) target.text = text;
