@@ -1319,6 +1319,9 @@ export async function setSpacePublic(
     return j
   })
   for (const j of jobs) processOutboxAsync(driver, j.id, { tenantId: args.tenantId, pageId: j.pageId, operation: 'upsert' })
+  // Loaded at call time: pages.ts imports this module.
+  const { rebakeListSnapshots } = await import('./pages.js')
+  await rebakeListSnapshots(db, fga, { spaceId: args.spaceId })
   emit({ type: 'space.made_public', tenantId: args.tenantId, spaceId: args.spaceId, actorId: args.userId })
 }
 

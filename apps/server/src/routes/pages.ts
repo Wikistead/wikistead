@@ -1278,6 +1278,7 @@ export async function unsetPagePrivate(
     return os
   })
   subtree.forEach((id, i) => processOutboxAsync(driver, oids[i]!, { tenantId: args.tenantId, pageId: id, operation: 'upsert' }))
+  await rebakeListSnapshots(db, fga, { pageIds: subtree })
   invalidatePageBadge(args.tenantId, args.pageId)
   emit({ type: 'page.made_non_private', tenantId: args.tenantId, pageId: args.pageId, actorId: args.userId })
 }
@@ -1383,6 +1384,7 @@ export async function setPagePublic(
     throw Object.assign(new Error('a private page cannot be made public'), { statusCode: 409 })
   }
   processOutboxAsync(driver, oid, { tenantId: args.tenantId, pageId: args.pageId, operation: 'upsert' })
+  await rebakeListSnapshots(db, fga, { pageIds: [args.pageId] })
   emit({ type: 'page.made_public', tenantId: args.tenantId, pageId: args.pageId, actorId: args.userId })
 }
 
@@ -2705,6 +2707,8 @@ async function tryMovePage(db: TenantDb, fga: OpenFgaClient, driver: SearchDrive
   }
   for (const o of outboxIds) processOutboxAsync(driver, o.id, { tenantId: page.tenant_id, pageId: o.pageId, operation: 'upsert' })
   if (stripFailure) throw stripFailure
+  // A move into a public space, or out of a private folder in one, opens the subtree to the anonymous reader.
+  if (crossSpace || (effChanged && !willBePrivate)) await rebakeListSnapshots(db, fga, { pageIds: subtree })
   if (effChanged) invalidatePageBadge(page.tenant_id, args.pageId)
   emit({ type: 'page.moved', tenantId: page.tenant_id, pageId: page.id, actorId: args.userId, ...movedSettled })
   return toPage(row)
@@ -3927,6 +3931,32 @@ export async function bakeListSnapshot(
     blocks.push({ spec: specLine, results })
   }
   return { v: 1, blocks }
+}
+
+// Re-bake the anonymous snapshot of published pages that just became anonymously viewable without
+// being republished: made public, inside a space made public, made non-private, or moved into a
+// public space. Their snapshot was baked while the anonymous reader could not see them, so it is
+// empty. Only pages whose published body holds a list block are touched. `spaceId` selects every
+// such page in the space, `pageIds` a given set. Call it after the FGA write that opened them.
+export async function rebakeListSnapshots(
+  db: TenantDb,
+  fga: OpenFgaClient,
+  args: { pageIds?: readonly string[]; spaceId?: string },
+): Promise<void> {
+  if (!args.spaceId && (!args.pageIds || args.pageIds.length === 0)) return
+  const rows = args.spaceId
+    ? await db.sql<{ id: string; published_md: string }[]>`
+        SELECT id, published_md FROM pages
+         WHERE space_id = ${args.spaceId} AND published_md IS NOT NULL AND deleted_at IS NULL
+           AND (published_md LIKE '%:::tagged%' OR published_md LIKE '%:::children%')`
+    : await db.sql<{ id: string; published_md: string }[]>`
+        SELECT id, published_md FROM pages
+         WHERE id = ANY(${[...args.pageIds!]}) AND published_md IS NOT NULL AND deleted_at IS NULL
+           AND (published_md LIKE '%:::tagged%' OR published_md LIKE '%:::children%')`
+  for (const r of rows) {
+    const snap = await bakeListSnapshot(db, fga, { pageId: r.id, md: r.published_md })
+    await db.sql`UPDATE pages SET published_query_snapshot = ${JSON.stringify(snap)}::jsonb WHERE id = ${r.id}`
+  }
 }
 
 // The same resolution as a named viewer, for HTML export and print, which render published_md
