@@ -34,7 +34,14 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
 - The compose bundle ignored several documented settings when they were put in `.env`. It now passes
   them on: an identity provider on a private address (`OIDC_ALLOW_PRIVATE_ISSUER`), your own AI
   endpoint (`AI_ALLOW_CUSTOM_ENDPOINT`), metrics, tracing and error reports. `.env.example` lists them.
-- The guide gave a PlantUML address that did not work with the apps profile.
+- `./install.sh wiki.lan`, or any other name that exists only on your own network, gave a site no browser
+  could open. Such a name now gets a certificate from the bundled proxy itself. An IP address is refused
+  with an explanation, because attachments need a host name.
+- The documented Helm command could not start, because nothing created the secrets it needs. It now
+  includes `secrets.generate=true`.
+- The guide gave a PlantUML address that did not work with the apps profile, and a setting for links in
+  mail that would have sent them to the wrong host. If you set `WKS_PUBLIC_BASE_URL` yourself following
+  it, remove that line.
 
 ### Removed
 

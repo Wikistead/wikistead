@@ -3,6 +3,7 @@
 #
 #   ./install.sh                  # serve on https://localhost
 #   ./install.sh wiki.example.com # serve on a real host name (certificate over ACME)
+#   ./install.sh wiki.lan         # serve on a name of your own network (certificate from Caddy itself)
 #
 # What it does, in order:
 #   1. creates .env from .env.example when there is none;
@@ -61,7 +62,25 @@ done
 set_if_empty S3_ACCESS_KEY "wks$(rand_hex 8)"
 set_if_empty OIDC_SECRET_ENC_KEY "$(rand_b64 32)"
 
+# True for a name no public certificate authority can vouch for: no dot, or an ending used only on
+# private networks.
+is_private_name() {
+  case "$1" in
+    localhost|*.localhost|*.local|*.internal|*.home.arpa) return 0 ;;
+    *.lan|*.home|*.localdomain|*.intranet|*.corp|*.private|*.test) return 0 ;;
+    *.*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
 if [ "${1:-}" != "" ]; then
+  case "$1" in
+    *[!0-9.]*) ;;
+    *) die "use a host name, not an IP address: attachments are served from s3.<host>. A name on your own network works, for example wiki.home.arpa" ;;
+  esac
+  case "$1" in
+    *:*|*/*) die "give only a host name, such as wiki.example.com, without https://, a path or a port" ;;
+  esac
   tmp=$(mktemp)
   awk -v v="$1" '/^SITE_HOST=/ { print "SITE_HOST=" v; found = 1; next } { print } END { if (!found) print "SITE_HOST=" v }' .env > "$tmp"
   cat "$tmp" > .env
@@ -69,6 +88,15 @@ if [ "${1:-}" != "" ]; then
 fi
 site_host=$(sed -n 's/^SITE_HOST=//p' .env | tail -n 1)
 [ -n "$site_host" ] || site_host=localhost
+if is_private_name "$site_host"; then
+  set_if_empty CADDY_GLOBAL_OPTIONS local_certs
+elif [ "${1:-}" != "" ] && grep -q '^CADDY_GLOBAL_OPTIONS=local_certs$' .env; then
+  # Moving from a private name to a public one: ask a public authority again.
+  tmp=$(mktemp)
+  sed 's/^CADDY_GLOBAL_OPTIONS=local_certs$/CADDY_GLOBAL_OPTIONS=/' .env > "$tmp"
+  cat "$tmp" > .env
+  rm -f "$tmp"
+fi
 
 echo 'Starting Wikistead (the first start pulls the images and can take a few minutes)...'
 docker compose up -d
@@ -108,6 +136,10 @@ if [ -n "$token" ]; then
 else
   echo "  Open https://${site_host} (setup has already been completed on this database)."
 fi
-case "$site_host" in
-  localhost|*.localhost) echo "  The certificate is Caddy's internal one: the browser warns until you trust it (\`caddy trust\`)." ;;
-esac
+if is_private_name "$site_host"; then
+  echo "  The certificate is Caddy's own, so the browser warns until you trust it."
+  case "$site_host" in
+    localhost|*.localhost) ;;
+    *) echo "  Both ${site_host} and s3.${site_host} must point at this machine in your DNS or hosts file." ;;
+  esac
+fi
