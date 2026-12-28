@@ -38,6 +38,8 @@ images, and restart the proxy at the end, as the guide says.
   text after that block could be deleted too.
 - A page that had been edited for a long time could show its whole text twice after a tab left open
   reconnected, for example when a computer woke from sleep. Reconnecting no longer duplicates the text.
+- A share link stopped opening for everyone once ten people had opened it within a minute. The limit is now 600 per link
+  and 120 per address in a minute (`EXCHANGE_RL_LINK_MAX`, `EXCHANGE_RL_IP_MAX`).
 - With more than one `collab` server, publishing right after typing could leave out the last edit. Publish now waits
   until it is saved.
 - A duplicated page, or one made from a template, used the original page's files, so deleting the original

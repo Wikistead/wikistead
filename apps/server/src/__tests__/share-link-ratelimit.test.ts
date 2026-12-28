@@ -26,29 +26,35 @@ afterAll(async () => {
 })
 
 describe('share-link exchange rate limit', () => {
-  it('returns 429 on the 11th request for one id, and 404 before that', async () => {
-    const id = 'rl-link-aaaa'
+  // One request per visitor, each from an address of its own, so only the per-link bucket can trip.
+  const visitors = async (id: string, from: number, to: number) => {
     const codes: number[] = []
-    // distinct IPs so only the per-link bucket (10) can trip
-    for (let i = 0; i < 11; i++) codes.push((await tokenReq(id, `10.0.0.${i + 1}`)).statusCode)
-    expect(codes.slice(0, 10).every((c) => c === 404)).toBe(true) // unknown id: 404 within the limit
-    expect(codes[10]).toBe(429) // 11th exceeds the per-link window
+    for (let i = from; i < to; i += 50) {
+      const batch = Array.from({ length: Math.min(50, to - i) }, (_, k) => tokenReq(id, `10.1.${(i + k) >> 8}.${(i + k) & 255}`))
+      codes.push(...(await Promise.all(batch)).map((r) => r.statusCode))
+    }
+    return codes
+  }
+
+  it('lets 600 visitors open one link within a minute, and refuses the next with 429', async () => {
+    const id = 'rl-link-aaaa'
+    expect(new Set(await visitors(id, 0, 600))).toEqual(new Set([404])) // unknown id: 404 within the limit
+    expect(await visitors(id, 600, 601)).toEqual([429])
   })
 
   it('429 carries Retry-After', async () => {
-    const id = 'rl-link-bbbb'
-    let last: Awaited<ReturnType<typeof tokenReq>> | undefined
-    for (let i = 0; i < 11; i++) last = await tokenReq(id, `10.0.1.${i + 1}`)
-    expect(last!.statusCode).toBe(429)
-    expect(Number(last!.headers['retry-after'])).toBeGreaterThan(0)
+    await app.valkey.set('rl:slx:link:rl-link-bbbb', 600, 'EX', 60)
+    const res = await tokenReq('rl-link-bbbb', '10.0.1.1')
+    expect(res.statusCode).toBe(429)
+    expect(Number(res.headers['retry-after'])).toBeGreaterThan(0)
   })
 
-  it('the 31st hit from one IP gets 429 even with varied ids', async () => {
+  it('lets 120 people behind one address open links, and refuses the next even with varied ids', async () => {
     const ip = '10.9.9.9'
     const codes: number[] = []
-    for (let i = 0; i < 31; i++) codes.push((await tokenReq(`rl-ip-${i}`, ip)).statusCode)
-    expect(codes.slice(0, 30).every((c) => c === 404)).toBe(true)
-    expect(codes[30]).toBe(429)
+    for (let i = 0; i < 121; i++) codes.push((await tokenReq(`rl-ip-${i}`, ip)).statusCode)
+    expect(codes.slice(0, 120).every((c) => c === 404)).toBe(true)
+    expect(codes[120]).toBe(429)
   })
 
   // With a trusted proxy (TRUST_PROXY), the per-IP bucket must use the X-Forwarded-For client IP, or all
@@ -58,11 +64,11 @@ describe('share-link exchange rate limit', () => {
 
   it('keys the per-IP bucket on the X-Forwarded-For client IP (trustProxy), not the proxy socket', async () => {
     const PROXY = '172.16.0.1' // the reverse proxy's socket address, for every request
-    // Client 1.1.1.1 with distinct link ids: 30 allowed, the 31st gets 429.
+    // Client 1.1.1.1 with distinct link ids: 120 allowed, the next gets 429.
     const c1: number[] = []
-    for (let i = 0; i < 31; i++) c1.push((await xffReq(`rl-xff-a-${i}`, '1.1.1.1', PROXY)).statusCode)
-    expect(c1.slice(0, 30).every((c) => c === 404)).toBe(true)
-    expect(c1[30]).toBe(429) // the client IP hit its own limit
+    for (let i = 0; i < 121; i++) c1.push((await xffReq(`rl-xff-a-${i}`, '1.1.1.1', PROXY)).statusCode)
+    expect(c1.slice(0, 120).every((c) => c === 404)).toBe(true)
+    expect(c1[120]).toBe(429) // the client IP hit its own limit
     // Client 2.2.2.2 through the same proxy is independent and gets 404.
     expect((await xffReq('rl-xff-b-0', '2.2.2.2', PROXY)).statusCode).toBe(404)
   })
