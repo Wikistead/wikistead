@@ -46,9 +46,18 @@ export function GroupRolesMark({ roles, tierCaps }: { roles: readonly GroupConfe
   // does not close the panel.
   const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The shared hover delay, cancelled if the pointer leaves first and skipped when already open.
-  // Declared above the early return because it is a hook.
   const opening = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  /** Uses `offsetWidth`/`offsetHeight`, since `getBoundingClientRect()` is affected by the entrance animation:
+   *  it scales from 95%, and a client rect taken mid-animation is too small to clamp against. */
+  const place = () => {
+    const r = anchor.current?.getBoundingClientRect();
+    if (!r) return;
+    const box = panel.current;
+    setAt(placeBelow(r, { width: box?.offsetWidth ?? 0, height: box?.offsetHeight ?? 0 }), !!box);
+  };
+  // Re-place once the panel exists and can be measured.
+  useLayoutEffect(() => { if (open) place(); }, [open, at, roles.length]);
   if (roles.length === 0) return null;
 
   const show = () => {
@@ -64,16 +73,6 @@ export function GroupRolesMark({ roles, tierCaps }: { roles: readonly GroupConfe
   const cancelOpen = () => {
     if (opening.current) { clearTimeout(opening.current); opening.current = null; }
   };
-  /** Uses `offsetWidth`/`offsetHeight`, since `getBoundingClientRect()` is affected by the entrance animation:
-   *  it scales from 95%, and a client rect taken mid-animation is too small to clamp against. */
-  const place = () => {
-    const r = anchor.current?.getBoundingClientRect();
-    if (!r) return;
-    const box = panel.current;
-    setAt(placeBelow(r, { width: box?.offsetWidth ?? 0, height: box?.offsetHeight ?? 0 }), !!box);
-  };
-  // Re-place once the panel exists and can be measured.
-  useLayoutEffect(() => { if (open) place(); }, [open, at, roles.length]);
   const hide = () => {
     cancelOpen();
     if (closing.current) clearTimeout(closing.current);
