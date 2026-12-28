@@ -13,7 +13,7 @@ export { walkMarkdown, walkInlineMarkdown, memberMentionId } from "./md-visitor.
 export { readerText, readerSnippet } from "./reader-text.js";
 export { extractMemberMentions } from "./mentions.js";
 export type { MdSink, MdOpenRole, MdLeafRole, MdRoleData } from "./md-visitor.js";
-export { slugify, extractHeadingsFromMarkdown, sliceSectionBySlug, sliceBlockByAnchor, findSectionsByTitle, maskCodeBlocks } from "./headings.js";
+export { slugify, extractHeadingsFromMarkdown, sliceSectionBySlug, sliceBlockByAnchor, findSectionsByTitle, maskCodeBlocks, maskCode } from "./headings.js";
 export { MCP_SYNTAX_MANIFEST, renderMcpSyntaxSections, type McpSyntaxEntry } from "./mcp-manifest.js";
 export { parseFrontmatterBlock, planFrontmatterTags } from "./frontmatter.js";
 export { checkNotation, type NotationWarning } from "./notation.js";
