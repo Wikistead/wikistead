@@ -170,8 +170,7 @@ export function detectVaultDegradations(node: { title: string; markdown: string 
       params: { count: inlineDv.length },
     })
   }
-  // Notion exports `<aside>` and `<details>` as raw HTML, which renders as literal markup here.
-  // Reported and left unconverted: `<aside>` has no equivalent block.
+  // `<details>` and a stray `<aside>` stay raw HTML, which renders as literal markup here.
   const rawBlocks = node.markdown.match(/<(aside|details|summary)\b/gi)
   if (rawBlocks) {
     const tags = [...new Set(rawBlocks.map((t) => t.replace('<', '').toLowerCase()))].join(', ')

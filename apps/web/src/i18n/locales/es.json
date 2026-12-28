@@ -2213,7 +2213,9 @@
       "folderBecamePage": "la carpeta se convirtió en una página",
       "trashNotImported": "las notas de la papelera no se importaron",
       "nestingFlattened": "la página subió de nivel porque estaba anidada a demasiada profundidad",
-      "titleHeadingRemoved": "se quitó el encabezado que repetía el título de la página"
+      "titleHeadingRemoved": "se quitó el encabezado que repetía el título de la página",
+      "asideBecameCallout": "destacado de Notion convertido en un aviso de nota",
+      "calloutIconKeptAsLink": "el icono del destacado se conservó como enlace"
     },
     "degradedDetail": {
       "embedSizeDropped": "la nota escribía {{target}}|{{label}}; la imagen llegó, el dimensionamiento no",
@@ -2246,7 +2248,9 @@
       "docxContentDropped": "{{kind}}",
       "folderBecamePage": "{{folder}}. Una página vacía que contiene las notas que estaban en la carpeta.",
       "trashNotImported": "{{count}} nota(s) en .trash",
-      "nestingFlattened": "estaba dentro de {{parent}}"
+      "nestingFlattened": "estaba dentro de {{parent}}",
+      "asideBecameCallout": "{{count}} destacado(s). Los colores no vienen en la exportación.",
+      "calloutIconKeptAsLink": "{{url}}"
     },
     "degradedTitle": "Lo que no sobrevivió",
     "degradedHint": "Cada uno de estos elementos está nombrado con la página donde se encontraba, para que pueda decidir qué rehacer a mano.",

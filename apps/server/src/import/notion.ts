@@ -4,6 +4,7 @@
 //    because Notion's internal links point at those file names.
 //  - A database (`<Db name> <id>.csv` plus a folder of row pages) becomes one page with a GFM table
 //    and the rows as children. This is reported per database as a loss.
+import { maskCode } from '@wikistead/macro-render'
 import type { ImportDegradation } from './index.js'
 
 const HEX_SUFFIX = /[ _-]([0-9a-f]{32})$/i
@@ -28,6 +29,75 @@ export function looksLikeNotionExport(paths: readonly string[]): boolean {
     const leaf = base.slice(base.lastIndexOf('/') + 1)
     return HEX_SUFFIX.test(leaf)
   })
+}
+
+// ── <aside> → callout ────────────────────────────────────────────────────────
+// Notion has no Markdown for a callout and writes `<aside>` around it, with the icon first: an emoji
+// in the text, or an `<img>` for its own icons. Callouts nest, and the fence of an outer one is longer.
+const ASIDE_TAG = /<(\/?)aside>/gi
+const LEADING_ICON = /^<img\b[^>]*>/i
+
+interface Aside { open: number; bodyFrom: number; bodyTo: number; end: number; children: Aside[] }
+
+export function convertNotionAsides(
+  markdown: string,
+  node: { title: string },
+): { markdown: string; degraded: ImportDegradation[] } {
+  const masked = maskCode(markdown)
+  const roots: Aside[] = []
+  const open: Aside[] = []
+  for (const tag of markdown.matchAll(ASIDE_TAG)) {
+    if (masked[tag.index] !== '<') continue
+    if (!tag[1]) {
+      open.push({ open: tag.index, bodyFrom: tag.index + tag[0].length, bodyTo: -1, end: -1, children: [] })
+      continue
+    }
+    const aside = open.pop()
+    if (!aside) continue
+    aside.bodyTo = tag.index
+    aside.end = tag.index + tag[0].length
+    ;(open.at(-1)?.children ?? roots).push(aside)
+  }
+  // A tag left unclosed stays as text, but the pairs inside it still convert.
+  for (const rest of open) roots.push(...rest.children)
+
+  let callouts = 0
+  const links: string[] = []
+  const height = (a: Aside): number => 1 + Math.max(0, ...a.children.map(height))
+  // The text of `[from, to)` with every aside in it converted.
+  const render = (from: number, to: number, asides: readonly Aside[]): string => {
+    let out = ''
+    let at = from
+    for (const a of asides) {
+      const lead = markdown.slice(at, a.open)
+      const indent = /(?:^|\n)([ \t]*)$/.exec(lead)?.[1] ?? ''
+      const fence = ':'.repeat(2 + height(a))
+      let body = render(a.bodyFrom, a.bodyTo, a.children).replace(/^\s*\n|\n\s*$/g, '').replace(/^[ \t]+(?=<img)/, '').trim()
+      body = body.replace(LEADING_ICON, (img) => {
+        const attr = (name: string) => new RegExp(`\\b${name}="([^"]*)"`, 'i').exec(img)?.[1] ?? ''
+        const src = attr('src')
+        const alt = attr('alt') || 'icon'
+        if (!/^https?:/i.test(src)) return `![${alt}](${src})`
+        links.push(src)
+        return `[${alt}](${src})`
+      })
+      callouts++
+      const before = out + lead.slice(0, lead.length - indent.length)
+      const gap = before === '' || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n'
+      out = `${before}${gap}${indent}${fence}note\n${indent}${body}\n${indent}${fence}`
+      at = a.end
+      // Keep what follows out of the fence's line.
+      if (at < to && !markdown.startsWith('\n', at)) out += '\n\n'
+    }
+    return out + markdown.slice(at, to)
+  }
+  const out = render(0, markdown.length, roots)
+  const degraded: ImportDegradation[] = []
+  if (callouts) degraded.push({ node: node.title, code: 'asideBecameCallout', what: 'Notion callout became a note callout',
+    detail: `${callouts} callout(s)`, params: { count: callouts } })
+  for (const url of links) degraded.push({ node: node.title, code: 'calloutIconKeptAsLink',
+    what: 'callout icon kept as a link', detail: url, params: { url } })
+  return { markdown: out, degraded }
 }
 
 // ── CSV → GFM table ──────────────────────────────────────────────────────────

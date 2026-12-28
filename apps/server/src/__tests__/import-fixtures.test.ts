@@ -112,6 +112,30 @@ describe('a heading that repeats the title', () => {
   })
 })
 
+describe('Notion callouts', () => {
+  it('become callouts, nested ones included, and code keeps its tags', async () => {
+    const { page, report } = await importZip(zipFixture('notion-export'))
+    const wiki = page('Team Wiki').body
+    expect(wiki).toContain([
+      '::::note',
+      '💡 A callout from Notion',
+      '',
+      '- with a list',
+      '- of two items',
+      '',
+      ':::note',
+      '[alert](https://www.notion.so/icons/alert_gray.svg)',
+      '',
+      'A callout inside a callout.',
+      ':::',
+      '::::',
+    ].join('\n'))
+    expect(wiki).toContain('```html\n<aside>kept: this is code</aside>\n```')
+    expect(report.degraded.filter((d) => d.code === 'asideBecameCallout').map((d) => d.detail)).toEqual(['2 callout(s)'])
+    expect(report.degraded.filter((d) => d.code === 'calloutIconKeptAsLink')).toHaveLength(1)
+  }, 120_000)
+})
+
 describe('folders deeper than the page tree goes', () => {
   it('imports every note, putting the deepest beside each other, and says which moved', async () => {
     const dirs = Array.from({ length: MAX_PAGE_DEPTH + 3 }, (_, i) => `level${i}`).join('/')

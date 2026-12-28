@@ -2213,7 +2213,9 @@
       "folderBecamePage": "folder became a page",
       "trashNotImported": "notes in the trash were not imported",
       "nestingFlattened": "page moved up a level because it was nested too deeply",
-      "titleHeadingRemoved": "heading that repeated the page title removed"
+      "titleHeadingRemoved": "heading that repeated the page title removed",
+      "asideBecameCallout": "Notion callout converted to a note callout",
+      "calloutIconKeptAsLink": "callout icon kept as a link"
     },
     "degradedDetail": {
       "embedSizeDropped": "the note wrote {{target}}|{{label}}; the picture came across, the sizing did not",
@@ -2246,7 +2248,9 @@
       "docxContentDropped": "{{kind}}",
       "folderBecamePage": "{{folder}}. An empty page holding the notes that were in the folder.",
       "trashNotImported": "{{count}} note(s) in .trash",
-      "nestingFlattened": "was under {{parent}}"
+      "nestingFlattened": "was under {{parent}}",
+      "asideBecameCallout": "{{count}} callout(s). Colors are not in the export.",
+      "calloutIconKeptAsLink": "{{url}}"
     },
     "degradedTitle": "What did not survive",
     "degradedHint": "Each of these is named with the page it was on, so you can decide what to redo by hand.",

@@ -2213,7 +2213,9 @@
       "folderBecamePage": "map werd een pagina",
       "trashNotImported": "notities in de prullenbak zijn niet geïmporteerd",
       "nestingFlattened": "pagina hoger geplaatst omdat ze te diep genest was",
-      "titleHeadingRemoved": "kop verwijderd die de paginatitel herhaalde"
+      "titleHeadingRemoved": "kop verwijderd die de paginatitel herhaalde",
+      "asideBecameCallout": "Notion-callout omgezet naar een notitie-callout",
+      "calloutIconKeptAsLink": "pictogram van de callout als link bewaard"
     },
     "degradedDetail": {
       "embedSizeDropped": "de notitie schreef {{target}}|{{label}}; de afbeelding kwam aan, de dimensionering niet",
@@ -2245,7 +2247,9 @@
       "docxContentDropped": "{{kind}}",
       "folderBecamePage": "{{folder}}. Een lege pagina met daaronder de notities uit de map.",
       "trashNotImported": "{{count}} notitie(s) in .trash",
-      "nestingFlattened": "stond onder {{parent}}"
+      "nestingFlattened": "stond onder {{parent}}",
+      "asideBecameCallout": "{{count}} callout(s). Kleuren zitten niet in de export.",
+      "calloutIconKeptAsLink": "{{url}}"
     },
     "degradedTitle": "Wat niet heeft overleefd",
     "degradedHint": "Elk van deze items is genoemd naar de pagina waar het zich bevond, zodat u kunt beslissen wat u handmatig opnieuw wilt doen.",
