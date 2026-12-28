@@ -86,6 +86,13 @@ images, and restart the proxy at the end, as the guide says.
   after an import. They now work, and imported pages no longer show their title twice.
 - Obsidian notes that contain `%%` comments are now imported as drafts, because publishing them would show the comments.
   If you imported a vault before this update, search your published pages for `%%`.
+- Importing from Confluence, Word or an HTML file keeps code, tables and paragraphs inside lists, and every cell
+  of long rows. Anything a page cannot hold is named in the import report.
+- Importing a Confluence space keeps its page tree, order and titles, and links between pages work. Comments
+  are counted in the report, not mixed into the text.
+- Importing a Word file reports comments, page headers and page footers, which are not imported.
+- Two code spans with a dollar sign in one paragraph, such as `$HOME` and `$PATH`, lost the text between them
+  inside callouts, columns, tabs and table cells, and in the HTML export.
 - Comments show bold, italics, code and links as formatting, and a mention shows the person's full name.
 - Search results show a page's words as you read them, without Markdown marks, file references or hidden comments.
 - The share dialog no longer says a page is published after it was made private elsewhere, and on a phone it
