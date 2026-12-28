@@ -11,6 +11,7 @@ import { Button, IconButton } from "./Button";
 import { Input } from "./Input";
 // Revoking kills the shared URL for everyone holding it, hence ConfirmDialog.
 import { ConfirmDialog } from "./dialogs";
+import { LoadingRows } from "./Skeleton";
 
 const EXPIRY_OPTIONS: { key: string; seconds: number | null }[] = [
   { key: "shareDialog.never", seconds: null },
@@ -176,7 +177,7 @@ export function GuestLinkPanel({ resource, origin, open = true, testId = "guest-
           query={links}
           fallback={[]}
           isEmpty={(data) => data.length === 0}
-          loading={<div className="text-sm text-fg-dim">{t("common.loading")}</div>}
+          loading={<LoadingRows />}
           empty={<div className="text-sm text-fg-dim">{t("shareDialog.noLinks")}</div>}
           testId="share-links-failed"
         >

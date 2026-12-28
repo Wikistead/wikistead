@@ -10,6 +10,7 @@ import { useMovePage, useSearch, useSpaceNameSearch, useSpacesPage, type Page, t
 import { useSession } from "../session/SessionProvider";
 import { lastVisibleChildId } from "./lazy-tree";
 import { problemCodeKey, problemReasonKey } from "../data/problem-message";
+import { LoadingRows } from "../ui/Skeleton";
 
 /** The page being moved. `parentId` marks the current location (offered, but not selectable). */
 export interface MoveSource { pageId: string; spaceId: string; title: string; parentId: string | null }
@@ -205,9 +206,7 @@ export function MovePageDialog({ source, onClose, knownPages = [], acrossSpaces 
               <div className="px-3 py-2"><LoadFailed testId="move-roster-failed" onRetry={() => { void roster.refetch(); }} /></div>
             )}
             {rosterPending && (
-              <div className="px-3 py-3" data-testid="move-roster-loading" role="status" aria-label={t("common.loading")}>
-                <Loader2 size={14} className="animate-spin text-fg-dim" />
-              </div>
+              <LoadingRows testid="move-roster-loading" className="px-3 py-3" />
             )}
             {!rosterFailed && !rosterPending && searchFailed && (
               <div className="px-3 py-2"><LoadFailed testId="move-search-failed" error={pageSearch.error} onRetry={() => { void pageSearch.refetch(); if (acrossSpaces) void spaceSearch.refetch(); }} /></div>

@@ -13,6 +13,7 @@ import { LoadFailed } from "../ui/LoadFailed";
 import { ProviderMark } from "./ProviderMark";
 import { LocalLoginForm } from "./LocalLoginForm";
 import { moveToCanonical } from "../session/canonical-move";
+import { LoadingRows } from "../ui/Skeleton";
 
 // The sign-in screen. A branded card that starts sign-in as a top-level navigation to /auth/login. The auth
 // callback redirects failures to /login?error=<kind>, which is shown here. `access` stays vague so IdP
@@ -314,7 +315,7 @@ export function LoginScreen() {
         </NoticeBand>
       )}
       {loginOptions.status === "pending" && (
-        <p className="text-sm text-fg-dim" data-testid="login-options-loading">{t("common.loading")}</p>
+        <LoadingRows testid="login-options-loading" />
       )}
       {loginOptions.status === "error" && (
         <LoadFailed testId="login-options-failed" variant="inline" onRetry={loginOptions.retry} />

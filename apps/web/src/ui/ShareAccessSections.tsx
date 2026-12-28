@@ -28,6 +28,7 @@ import { memberLabel } from "./principal-label";
 import { useSession } from "../session/SessionProvider";
 import { problemToast } from "../data/problem-message";
 import { ACTION_ICONS } from "../components/ui/action-icons";
+import { LoadingRows } from "./Skeleton";
 
 // A group the server did not name: the raw id followed by the word "group". Prefer the server's
 // `groupName` when a payload carries one (the FGA id is a tenant-salted hash).
@@ -378,7 +379,7 @@ export function PagePeopleSection({ pageId, page, open, onNavigate, onOpenRestri
         })}
         {/* A failed or unsettled fetch never renders as "nobody has access here". */}
         {(access.isLoading || pageAssignments.isLoading)
-          ? <p className="m-0 text-xs text-fg-dim" data-testid="permissions-loading">{t("common.loading")}</p>
+          ? <LoadingRows testid="permissions-loading" />
           : (access.isError || pageAssignments.isError)
             ? <LoadFailed testId="permissions-failed" onRetry={() => { void access.refetch(); void pageAssignments.refetch(); }} />
             : null}
@@ -402,7 +403,7 @@ export function PagePeopleSection({ pageId, page, open, onNavigate, onOpenRestri
             </div>
             {!isPrivate && canReadRoster && (
               spaceAccess.isLoading
-                ? <p className="m-0 text-xs text-fg-dim" data-testid="inherited-loading">{t("common.loading")}</p>
+                ? <LoadingRows testid="inherited-loading" />
                 : spaceAccess.isError
                   ? <LoadFailed testId="inherited-failed" onRetry={() => { void spaceAccess.refetch(); }} />
                   : inheritedRows.map(({ row: g }) => {

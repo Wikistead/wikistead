@@ -8,6 +8,7 @@ export const transcludeMacro: DirectiveMacro = {
   kind: "directive",
   nameKey: "macro.name.pageEmbed",
   name: "embed-page",
+  loadingShape: "rows",
   exportFidelity: "preserve", // plain text, lossless
   revealOnCursor: true, // to edit the id in place
   // A caret selects the atom.

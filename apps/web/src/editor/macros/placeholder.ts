@@ -1,4 +1,5 @@
 import i18n from "../../i18n";
+import { clearLoading, failedNotice, recallSize, showLoading, type LoadingShape } from "../../ui/loading-block";
 import { findDirectiveMacro, findFenceMacro, type Macro } from "./registry";
 
 // The one template for "cannot show this macro" text. It always names the macro.
@@ -74,3 +75,28 @@ export function showPlaceholder(el: Element, macro: Macro | string, state: Macro
   el.textContent = macroPlaceholder(macro, state);
   el.setAttribute(PLACEHOLDER_ATTR, state);
 }
+
+/** The skeleton a macro declares (`loadingShape`), else a diagram for a diagram, else a rectangle. */
+export function macroLoadingShape(macro: Macro | string): LoadingShape {
+  const m = typeof macro === "string" ? lookup(macro) : macro;
+  return m?.loadingShape ?? (m && "diagram" in m && m.diagram ? "diagram" : "rect");
+}
+
+/**
+ * The shared skeleton, named for `macro`. `key` is the source, so a block that rendered before holds
+ * its last height.
+ */
+export function showMacroLoading(el: HTMLElement, macro: Macro | string, key?: string): void {
+  showLoading(el, { shape: macroLoadingShape(macro), label: macroPlaceholder(macro, "loading"), height: key === undefined ? undefined : recallSize(key)?.height });
+}
+
+/** "Could not be shown", with a retry, named for `macro`. */
+export function macroFailed(macro: Macro | string, retry?: () => void): HTMLElement {
+  return failedNotice(macroPlaceholder(macro, "unreachable"), retry && { label: i18n.t("common.loadRetry"), run: retry });
+}
+
+export function showMacroFailed(el: Element, macro: Macro | string, retry: () => void): void {
+  el.replaceChildren(macroFailed(macro, retry));
+  el.setAttribute(PLACEHOLDER_ATTR, "unreachable");
+}
+export { clearLoading };

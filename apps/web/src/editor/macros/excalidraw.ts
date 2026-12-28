@@ -5,6 +5,8 @@ import { FIGURE_SCROLL_CLASS, markFigure } from "./figure";
 import { writeLocalElements, readSceneElements, allElements, reconcile, elementsMap } from "./excalidraw-collab";
 import { excalidrawHtmlRender } from "@wikistead/macro-render";
 import { macroDisplayName, showPlaceholder } from "./placeholder";
+import { renderWhenReady } from "./render-when-ready";
+import { trackSize } from "../../ui/loading-block";
 // EXCALIDRAW_ASSET_PATH is shared with csp-policy.ts.
 import { EXCALIDRAW_ASSET_PATH } from "../../../excalidraw-asset-path";
 
@@ -19,12 +21,21 @@ let modP: Promise<typeof import("@excalidraw/excalidraw")> | null = null;
 // (CSP stays `font-src 'self'`). In dev it 404s and falls back to the CDN.
 const loadExcalidraw = () => {
   (window as unknown as { EXCALIDRAW_ASSET_PATH?: string }).EXCALIDRAW_ASSET_PATH ??= EXCALIDRAW_ASSET_PATH;
-  return (modP ??= Promise.all([import("@excalidraw/excalidraw"), import("@excalidraw/excalidraw/index.css")]).then(([m]) => m));
+  if (!modP) {
+    modP = Promise.all([import("@excalidraw/excalidraw"), import("@excalidraw/excalidraw/index.css")]).then(([m]) => m);
+    modP.catch(() => { modP = null; }); // the next attempt downloads it again
+  }
+  return modP;
 };
 
 let reactP: Promise<{ React: typeof import("react"); createRoot: (typeof import("react-dom/client"))["createRoot"] }> | null = null;
-const loadReact = () =>
-  (reactP ??= Promise.all([import("react"), import("react-dom/client")]).then(([React, rd]) => ({ React, createRoot: rd.createRoot })));
+const loadReact = () => {
+  if (!reactP) {
+    reactP = Promise.all([import("react"), import("react-dom/client")]).then(([React, rd]) => ({ React, createRoot: rd.createRoot }));
+    reactP.catch(() => { reactP = null; });
+  }
+  return reactP;
+};
 
 function parseScene(body: string): Scene {
   try {
@@ -69,25 +80,33 @@ export const excalidrawMacro: FenceMacro = {
       return el;
     }
     const dark = ctx.theme === "dark";
-    void loadExcalidraw().then(async ({ exportToSvg }) => {
-      try {
+    // A child of `el`, so the host's edit button on `el` survives the swap.
+    const fig = document.createElement("div");
+    fig.className = FIGURE_SCROLL_CLASS;
+    el.appendChild(fig);
+    const sizeKey = `excalidraw:${body}`;
+    renderWhenReady(fig, {
+      macro: excalidrawMacro,
+      key: sizeKey,
+      load: loadExcalidraw,
+      draw: async ({ exportToSvg }) => {
         const svg = await exportToSvg({
           // Not exportWithDarkMode: its invert filter would undo the remap.
           elements: themeAdaptStrokes(scene.elements, dark),
           appState: { ...scene.appState, exportBackground: false, theme: ctx.theme, exportWithDarkMode: false },
           files: scene.files,
         } as any);
-        const fig = document.createElement("div");
-        fig.className = FIGURE_SCROLL_CLASS;
-        fig.appendChild(svg);
-        el.appendChild(fig);
+        fig.removeAttribute("data-wks-placeholder");
+        fig.replaceChildren(svg);
         applyIntrinsicSvgSize(svg); // same percentage width as mermaid
         markFigure(el, { name: () => macroDisplayName(excalidrawMacro) });
-      } catch {
+      },
+      invalid: () => {
         el.classList.add("cm-lp-macro-error");
-        showPlaceholder(el, excalidrawMacro, "invalid");
-      }
+        showPlaceholder(fig, excalidrawMacro, "invalid");
+      },
     });
+    trackSize(fig, sizeKey);
     return el;
   },
   htmlRender: excalidrawHtmlRender,

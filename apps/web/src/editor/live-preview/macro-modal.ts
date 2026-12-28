@@ -6,6 +6,8 @@ import { autoDemote } from "../macros/tier-cap";
 import { ephemeralCollab, macroPresence, guestSurfaceFacet } from "./decorations";
 import { CAPACITY_REASONS, capacityNoticeBodyKey } from "../liveness";
 import i18n from "../../i18n";
+import { macroPlaceholder, macroFailed, macroLoadingShape } from "../macros/placeholder";
+import { loadingBlock } from "../../ui/loading-block";
 
 // Edits a macro block in a modal. The macro's editor mounts outside CodeMirror, so the two cannot fight
 // over focus. Save replaces the block's live range in one edit (last write wins).
@@ -122,10 +124,23 @@ export function openMacroModal(
   // Awareness badge for co-editors, cleared on close.
   const presence = view.state.facet(macroPresence);
   presence?.set(String(start.from));
-  void macro.richEditUI.editor.mount(frame.content, asMacroSource(originalBody), { theme }, session).then((c) => {
-    getBody = () => c.getBody();
-    frame.onMounted(() => { presence?.set(null); c.destroy(); session?.destroy(); });
-  });
+  // The editor's code downloads on first use.
+  const editor = macro.richEditUI.editor;
+  const mountEditor = () => {
+    const pending = loadingBlock({ shape: macroLoadingShape(macro), label: macroPlaceholder(macro, "loading") });
+    frame.content.appendChild(pending);
+    void editor.mount(frame.content, asMacroSource(originalBody), { theme }, session).then((c) => {
+      pending.remove();
+      getBody = () => c.getBody();
+      frame.onMounted(() => { presence?.set(null); c.destroy(); session?.destroy(); });
+    }, () => {
+      pending.remove();
+      frame.content.appendChild(macroFailed(macro, mountEditor));
+      // Closing from the failed state still releases the room.
+      frame.onMounted(() => { presence?.set(null); session?.destroy(); });
+    });
+  };
+  mountEditor();
 }
 
 // Tables edit inline (table.ts). The modal is for non-text macros.

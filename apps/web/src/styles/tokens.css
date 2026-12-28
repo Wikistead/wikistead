@@ -940,15 +940,127 @@ time,
 
 /* Host-rendered diagram states. Rendering takes about 1.4s, so show "rendering". When the endpoint
    reports an invalid diagram (422), say so above the source. An unconfigured endpoint shows nothing. */
-.cm-lp-macro-pending,
 .cm-lp-macro-error-msg {
   font-size: 0.8em;
   line-height: 1.5;
   padding: 0.15em 0.4em;
   border-radius: var(--radius-sm, 4px);
 }
-.cm-lp-macro-pending { color: var(--fg-dim); }
 .cm-lp-macro-error-msg { color: var(--destructive, #d33); background: color-mix(in srgb, var(--destructive, #d33) 10%, transparent); }
+
+/* The shared loading block (ui/loading-block.ts): a diagram of boxes, a plain rectangle or a few
+   rows. Invisible until `data-state` leaves "pending" (a fast load draws nothing) and the sentence
+   shows once the wait is long. Spacing is padding, never margin: these sit inside CodeMirror block
+   widgets. Colours mix the text colour into whatever is behind, so light and dark both work. */
+.wks-loading {
+  --wks-skel: color-mix(in srgb, var(--fg) 8%, transparent);
+  --wks-skel-hi: color-mix(in srgb, var(--fg) 17%, transparent);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  min-height: 1.5em;
+  padding: 4px 0;
+  overflow: hidden;
+  white-space: normal;
+  text-align: center;
+}
+.wks-loading[data-state="pending"] { visibility: hidden; }
+.wks-loading-art { display: none; width: 100%; min-height: 0; }
+.wks-loading:not([data-state="pending"]) .wks-loading-art { display: flex; }
+/* The sentence's line is held from the start, so its arrival after a long wait moves nothing. */
+.wks-loading-label {
+  flex: none;
+  max-width: 100%;
+  height: 1.25rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.8rem;
+  line-height: 1.25rem;
+  color: var(--fg-dim);
+}
+
+.wks-loading-diagram .wks-loading-art { justify-content: center; }
+.wks-loading svg.wks-loading-diagram { display: block; width: min(100%, 240px); height: 132px; }
+/* In a held height the drawing and its sentence stay together in the middle. */
+.wks-loading-diagram[data-reserved] .wks-loading-art { flex: 0 1 auto; }
+.wks-loading-line { fill: none; stroke: var(--wks-skel-hi); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wks-loading-box {
+  fill: var(--wks-skel);
+  stroke: var(--wks-skel-hi);
+  stroke-width: 1;
+  animation: wks-skel-wave 1.8s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.18s);
+}
+@keyframes wks-skel-wave {
+  0%, 60%, 100% { fill: var(--wks-skel); }
+  30% { fill: var(--wks-skel-hi); }
+}
+
+.wks-loading-rect:not([data-state="pending"]) { height: 10rem; }
+.wks-loading-rect .wks-loading-art,
+img.wks-loading-media { border-radius: var(--radius-lg, 8px); }
+/* The one shimmer, for the DOM skeletons and the React ones (ui/Skeleton.tsx). */
+.wks-shimmer,
+img.wks-loading-media {
+  background-color: color-mix(in srgb, var(--fg) 8%, transparent);
+  background-image: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--fg) 9%, transparent) 50%, transparent 70%);
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  animation: wks-skel-sweep 1.6s ease-in-out infinite;
+}
+@keyframes wks-skel-sweep {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+.wks-loading-rect .wks-loading-art { flex: 1 1 0; }
+/* No source yet: an empty drawing instead of the broken-image mark, with the shimmer behind it. */
+img.wks-loading-media:not([src]) { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='20'/%3E"); }
+
+.wks-loading-rows .wks-loading-art { flex-direction: column; gap: 10px; padding: 4px 0; }
+.wks-loading-bar { display: block; height: 0.8em; width: 72%; border-radius: var(--radius-sm, 4px); }
+.wks-loading-bar:nth-child(2) { width: 90%; }
+.wks-loading-bar:nth-child(3) { width: 54%; }
+.wks-loading-rows[data-reserved] .wks-loading-art { justify-content: flex-start; }
+.wks-loading-rows .wks-loading-label { align-self: flex-start; }
+
+/* An image that is not here yet: its block stands where it will be, or the inline thumbnail itself
+   is painted. */
+.wks-loading-image { display: inline-flex; width: min(100%, 24rem); padding: 0; vertical-align: bottom; }
+img.wks-loading-target { display: none; }
+img.wks-loading-media { display: inline-block; min-width: 3em; min-height: 1.2em; color: transparent; }
+
+/* Content that could not be had: the sentence and a retry, in place of the skeleton. */
+.wks-failed { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; text-align: center; white-space: normal; font-size: 0.85rem; line-height: 1.5; color: var(--fg-dim); }
+.wks-failed-retry { cursor: pointer; padding: 2px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm, 4px); background: transparent; color: var(--fg); font: inherit; }
+.wks-failed-retry:hover { background: var(--panel-2); }
+.wks-failed-cover { position: absolute; inset: 0; justify-content: center; background: var(--bg); }
+
+/* Lies over a frame that has its box already but nothing drawn in it. */
+.wks-loading-host { position: relative; }
+.wks-loading-cover { position: absolute; inset: 0; height: auto; padding: 0; background: var(--bg); pointer-events: none; }
+.wks-loading-cover.wks-loading-rect:not([data-state="pending"]) { height: auto; }
+
+/* A diagram drawn before holds its place instead of showing its source again. */
+.wks-loading-swap > pre { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wks-loading-box,
+  .wks-shimmer,
+  img.wks-loading-media { animation: none; }
+}
+
+@media print {
+  .wks-loading { display: none !important; }
+  .wks-failed-retry { display: none; }
+  img.wks-loading-target { display: revert; }
+  img.wks-loading-media { animation: none; background: none; }
+}
 
 /* Touch targets (Apple HIG 44pt / Material 48dp, WCAG 2.5.8 24px minimum). On a coarse pointer every
    button-like control gets an invisible ::after of at least 44x44, without changing its look.

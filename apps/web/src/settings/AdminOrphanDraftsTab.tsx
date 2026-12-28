@@ -13,6 +13,7 @@ import { SettingsSection } from "../ui/SettingsSection";
 import { notify } from "../ui/toast";
 import { SettingsPane } from "./SettingsShell";
 import { problemToast } from "../data/problem-message";
+import { LoadingRows } from "../ui/Skeleton";
 
 // Orphan drafts (tenant#admin only): private drafts whose creator is gone and no active member can view.
 // Claim grants the admin temporary access, and reassign hands it to a member and revokes that. The server
@@ -174,7 +175,7 @@ export function OrphanDraftsSection({ className }: { className?: string } = {}) 
             query={handoff.orphans}
             fallback={[]}
             isEmpty={() => handoff.drafts.length === 0}
-            loading={<p className="text-sm text-fg-dim">{t("common.loading")}</p>}
+            loading={<LoadingRows />}
             empty={<p className="text-sm text-fg-dim" data-testid="admin-orphans-empty">{t("adminOrphans.empty")}</p>}
             testId="admin-orphans-failed"
           >
@@ -199,7 +200,7 @@ export function AdminOrphanDraftsTab() {
         query={orphans}
         fallback={[]}
         isEmpty={() => handoff.drafts.length === 0}
-        loading={<p className="text-sm text-fg-dim">{t("common.loading")}</p>}
+        loading={<LoadingRows />}
         empty={<p className="text-sm text-fg-dim" data-testid="admin-orphans-empty">{t("adminOrphans.empty")}</p>}
         testId="admin-orphans-failed"
       >

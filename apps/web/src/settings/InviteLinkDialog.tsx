@@ -16,6 +16,7 @@ import {
   getInviteLink, createInviteLink, updateInviteLink, disableInviteLink, ApiError,
   type InviteLinkInfo, type InviteLinkSettingsInput, type InviteLinkState,
 } from "../data/membersApi";
+import { LoadingRows } from "../ui/Skeleton";
 
 // The workspace invite link: reusable, lets anyone with a verified address join as a member. Shows why a
 // link stopped working, who joined, and seat refusals. Regenerating or disabling kills the current link.
@@ -157,7 +158,7 @@ export function InviteLinkDialog({ open, onClose, token, state }: {
   if (state.isError) {
     body = <LoadFailed testId="invite-link-load-failed" variant="inline" onRetry={reload} />;
   } else if (!data) {
-    body = <p className="text-sm text-fg-dim">{t("common.loading")}</p>;
+    body = <LoadingRows />;
   } else {
     body = (
       <div className="flex flex-col gap-4">

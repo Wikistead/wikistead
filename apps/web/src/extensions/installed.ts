@@ -4,20 +4,20 @@
 import { html } from "@wikistead/macro-render";
 import type { InstalledExtensionDTO } from "../data/extensions";
 import { setInstalledMacros, type DirectiveMacro, type FenceMacro, type Macro } from "../editor/macros/registry";
-import { macroPlaceholder, PLACEHOLDER_ATTR } from "../editor/macros/placeholder";
+import { macroPlaceholder, macroFailed, PLACEHOLDER_ATTR } from "../editor/macros/placeholder";
 import { frameUrlFor, mountExtensionFrame } from "./frame-host";
+import { loadingBlock, recallSize, rememberSize } from "../ui/loading-block";
 
 export interface InstalledContext {
   frameOrigin: string | null;
   fetchCode: (installId: string, version: string) => Promise<string>;
 }
 
-function sourceFallback(el: HTMLElement, name: string, body: string): void {
+function sourceFallback(el: HTMLElement, name: string, body: string, retry?: () => void): void {
   el.replaceChildren();
-  const note = document.createElement("div");
-  note.className = "cm-lp-macro-disabled-note";
-  note.textContent = macroPlaceholder(name, "unreachable");
-  note.setAttribute(PLACEHOLDER_ATTR, "unreachable");
+  const note = macroFailed(name, retry);
+  note.classList.add("cm-lp-macro-disabled-note");
+  el.setAttribute(PLACEHOLDER_ATTR, "unreachable");
   const pre = document.createElement("pre");
   pre.className = "cm-lp-macro-disabled-source";
   pre.textContent = body;
@@ -26,30 +26,51 @@ function sourceFallback(el: HTMLElement, name: string, body: string): void {
 
 export { frameUrlFor };
 
+/** How long a loaded frame has to report a height before the block offers a retry. */
+const FRAME_SILENT_MS = 30_000;
+
 function renderInFrame(ext: InstalledExtensionDTO, name: string, body: string, theme: unknown, ctx: InstalledContext): HTMLElement {
   const el = document.createElement("div");
   el.className = "cm-lp-macro wks-ext-block";
   el.setAttribute("data-wks-extension", ext.id);
   if (!ctx.frameOrigin) {
-    sourceFallback(el, name, body);
+    sourceFallback(el, name, body); // unconfigured: trying again cannot help
     return el;
   }
-  const mounted = mountExtensionFrame(
-    el,
-    {
-      frameUrl: frameUrlFor(ctx.frameOrigin, ext.installId),
-      code: () => ctx.fetchCode(ext.installId, ext.version),
-      mode: "view",
-      source: body,
-      theme,
-    },
-    {
-      // The frame's height is set on the iframe itself. The block widget's shared ResizeObserver sees
-      // the root grow and asks CodeMirror to re-measure (no per-macro measure call).
-      onExit: (reason) => { if (reason) sourceFallback(el, name, body); },
-    },
-  );
-  if (!mounted) sourceFallback(el, name, body);
+  const frameOrigin = ctx.frameOrigin;
+  const sizeKey = `ext:${ext.installId}:${body}`;
+  const mount = () => {
+    el.replaceChildren();
+    el.removeAttribute(PLACEHOLDER_ATTR);
+    // The frame has no height until the extension reports one.
+    const pending = loadingBlock({ shape: "rect", label: macroPlaceholder(ext.name, "loading"), height: recallSize(sizeKey)?.height });
+    el.appendChild(pending);
+    let silent: ReturnType<typeof setTimeout> | undefined;
+    const arrived = () => { clearTimeout(silent); pending.remove(); };
+    const mounted = mountExtensionFrame(
+      el,
+      {
+        frameUrl: frameUrlFor(frameOrigin, ext.installId),
+        code: () => ctx.fetchCode(ext.installId, ext.version),
+        mode: "view",
+        source: body,
+        theme,
+      },
+      {
+        // The frame's height is set on the iframe itself. The block widget's shared ResizeObserver sees
+        // the root grow and asks CodeMirror to re-measure (no per-macro measure call).
+        onHeight: (height) => { if (height > 0) { arrived(); rememberSize(sizeKey, { width: el.offsetWidth, height }); } },
+        onExit: (reason) => { arrived(); if (reason) sourceFallback(el, name, body, mount); },
+      },
+    );
+    if (!mounted) { arrived(); sourceFallback(el, name, body, mount); return; }
+    // Counted from the frame's load: a lazy frame off screen has not been asked for anything yet.
+    mounted.iframe.addEventListener("load", () => {
+      if (!pending.isConnected) return;
+      silent = setTimeout(() => { mounted.destroy(); arrived(); sourceFallback(el, name, body, mount); }, FRAME_SILENT_MS);
+    }, { once: true });
+  };
+  mount();
   return el;
 }
 

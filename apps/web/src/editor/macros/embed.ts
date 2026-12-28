@@ -1,6 +1,7 @@
 import type { DirectiveMacro } from "./registry";
 import { embedHtmlRender } from "@wikistead/macro-render";
-import { macroPlaceholder, showPlaceholder } from "./placeholder";
+import { macroPlaceholder, showPlaceholder, showMacroLoading } from "./placeholder";
+import { coverFrame } from "../../ui/loading-block";
 import { safeHref } from "./md-render";
 import i18n from "../../i18n";
 
@@ -106,6 +107,7 @@ function buildIframe(trimmed: string): HTMLIFrameElement {
   iframe.setAttribute("loading", "lazy");
   iframe.setAttribute("allow", "fullscreen"); // YouTube/Vimeo expect this
   iframe.setAttribute("allowfullscreen", "");
+  coverFrame(iframe, macroPlaceholder(embedMacro, "loading"));
   return iframe;
 }
 
@@ -140,14 +142,17 @@ export function buildEmbedElement(url: string, allowlist: readonly string[], opt
       const holder = document.createElement("div");
       holder.className = "cm-lp-macro cm-lp-embed-external";
       holder.setAttribute("data-testid", "macro-embed-loading");
+      showMacroLoading(holder, embedMacro);
       void opts.checkFrameability(trimmed).then(
         (verdict) => {
+          holder.removeAttribute("data-wks-placeholder");
           holder.replaceChildren(verdict === "refused" ? buildUnembeddableGuidance(trimmed) : buildIframe(trimmed));
           holder.setAttribute("data-testid", "macro-embed-external");
           opts.onMeasure?.();
         },
         () => {
           // Fail open if a checker rejects.
+          holder.removeAttribute("data-wks-placeholder");
           holder.replaceChildren(buildIframe(trimmed));
           holder.setAttribute("data-testid", "macro-embed-external");
           opts.onMeasure?.();

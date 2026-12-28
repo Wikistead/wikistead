@@ -8,6 +8,7 @@ import { macroPlaceholder } from "./placeholder";
 export const taggedMacro: DirectiveMacro = {
   kind: "directive",
   name: "tagged",
+  loadingShape: "rows",
   // Derived, so export degrades to the snapshot.
   exportFidelity: "degrade",
   revealOnCursor: true, // Ctrl+Enter reveals the source

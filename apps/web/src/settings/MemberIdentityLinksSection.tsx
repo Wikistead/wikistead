@@ -9,6 +9,7 @@ import { IconButton } from "../ui/Button";
 import { ConfirmDialog } from "../ui/dialogs";
 import { notify } from "../ui/toast";
 import { ApiError } from "../data/apiClient";
+import { LoadingRows } from "../ui/Skeleton";
 
 // A member's linked identities. The primary source is shown so an empty list does not read as "no way to
 // sign in". Unlinking is confirmed since it acts on someone else's account.
@@ -20,7 +21,7 @@ export function MemberIdentityLinksSection({ sub, name }: { sub: string; name: s
   const [confirming, setConfirming] = useState<MemberIdentityLink | null>(null);
 
   if (q.isLoading) {
-    return <div className="p-2 text-xs text-fg-dim" data-testid="member-identities-loading">{t("common.loading")}</div>;
+    return <LoadingRows testid="member-identities-loading" className="p-2" />;
   }
   if (q.isError || !q.data) {
     return <div className="p-2 text-xs text-fg-dim" data-testid="member-identities-error">{t("members.identitiesLoadFailed")}</div>;

@@ -18,7 +18,9 @@ import { currentMacroTheme } from "../macros/theme";
 import { parseDirectiveOpen, resolveDirectiveRanges, serializeDirectiveAttrs } from "../macros/directive-parser";
 import { parseFrontmatterRange, FrontmatterWidget } from "./frontmatter";
 import { parseFenceLine, parseFenceInfo, serializeFenceInfo, CALLOUT_TYPES, type FenceAlign } from "@wikistead/macro-render";
-import { macroDisplayName, macroPlaceholder, deniedEmbedLabel } from "../macros/placeholder";
+import { macroDisplayName, macroPlaceholder, deniedEmbedLabel, macroFailed } from "../macros/placeholder";
+import { renderWhenReady } from "../macros/render-when-ready";
+import { loadingBlock, failedNotice, trackSize, recallSize, rememberSize, imageLoading } from "../../ui/loading-block";
 import { renderMarkdownToDom, renderCalloutPanel, appendMarkdownInto, buildFenceHeader, buildLinkList, withListHost, withTranscludeHost, withDiagramHost, withEmbedHost, dispatchMacroRender, ICON_CLOSE, ICON_DOWNLOAD, ICON_FOOTNOTE_BACK, ICON_EXPAND, ICON_ATTACHMENT } from "../macros/md-render";
 import { setActiveTabIndex } from "../macros/layout-directives";
 import { buildEmbedElement } from "../macros/embed";
@@ -921,11 +923,18 @@ class ImageWidget extends WidgetType {
     const load = (refresh: boolean) => {
       void resolve(this.id, { refresh }).then((url) => {
         if (url) img.src = url;
-      });
+        else loading.failed();
+      }, () => loading.failed());
     };
+    const loading = imageLoading(img, {
+      key: `img-inline:${this.id}`,
+      label: macroPlaceholder(i18n.t("palette.image"), "loading"),
+      sibling: false,
+      failure: { message: macroPlaceholder(i18n.t("palette.image"), "unreachable"), retry: { label: i18n.t("common.loadRetry"), run: () => load(true) } },
+    });
     let retried = false;
     img.addEventListener("error", () => {
-      if (retried) return;
+      if (retried) { loading.failed(); return; }
       retried = true;
       load(true); // presigned URL likely expired
     });
@@ -1012,7 +1021,13 @@ function openAttachmentLightbox(view: EditorView, id: string, name: string): voi
   frame.title = name || "attachment";
   frame.src = "/pdf-frame.html";
   frame.style.cssText = "flex:1;width:100%;min-height:0;border:none;background:#fff";
-  panel.append(bar, frame);
+  // Covered until the pages are drawn: the frame itself loads long before that.
+  const frameHost = document.createElement("div");
+  frameHost.style.cssText = "position:relative;flex:1;display:flex;flex-direction:column;min-height:0";
+  const cover = loadingBlock({ shape: "rect", label: macroPlaceholder(name || "attachment", "loading") });
+  cover.classList.add("wks-loading-cover");
+  frameHost.append(frame, cover);
+  panel.append(bar, frameHost);
   backdrop.appendChild(panel);
 
   let onMsg: ((e: MessageEvent) => void) | null = null;
@@ -1029,16 +1044,34 @@ function openAttachmentLightbox(view: EditorView, id: string, name: string): voi
   document.body.appendChild(backdrop);
 
   // Fetch again: the card's buffer was transferred to its frame.
-  void resolver.inlineUrl(id).then(async (url) => {
-    if (!url || !backdrop.isConnected) return;
-    const bytes = await fetch(url).then((r) => r.arrayBuffer()).catch(() => null);
-    if (!bytes || !backdrop.isConnected) return;
-    onMsg = (e: MessageEvent) => {
-      if (e.source !== frame.contentWindow) return;
-      if ((e.data as { type?: string })?.type === "pdf-frame:ready") { try { frame.contentWindow?.postMessage(bytes, "*", [bytes]); } catch { /* frame gone */ } }
-    };
-    window.addEventListener("message", onMsg);
-  });
+  const failed = () => {
+    cover.remove();
+    const notice = failedNotice(macroPlaceholder(name || "attachment", "unreachable"), {
+      label: i18n.t("common.loadRetry"),
+      run: () => { frameHost.append(cover); fetchBytes(); },
+    });
+    notice.classList.add("wks-failed-cover");
+    frameHost.append(notice);
+  };
+  const fetchBytes = () => {
+    void resolver.inlineUrl(id).then(async (url) => {
+      if (!backdrop.isConnected) return;
+      const bytes = url ? await fetch(url).then((r) => r.arrayBuffer()).catch(() => null) : null;
+      if (!backdrop.isConnected) return;
+      if (!bytes) { failed(); return; }
+      if (onMsg) window.removeEventListener("message", onMsg);
+      onMsg = (e: MessageEvent) => {
+        if (e.source !== frame.contentWindow) return;
+        const type = (e.data as { type?: string })?.type;
+        if (type === "pdf-frame:ready") { try { frame.contentWindow?.postMessage(bytes, "*", [bytes]); } catch { /* frame gone */ } }
+        else if (type === "pdf-frame:rendered" || type === "pdf-frame:failed") cover.remove();
+      };
+      window.addEventListener("message", onMsg);
+      // A frame that already said it is ready says so again after a reload.
+      frame.src = "/pdf-frame.html";
+    }, failed);
+  };
+  fetchBytes();
 }
 
 // Inline attachment chip. On the edit surface only the download button is interactive (a click reveals
@@ -1176,15 +1209,21 @@ class AttachmentCardWidget extends WidgetType {
       if (wrap.querySelector(".cm-lp-attachment-frame")) { wrap.__atInlineDone = true; return; } // already mounted
       // Claim synchronously against double mounts. Reset on failure.
       wrap.__atInlineDone = true;
+      const sizeKey = `pdf:${this.id}`;
+      const label = macroPlaceholder(this.name || "attachment", "loading");
+      // Holds the viewer's place while the bytes download.
+      const waiting = loadingBlock({ shape: "rect", label, height: recallSize(sizeKey)?.height });
+      waiting.classList.add("wks-loading-pdf");
+      wrap.appendChild(waiting);
       // pdf.js in an opaque-origin iframe: `sandbox="allow-scripts"` without `allow-same-origin`, so it
       // cannot reach the app origin, cookies or storage, and PDF JavaScript never runs. The frame cannot read
       // a blob: URL, so the parent transfers the ArrayBuffer.
       void resolver.inlineUrl(this.id).then(async (url) => {
-        if (!url) { wrap.__atInlineDone = false; return; } // no inline route → allow a retry
+        if (!url) { waiting.remove(); wrap.__atInlineDone = false; return; } // no inline route → allow a retry
         // Don't revoke `url`: the resolver caches and reuses it.
         const bytes = await fetch(url).then((r) => r.arrayBuffer()).catch(() => null);
-        if (!bytes) { wrap.__atInlineDone = false; return; }
-        if (wrap.querySelector(".cm-lp-attachment-frame")) return; // a concurrent mount already won
+        if (!bytes) { waiting.remove(); wrap.__atInlineDone = false; return; }
+        if (wrap.querySelector(".cm-lp-attachment-frame")) { waiting.remove(); return; } // a concurrent mount already won
         // No `!wrap.isConnected` abort: publish briefly detaches the reused DOM, and aborting would drop the
         // mount. destroy() removes the listener.
         const frame = document.createElement("iframe");
@@ -1193,12 +1232,22 @@ class AttachmentCardWidget extends WidgetType {
         frame.title = this.name || "attachment";
         frame.setAttribute("data-testid", "attachment-inline-frame");
         frame.src = "/pdf-frame.html";
+        // The frame loads before it has drawn anything, so it is covered until the pages are in.
+        const cover = loadingBlock({ shape: "rect", label });
+        cover.classList.add("wks-loading-cover");
+        const uncover = () => { clearTimeout(giveUp); cover.remove(); };
+        const giveUp = setTimeout(uncover, 30_000);
         // Send the bytes once the frame is ready.
         const onMsg = (e: MessageEvent) => {
           if (e.source !== frame.contentWindow) return;
           const d = e.data as { type?: string; height?: number };
           if (d?.type === "pdf-frame:ready") { try { frame.contentWindow?.postMessage(bytes, "*", [bytes]); } catch { /* frame gone */ } }
-          else if (d?.type === "pdf-frame:rendered" && typeof d.height === "number") { frame.style.height = `${Math.min(d.height + 4, 800)}px`; }
+          else if (d?.type === "pdf-frame:rendered" && typeof d.height === "number") {
+            frame.style.height = `${Math.min(d.height + 4, 800)}px`;
+            rememberSize(sizeKey, { width: frame.offsetWidth, height: Math.min(d.height + 4, 800) });
+            uncover();
+          }
+          else if (d?.type === "pdf-frame:failed") uncover(); // the frame shows its own message
         };
         window.addEventListener("message", onMsg);
         wrap.__atPdfMsg = onMsg; // removed in destroy()
@@ -1217,6 +1266,8 @@ class AttachmentCardWidget extends WidgetType {
         expand.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); });
         expand.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openAttachmentLightbox(view, this.id, this.name); });
         frameBox.appendChild(expand);
+        frameBox.appendChild(cover);
+        waiting.remove();
         wrap.appendChild(frameBox);
       });
     });
@@ -1260,13 +1311,19 @@ class StandaloneImageWidget extends WidgetType {
     img.alt = this.alt;
     img.setAttribute("data-testid", "macro-image");
     const resolve = view.state.facet(imageResolver);
-    const load = (refresh: boolean) => { void resolve(this.id, { refresh }).then((url) => { if (url) img.src = url; }); };
-    let retried = false;
-    img.addEventListener("error", () => { if (retried) return; retried = true; load(true); });
-    load(false);
     // Becomes a figure once the bytes load. A broken image has nothing to enlarge.
     const box = document.createElement("div");
     box.appendChild(img);
+    const load = (refresh: boolean) => { void resolve(this.id, { refresh }).then((url) => { if (url) img.src = url; else loading.failed(); }, () => loading.failed()); };
+    const loading = imageLoading(img, {
+      key: `img:${this.id}`,
+      label: macroPlaceholder(i18n.t("palette.image"), "loading"),
+      sibling: true,
+      failure: { message: macroPlaceholder(i18n.t("palette.image"), "unreachable"), retry: { label: i18n.t("common.loadRetry"), run: () => load(true) } },
+    });
+    let retried = false;
+    img.addEventListener("error", () => { if (retried) { loading.failed(); return; } retried = true; load(true); });
+    load(false);
     img.addEventListener("load", () => markFigure(box, {
       name: () => this.alt || i18n.t("palette.image"),
       refresh: () => resolve(this.id, { refresh: true }),
@@ -1295,7 +1352,7 @@ class StandaloneImageWidget extends WidgetType {
       btnRow.appendChild(makeAlignSegment(this.align, (a) => setImageAlign(view, view.posAtDOM(wrap), a)));
       wrap.appendChild(btnRow);
     }
-    this.ro = observeBlockResize(view, img);
+    this.ro = observeBlockResize(view, wrap); // the skeleton's height as well as the image's
     wrap.__siRo = this.ro;
     wrap.__siKey = this.key();
     return wrap;
@@ -2438,57 +2495,78 @@ class MacroWidget extends WidgetType {
       const renderDiagram = view.state.facet(diagramRenderer);
       if (HOST_RENDERABLE.has(this.name) && this.body.trim() && renderDiagram !== noopDiagramRenderer) {
         // Rendering can take seconds, so say it is loading.
-        const pending = document.createElement("div");
-        pending.className = "cm-lp-macro-pending";
-        pending.setAttribute("data-testid", `macro-${this.name}-pending`);
-        pending.textContent = macroPlaceholder(this.name, "loading");
-        rendered.appendChild(pending);
-        void renderDiagram(this.name, this.body, this.theme).then((res) => {
-          if (this.destroyed) return; // torn down mid-fetch
-          pending.remove();
-          const v = diagramVerdict(res);
-          if (!("blob" in v)) {
-            // Invalid shows an error, an outage says so, unconfigured keeps the source.
-            if (v.reason === "degrade") return;
+        const sizeKey = `${this.name}:${this.body.trim()}`;
+        const attempt = () => {
+          const height = recallSize(sizeKey)?.height;
+          const pending = loadingBlock({ shape: "diagram", label: macroPlaceholder(this.name, "loading"), height });
+          pending.setAttribute("data-testid", `macro-${this.name}-pending`);
+          // A diagram drawn before holds its place, so the source is not shown in between.
+          if (height) rendered.classList.add("wks-loading-swap");
+          rendered.appendChild(pending);
+          const settled = () => { pending.remove(); rendered.classList.remove("wks-loading-swap"); };
+          // Invalid shows an error. An outage says so and offers a retry. The source stays either way.
+          const problem = (reason: "invalid" | "unavailable") => {
             wrap.classList.add("cm-lp-macro-error");
-            const err = document.createElement("div");
-            err.className = "cm-lp-macro-error-msg";
+            const err = reason === "invalid"
+              ? failedNotice(macroPlaceholder(this.name, "invalid"))
+              : macroFailed(this.name, () => { wrap.classList.remove("cm-lp-macro-error"); attempt(); });
+            err.classList.add("cm-lp-macro-error-msg");
             err.setAttribute("data-testid", `macro-${this.name}-error`);
-            err.textContent = macroPlaceholder(this.name, v.reason === "invalid" ? "invalid" : "unreachable");
-            rendered.prepend(err); // the source stays so it can be fixed
-            return;
-          }
-          this.objectUrl = URL.createObjectURL(v.blob);
-          (wrap as MwDom).__mwObjUrl = this.objectUrl; // travel with the DOM for updateDOM reuse
+            rendered.prepend(err);
+          };
+          void renderDiagram(this.name, this.body, this.theme).then((res) => {
+            if (this.destroyed) return; // torn down mid-fetch
+            settled();
+            const v = diagramVerdict(res);
+            if (!("blob" in v)) {
+              if (v.reason !== "degrade") problem(v.reason === "invalid" ? "invalid" : "unavailable"); // unconfigured keeps the source
+              return;
+            }
+            this.objectUrl = URL.createObjectURL(v.blob);
+            (wrap as MwDom).__mwObjUrl = this.objectUrl; // travel with the DOM for updateDOM reuse
 
-          const img = document.createElement("img");
-          img.className = "cm-lp-macro-rendered";
-          img.alt = `${this.name} diagram`;
-          img.setAttribute("data-testid", `macro-${this.name}-rendered`);
-          img.src = this.objectUrl;
-          rendered.replaceChildren(img); // the outer macro div (class/testid) stays, and the inner source becomes the image
-          const macro = findFenceMacro(this.name);
-          if (macro) markFigure(rendered, { name: () => macroDisplayName(macro) });
-        });
+            const img = document.createElement("img");
+            img.className = "cm-lp-macro-rendered";
+            img.alt = `${this.name} diagram`;
+            img.setAttribute("data-testid", `macro-${this.name}-rendered`);
+            img.src = this.objectUrl;
+            img.addEventListener("load", () => rememberSize(sizeKey, { width: img.offsetWidth, height: img.offsetHeight }));
+            rendered.replaceChildren(img); // the outer macro div (class/testid) stays, and the inner source becomes the image
+            const macro = findFenceMacro(this.name);
+            if (macro) markFigure(rendered, { name: () => macroDisplayName(macro) });
+          }, () => {
+            if (this.destroyed) return;
+            settled();
+            problem("unavailable");
+          });
+        };
+        attempt();
       }
       // Transclude: the host resolves the page (authz re-checked) and it renders in place. null is one
       // placeholder for denied, cycle and missing. Once per instance.
       const resolveTransclude = view.state.facet(transcludeResolver);
       if (this.name === "embed-page" && resolveTransclude !== noopTranscludeResolver) { // `:::embed-page`
-        void resolveTransclude(this.body).then((content) => {
-          if (this.destroyed) return;
-          rendered.replaceChildren();
-          if (content == null) {
-            const ph = document.createElement("div");
-            ph.className = "cm-lp-embed-page-denied";
-            ph.setAttribute("data-testid", "macro-embed-page-denied");
-            // One label for denied, cycle and missing, so nothing is revealed.
-            ph.textContent = deniedEmbedLabel(); // does not reveal whether the page exists
-            rendered.appendChild(ph);
-          } else {
-            appendMarkdownInto(rendered, content); // sanitized DOM (no innerHTML); .wks-prose
-          }
+        const sizeKey = `embed-page:${this.body.trim()}`;
+        renderWhenReady(rendered, {
+          macro: "embed-page",
+          key: sizeKey,
+          load: () => resolveTransclude(this.body),
+          stale: () => this.destroyed,
+          draw: (content) => {
+            rendered.replaceChildren();
+            if (content == null) {
+              const ph = document.createElement("div");
+              ph.className = "cm-lp-embed-page-denied";
+              ph.setAttribute("data-testid", "macro-embed-page-denied");
+              // One label for denied, cycle and missing, so nothing is revealed.
+              ph.textContent = deniedEmbedLabel(); // does not reveal whether the page exists
+              rendered.appendChild(ph);
+            } else {
+              appendMarkdownInto(rendered, content); // sanitized DOM (no innerHTML); .wks-prose
+            }
+          },
         });
+        trackSize(rendered, sizeKey);
       }
       // External embeds go through a `{kind:"embed"}` host slot.
     }

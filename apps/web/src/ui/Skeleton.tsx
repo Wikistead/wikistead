@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { SKELETON_DELAY_MS, SKELETON_LABEL_MS } from "./loading-block";
 
-// Loading placeholders, shaped like the final layout to avoid shift, static under
-// prefers-reduced-motion.
+// The React face of the shared loading state (loading-block.ts is the DOM face for the editor and the
+// rendered page). Both paint with `.wks-shimmer` and use the same delays. Placeholders are shaped like
+// the final layout to avoid shift, and are static under prefers-reduced-motion. A component that waits
+// for data uses these; loading-discovery.repo.test.ts fails on markup of its own.
 
 // One neutral bar. `w` is any Tailwind width class so callers can shape a realistic paragraph.
 export function Skeleton({ w = "w-full", h = "h-4", className = "" }: { w?: string; h?: string; className?: string }) {
   return (
     <div
-      className={`${w} ${h} rounded bg-panel-2 animate-pulse motion-reduce:animate-none ${className}`}
+      className={`${w} ${h} rounded wks-shimmer ${className}`}
       data-testid="skeleton-bar"
       aria-hidden="true"
     />
@@ -70,7 +74,7 @@ export function PanelRowsSkeleton({ rows = 4, testid = "panel-skeleton" }: { row
 
 // Delays the skeleton so a fast load does not flash one: true only once `active` has been continuously
 // true for `delayMs`.
-export function useDelayedFlag(active: boolean, delayMs = 150): boolean {
+export function useDelayedFlag(active: boolean, delayMs = SKELETON_DELAY_MS): boolean {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     if (!active) { setShown(false); return; }
@@ -78,4 +82,21 @@ export function useDelayedFlag(active: boolean, delayMs = 150): boolean {
     return () => clearTimeout(id);
   }, [active, delayMs]);
   return shown;
+}
+
+// The whole loading state of a section that used to say only "Loading…": the box is there at once (so
+// it is announced and can be found), the rows after the delay, the sentence only for a long wait.
+export function LoadingRows({ testid = "loading-rows", label, rows = 2, className = "" }: { testid?: string; label?: string; rows?: number; className?: string }) {
+  const { t } = useTranslation();
+  const text = label ?? t("common.loading");
+  const shown = useDelayedFlag(true);
+  const long = useDelayedFlag(true, SKELETON_LABEL_MS);
+  const widths = ["w-3/5", "w-4/5", "w-1/2"];
+  return (
+    <div className={`flex min-w-24 flex-col gap-2 py-1 print:hidden ${className}`} data-testid={testid} role="status" aria-busy="true" aria-label={text}>
+      {shown && Array.from({ length: rows }, (_, i) => <Skeleton key={i} w={widths[i % widths.length]} h="h-3" />)}
+      {/* Its line is held as soon as the rows are, so the sentence arrives without moving anything. */}
+      {shown && <span className="h-4 truncate text-xs leading-4 text-fg-dim" data-testid="loading-rows-label">{long ? text : ""}</span>}
+    </div>
+  );
 }

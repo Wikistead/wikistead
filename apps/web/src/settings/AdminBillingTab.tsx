@@ -12,6 +12,7 @@ import { portalFailureKey, showManageBilling } from "./billing-portal";
 import { aiUsageRow } from "./ai-usage-row";
 import { Link } from "react-router-dom";
 import { SALES_CONTACT_EMAIL } from "../app/product-name";
+import { LoadingRows } from "../ui/Skeleton";
 
 // Billing (/admin/billing, admin-only). With billing disabled (self-host) it is a Usage screen showing
 // only what the deployment has used. With billing enabled it shows the plan, Upgrade (Checkout) and
@@ -273,7 +274,7 @@ function SeatsChangeForm({ current }: { current: SeatsUsage | null }) {
           style={{ width: 72 }}
         />
         {(previewing || pending) && (
-          <span className="text-sm text-fg-dim" data-testid="billing-seats-change-loading">{t("common.loading")}</span>
+          <LoadingRows testid="billing-seats-change-loading" rows={1} />
         )}
       </div>
       {/* 3D Secure is a step to take (info), while a decline is an error. */}
@@ -410,7 +411,7 @@ export function AdminBillingTab() {
     onError: (err) => notify.error(t(portalFailureKey(err))),
   });
 
-  if (status.isLoading) return <SettingsPane width="page" title={t("billing.title")}><p className="mt-0 text-sm text-fg-dim">{t("common.loading")}</p></SettingsPane>;
+  if (status.isLoading) return <SettingsPane width="page" title={t("billing.title")}><LoadingRows rows={3} /></SettingsPane>;
 
   // A failed status fetch must not fall through to the self-host branch below, which would hide the
   // plan and billing links from a paying workspace. Show the failure with a retry.

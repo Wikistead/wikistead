@@ -7,6 +7,7 @@ import { macroPlaceholder } from "./placeholder";
 export const childrenMacro: DirectiveMacro = {
   kind: "directive",
   name: "children",
+  loadingShape: "rows",
   exportFidelity: "degrade",
   revealOnCursor: true,
   // Nothing to type, so an atom. Raw source opens via Ctrl+Enter.

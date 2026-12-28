@@ -8,6 +8,7 @@ import { ProgressRing } from "../app/ProgressRing";
 import { cn } from "../lib/utils";
 import { UNLOADED_CHILD_PREFIX, PLACEHOLDER_PREFIX, MORE_PREFIX, PLACEHOLDERS_MORE_PREFIX } from "./lazy-tree";
 import { alignSelectedRow, decideScroll, NO_SCROLL_YET, type ScrollMemory } from "./scroll-to-selection";
+import { Skeleton } from "../ui/Skeleton";
 
 // The page tree, shared by the member Sidebar and the public reader. It fetches nothing: whatever
 // the caller passes in is what is shown, so the caller's data source is the security boundary.
@@ -141,8 +142,8 @@ function TreeLoadingRow() {
       role="status"
       aria-label={t("common.loading")}
     >
-      <span className="size-3.5 flex-none animate-pulse rounded-sm bg-border motion-reduce:animate-none" />
-      <span className="h-2.5 w-2/3 animate-pulse rounded-full bg-border motion-reduce:animate-none" />
+      <Skeleton w="w-3.5" h="h-3.5" className="flex-none" />
+      <Skeleton w="w-2/3" h="h-2.5" />
     </div>
   );
 }
@@ -190,8 +191,8 @@ export function MoreRow({ enabled, onVisible, hostTestId = "page-tree" }: { enab
         role="status"
         aria-label={t("common.loading")}
       >
-        <span className="size-3.5 flex-none animate-pulse rounded-sm bg-border motion-reduce:animate-none" />
-        <span className="h-2.5 w-2/3 animate-pulse rounded-full bg-border motion-reduce:animate-none" />
+        <Skeleton w="w-3.5" h="h-3.5" className="flex-none" />
+        <Skeleton w="w-2/3" h="h-2.5" />
       </div>
     </div>
   );

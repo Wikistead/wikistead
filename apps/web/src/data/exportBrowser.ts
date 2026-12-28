@@ -1,5 +1,6 @@
 import type { ListHostSeam } from "../editor/macros/md-render";
 import { buildExportDocument, inlineTransientImages, inlineCodeFontFaces, collectAppCss } from "./exportDocument";
+import { stripLoading } from "../ui/loading-block";
 
 // Download and print share one path so they cannot drift. Macros such as mermaid render asynchronously,
 // so the body is settled before serialization.
@@ -90,6 +91,7 @@ async function withDocument<T>(md: string, title: string, hosts: ExportHosts | u
   const blobUrls: string[] = [];
   const host = await renderBody(md, hosts, blobUrls);
   try {
+    stripLoading(host); // whatever is still loading goes into the file as its sentence
     await inlineTransientImages(host);
     // Async, so it runs here instead of in the synchronous buildExportDocument.
     const css = await inlineCodeFontFaces(collectAppCss());
