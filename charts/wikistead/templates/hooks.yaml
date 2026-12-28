@@ -21,6 +21,8 @@ spec:
       {{- with .Values.image.pullSecrets }}
       imagePullSecrets: {{- toYaml . | nindent 8 }}
       {{- end }}
+      initContainers:
+        {{- include "wikistead.waitFor" (dict "root" . "conditions" (list "database")) | nindent 8 }}
       containers:
         - name: migrate
           image: {{ include "wikistead.image" (list .Values.server .) }}

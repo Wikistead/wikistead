@@ -17,6 +17,9 @@ spec:
       {{- with .Values.image.pullSecrets }}
       imagePullSecrets: {{- toYaml . | nindent 8 }}
       {{- end }}
+      # The server creates the OpenFGA store on its first start, and collab only reads it.
+      initContainers:
+        {{- include "wikistead.waitFor" (dict "root" . "conditions" (list "model")) | nindent 8 }}
       containers:
         - name: collab
           image: {{ include "wikistead.image" (list .Values.collab .) }}
