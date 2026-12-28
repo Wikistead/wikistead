@@ -977,7 +977,7 @@ async function requireVerb(fga: OpenFgaClient, userId: string, pageId: string, v
 // The model keeps admin verbs alive on trashed pages (delete authorizes restore and purge), so
 // share/settings routes refuse trashed pages themselves. Call after the verb check, so only an
 // authorized caller can tell trashed from live.
-async function requireNotTrashed(db: TenantDb, pageId: string): Promise<void> {
+export async function requireNotTrashed(db: TenantDb, pageId: string): Promise<void> {
   const [row] = await db.sql<[{ deleted_root_id: string | null }?]>`SELECT deleted_root_id FROM pages WHERE id = ${pageId}`
   if (!row || row.deleted_root_id) throw Object.assign(new Error('not found'), { statusCode: 404 })
 }
@@ -1324,6 +1324,7 @@ export async function setPageFrozen(
   args: { pageId: string; tenantId: string; userId: string; level: PageFreezeLevel; plan?: string },
 ): Promise<void> {
   await requireModerate(fga, args.userId, args.pageId)
+  await requireNotTrashed(db, args.pageId)
   const current = await readPageFrozen(fga, args.pageId)
   if (current === args.level) return
   await db.tx(async (tx) => {
@@ -1346,6 +1347,7 @@ export async function unsetPageFrozen(
   args: { pageId: string; tenantId: string; userId: string; plan?: string },
 ): Promise<void> {
   await requireModerate(fga, args.userId, args.pageId)
+  await requireNotTrashed(db, args.pageId)
   await db.tx(async (tx) => {
     if (args.plan !== undefined) {
       await auditIfEntitled(tx, { id: args.tenantId, plan: args.plan }, { actor: `user:${args.userId}`, action: 'page.unfrozen', target: `page:${args.pageId}` })
