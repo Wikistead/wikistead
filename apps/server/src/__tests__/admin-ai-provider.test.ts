@@ -163,7 +163,7 @@ describe('GET/PUT/DELETE /admin/ai-provider', () => {
   it('refuses a non-admin member read, write and delete with 403', async () => {
     // The sub must be a tenant member, or the request would be a 401.
     await ensureMembers(TENANT, ['ai-provider-nonadmin'])
-    const sid = await createSession(valkey, { tenantId: TENANT, sub: 'ai-provider-nonadmin' })
+    const sid = await createSession({ tenantId: TENANT, sub: 'ai-provider-nonadmin' })
     const cookieHeaders = { host: HOST, cookie: `${SESSION_COOKIE}=${sid}` }
     try {
       const read = await getCfg(cookieHeaders)

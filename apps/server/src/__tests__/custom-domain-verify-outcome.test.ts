@@ -1,6 +1,7 @@
 // The success cases inject a TXT resolver, since no record can be published for the test domain.
 // The setup file imports the app before module mocks register, so the DNS module cannot be mocked.
 // `.example` never resolves, so the failure cases need no stub.
+import { storedSessionCount } from './helpers/stored-sessions.js'
 import { TEST_VALKEY_URL } from './helpers/valkey-url.js'
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
 import type { FastifyInstance } from 'fastify'
@@ -100,11 +101,11 @@ describe('successful verification', () => {
   // verification actually succeeds.
   it('ends every member session when verification commits', async () => {
     // Clear stale sessions left by other runs for this shared sub.
-    await destroyMemberSessions(valkey, pt.id, 'dev-user')
-    await createSession(valkey, { tenantId: pt.id, sub: 'dev-user', door: 'local' })
-    expect(await valkey.smembers(`member-sess:${pt.id}:dev-user`), 'session created').toHaveLength(1)
-    await verifyCustomDomain(db, { tenantId: pt.id, domain: DOMAIN }, { resolveTxt: published, valkey })
-    expect(await valkey.smembers(`member-sess:${pt.id}:dev-user`), 'sessions ended').toHaveLength(0)
+    await destroyMemberSessions(pt.id, 'dev-user')
+    await createSession({ tenantId: pt.id, sub: 'dev-user', door: 'local' })
+    expect(await storedSessionCount(pt.id, 'dev-user'), 'session created').toBe(1)
+    await verifyCustomDomain(db, { tenantId: pt.id, domain: DOMAIN }, { resolveTxt: published })
+    expect(await storedSessionCount(pt.id, 'dev-user'), 'sessions ended').toBe(0)
   })
 
   // `opts.valkey` is optional, so also check that the HTTP route passes it through.
@@ -115,16 +116,16 @@ describe('successful verification', () => {
         : Promise.reject(Object.assign(new Error('ENOTFOUND'), { code: 'ENOTFOUND' })),
     )
     try {
-      await destroyMemberSessions(valkey, pt.id, 'dev-user')
-      await createSession(valkey, { tenantId: pt.id, sub: 'dev-user', door: 'local' })
-      expect(await valkey.smembers(`member-sess:${pt.id}:dev-user`), 'session created').toHaveLength(1)
+      await destroyMemberSessions(pt.id, 'dev-user')
+      await createSession({ tenantId: pt.id, sub: 'dev-user', door: 'local' })
+      expect(await storedSessionCount(pt.id, 'dev-user'), 'session created').toBe(1)
 
       const res = await verify()
       expect(res.statusCode, res.body).toBe(204)
       expect(
-        await valkey.smembers(`member-sess:${pt.id}:dev-user`),
+        await storedSessionCount(pt.id, 'dev-user'),
         'ended by the route the browser actually calls, not a direct function call',
-      ).toHaveLength(0)
+      ).toBe(0)
     } finally {
       dnsSpy.mockRestore()
     }

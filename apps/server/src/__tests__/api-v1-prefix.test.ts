@@ -36,7 +36,7 @@ beforeAll(async () => {
   db = await acquireTenantDb(tenant)
   await ensureMembers(tenant.id, [OWNER])
   key = (await createApiKey(db, { tenantId: tenant.id, plan: 'pro', ownerUserId: OWNER, name: 'v1-prefix-key' })).plaintext
-  sid = await createSession(valkey, { tenantId: tenant.id, sub: OWNER, role: 'member' })
+  sid = await createSession({ tenantId: tenant.id, sub: OWNER, role: 'member' })
 }, 180_000)
 
 afterAll(async () => {

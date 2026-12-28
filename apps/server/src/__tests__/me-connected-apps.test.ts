@@ -58,8 +58,8 @@ beforeAll(async () => {
   await writeTuples(fgaClient, memberTuples(A.id, [OTHER])).catch(() => {})
   app = await buildApp(); await app.ready()
   dbA = await acquireTenantDb({ id: A.id, slug: A.slug, plan: 'business', isolation: 'logical' } as Tenant)
-  meSid = await createSession(app.valkey, { tenantId: A.id, sub: ME, door: 'local' })
-  otherSid = await createSession(app.valkey, { tenantId: A.id, sub: OTHER, door: 'local' })
+  meSid = await createSession({ tenantId: A.id, sub: ME, door: 'local' })
+  otherSid = await createSession({ tenantId: A.id, sub: OTHER, door: 'local' })
 }, 180_000)
 
 afterAll(async () => {

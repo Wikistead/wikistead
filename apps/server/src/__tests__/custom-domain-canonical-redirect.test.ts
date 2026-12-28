@@ -198,7 +198,7 @@ async function signIn(tenantDb: TenantDb, tenantId: string, sub: string): Promis
   const tuple = { user: `user:${sub}`, relation: 'member', object: `tenant:${tenantId}` }
   grants.push(tuple)
   await writeTuples(fgaClient, [tuple])
-  return establishMemberSession({ db: tenantDb, fga: fgaClient, valkey: app.valkey }, { id: tenantId, plan: 'business', seatQuantity: null }, { sub, email: `${sub}@x.test` })
+  return establishMemberSession({ db: tenantDb, fga: fgaClient }, { id: tenantId, plan: 'business', seatQuantity: null }, { sub, email: `${sub}@x.test` })
 }
 
 describe('MCP OAuth browser pages redirect to the custom domain', () => {

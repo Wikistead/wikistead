@@ -65,7 +65,7 @@ describe('reading the usage meter', () => {
     // A real session, so the request reaches the admin check.
     const sub = `usageread-${randomUUID()}`
     await ensureMembers(tenant.id, [sub]) // a real member of the tenant, just not an admin
-    const cookie = `${SESSION_COOKIE}=${await createSession(valkey, { tenantId: tenant.id, sub })}`
+    const cookie = `${SESSION_COOKIE}=${await createSession({ tenantId: tenant.id, sub })}`
     const res = await app.inject({ method: 'GET', url: '/billing/usage', headers: { host: 'dev.localhost', cookie } })
     expect(res.statusCode, 'should be 403').toBe(403)
   })

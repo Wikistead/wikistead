@@ -1,7 +1,6 @@
 // The member-removal transaction, shared by admin removal, leaving and account erasure. Callers keep
 // their own guards and emits, and call the two halves around the commit.
 import type { Sql } from 'postgres'
-import type IORedis from 'ioredis'
 import type { OpenFgaClient } from '@openfga/sdk'
 import type { Tenant } from '@wikistead/types'
 import { deleteTuples, readUserTuplesByType } from '@wikistead/authz'
@@ -18,7 +17,7 @@ import { revokeRefreshTokensForSub } from './mcp-oauth-refresh.js'
 import { enqueueStoragePurge } from '../storage/purge-outbox.js'
 import { auditIfEntitled } from '../audit/sink.js'
 
-export interface MemberRemovalDeps { fga: OpenFgaClient; valkey: IORedis; searchDriver: SearchDriver }
+export interface MemberRemovalDeps { fga: OpenFgaClient; searchDriver: SearchDriver }
 
 /** The member as read before the transaction. */
 export interface MemberRemovalTarget { sub: string; role: string; groups: string[] | null }
@@ -93,6 +92,7 @@ export async function removeMemberInTx(
   // MCP refresh tokens would otherwise keep minting access tokens. Not restored on re-add.
   if (erase) await tx`DELETE FROM mcp_oauth_refresh_tokens WHERE tenant_id = ${tenant.id} AND sub = ${target.sub}`
   else await revokeRefreshTokensForSub(tx, tenant.id, target.sub)
+  await destroyMemberSessions(tenant.id, target.sub, { within: tx })
   // Delete the admin tuple only if it exists: FGA rejects a batch naming a missing tuple.
   const tuples = [{ user: `user:${target.sub}`, relation: 'member', object: `tenant:${tenant.id}` }]
   if (target.role === 'admin') tuples.push({ user: `user:${target.sub}`, relation: 'admin', object: `tenant:${tenant.id}` })
@@ -114,7 +114,7 @@ export async function removeMemberInTx(
   return { revokedKeyIds: revoked.map((k) => k.id), groupIntents }
 }
 
-/** Post-commit half: group tuple deletes, sessions and the direct-grant sweep. */
+/** Post-commit half: group tuple deletes and the direct-grant sweep. */
 export async function finishMemberRemoval(
   db: TenantDb,
   deps: MemberRemovalDeps,
@@ -125,7 +125,6 @@ export async function finishMemberRemoval(
   const { fga } = deps
   // Never throws. On failure the queued rows are drained later.
   await flushTupleDeletes(fga, tenant.id, state.groupIntents)
-  await destroyMemberSessions(deps.valkey, tenant.id, sub)
   // Residual direct grants and reindex. Failures are logged, never blocking.
   await sweepMemberDirectGrants(db, fga, deps.searchDriver, { tenantId: tenant.id, sub })
 }

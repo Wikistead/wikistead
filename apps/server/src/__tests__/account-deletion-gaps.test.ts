@@ -34,7 +34,7 @@ let app: FastifyInstance
 let valkey: IORedis
 let T: PrivateTenant, G: PrivateTenant, J: PrivateTenant
 const asTenant = (p: PrivateTenant): Tenant => ({ id: p.id, slug: p.slug, plan: 'business', isolation: 'logical', seatQuantity: null })
-const deps = (): ErasureJobDeps => ({ fga: fgaClient, valkey, searchDriver: app.searchDriver, storage: app.storageDriver })
+const deps = (): ErasureJobDeps => ({ fga: fgaClient, searchDriver: app.searchDriver, storage: app.storageDriver })
 const quiet = () => {}
 
 const sub = (n: string) => `wlocal_acctgap-${n}-${STAMP}`

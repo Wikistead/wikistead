@@ -62,7 +62,7 @@ beforeAll(async () => {
   ]
   await writeTuples(fgaClient, tuples)
   cleanup.push(...tuples)
-  attackerCookie = `${SESSION_COOKIE}=${await createSession(app.valkey, { tenantId: T, sub: ATTACKER })}`
+  attackerCookie = `${SESSION_COOKIE}=${await createSession({ tenantId: T, sub: ATTACKER })}`
 }, 180_000)
 
 afterAll(async () => {

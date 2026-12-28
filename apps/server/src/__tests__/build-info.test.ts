@@ -67,7 +67,7 @@ describe('surfaces', () => {
     expect(Object.keys(asAdmin.json()).sort()).toEqual(['commit', 'version'])
     expect(asAdmin.json().version).toBe(ROOT_VERSION)
 
-    const cookie = `${SESSION_COOKIE}=${await createSession(app.valkey, { tenantId: pt.id, sub: MEMBER, role: 'member' })}`
+    const cookie = `${SESSION_COOKIE}=${await createSession({ tenantId: pt.id, sub: MEMBER, role: 'member' })}`
     const asMember = await app.inject({ method: 'GET', url: '/admin/version', headers: { host: pt.H.host, cookie } })
     expect(asMember.statusCode).toBe(403)
     expect(asMember.body).not.toContain('commit')

@@ -234,7 +234,7 @@ describe('turning it on ends the sessions it would now refuse', () => {
       await adminPool`
         INSERT INTO members (tenant_id, sub, email, role) VALUES (${TENANT}, ${sub}, ${`${sub}@e2e.test`}, 'member')
         ON CONFLICT (tenant_id, sub) DO UPDATE SET role = 'member'`
-      return { sub, sid: await createSession(app.valkey, { tenantId: TENANT, sub, ...(door ? { door } : {}) }) }
+      return { sub, sid: await createSession({ tenantId: TENANT, sub, ...(door ? { door } : {}) }) }
     }
     return {
       local: await mk('local', 'local'),
@@ -251,15 +251,15 @@ describe('turning it on ends the sessions it would now refuse', () => {
     // A local session that already answered a second factor is kept. It must hold a factor of an accepted
     // kind, since that (not the sign-in method) is what spares it.
     const held = await memberWithFactor('sess-held', 'member')
-    const heldSid = await createSession(app.valkey, { tenantId: TENANT, sub: held, door: 'local+factor' })
+    const heldSid = await createSession({ tenantId: TENANT, sub: held, door: 'local+factor' })
 
     expect((await setStance(true)).statusCode).toBe(204)
 
-    expect(await readSession(app.valkey, s.local.sid), 'password session without a factor is revoked').toBeNull()
-    expect(await readSession(app.valkey, s.doorless.sid), 'session without the field is revoked').toBeNull()
-    expect(await readSession(app.valkey, s.federated.sid), 'IdP sessions are kept').not.toBeNull()
-    expect(await readSession(app.valkey, s.operator.sid), 'break-glass session is kept').not.toBeNull()
-    expect(await readSession(app.valkey, heldSid), 'a satisfied session is kept').not.toBeNull()
+    expect(await readSession(s.local.sid, pool), 'password session without a factor is revoked').toBeNull()
+    expect(await readSession(s.doorless.sid, pool), 'session without the field is revoked').toBeNull()
+    expect(await readSession(s.federated.sid, pool), 'IdP sessions are kept').not.toBeNull()
+    expect(await readSession(s.operator.sid, pool), 'break-glass session is kept').not.toBeNull()
+    expect(await readSession(heldSid, pool), 'a satisfied session is kept').not.toBeNull()
   }, 180_000)
 
   it('turning it off ends no session', async () => {
@@ -268,6 +268,6 @@ describe('turning it on ends the sessions it would now refuse', () => {
     expect((await setStance(true)).statusCode).toBe(204)
     const s = await sessionsOfEveryDoor()
     expect((await setStance(false)).statusCode).toBe(204)
-    expect(await readSession(app.valkey, s.local.sid), 'still signed in').not.toBeNull()
+    expect(await readSession(s.local.sid, pool), 'still signed in').not.toBeNull()
   }, 180_000)
 })

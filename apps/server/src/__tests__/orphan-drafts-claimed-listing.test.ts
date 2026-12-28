@@ -56,7 +56,7 @@ beforeAll(async () => {
   await admin`INSERT INTO members (tenant_id, sub, role) VALUES (${tenant.id}, ${AUTHOR}, 'member'), (${tenant.id}, ${BYSTANDER}, 'member')
     ON CONFLICT (tenant_id, sub) DO NOTHING`
   await admin`INSERT INTO members (tenant_id, sub, role) VALUES ('tenant_acme', ${ACME_ONLY}, 'member') ON CONFLICT (tenant_id, sub) DO NOTHING`
-  bystanderSid = await createSession(valkey, { tenantId: tenant.id, sub: BYSTANDER, role: 'member' })
+  bystanderSid = await createSession({ tenantId: tenant.id, sub: BYSTANDER, role: 'member' })
 }, 40_000)
 
 afterAll(async () => {

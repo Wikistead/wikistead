@@ -62,7 +62,7 @@ beforeAll(async () => {
   await admin`INSERT INTO members (tenant_id, sub, role) VALUES (${tenant.id}, ${MEMBER}, 'member'), (${tenant.id}, ${OTHER}, 'member')
               ON CONFLICT (tenant_id, sub) DO NOTHING`
   for (const who of ['member', 'other'] as const) {
-    sids[who] = await createSession(valkey, { tenantId: tenant.id, sub: who === 'member' ? MEMBER : OTHER, role: 'member' })
+    sids[who] = await createSession({ tenantId: tenant.id, sub: who === 'member' ? MEMBER : OTHER, role: 'member' })
   }
 }, 40_000)
 

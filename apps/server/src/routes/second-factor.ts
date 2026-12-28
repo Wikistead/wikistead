@@ -383,7 +383,7 @@ export async function secondFactorPlugin(app: FastifyInstance) {
     const low = status.remaining > 0 && status.remaining <= RECOVERY_LOW_THRESHOLD
     // Whether this session can re-authenticate at the account issuer (it signed in through it).
     const sid = (req.cookies as Record<string, string | undefined> | undefined)?.[SESSION_COOKIE]
-    const sess = sid ? await readSession(app.valkey, sid) : null
+    const sess = sid ? await readSession(sid, req.db.sql) : null
     const issuerReauth = !!sess && sess.sub === req.user.sub && sessionCameThroughAccountIssuer(sess) && isDeclaredAccountIssuer(true)
     return { ...status, low, enabled: recoveryEnabled(), hasPassword: !!pw, issuerReauth }
   })
@@ -455,8 +455,8 @@ export async function secondFactorPlugin(app: FastifyInstance) {
    * Self-service reset of every second factor, for when a device may be compromised or lost (a lost
    * factor cannot be removed individually, since DELETE requires possession).
    *
-   * Deletes all factors and revokes the recovery set in one transaction with the audit entries, ends
-   * every other session (not the current one), and respects the tenant floor (`wouldStrandTenant`).
+   * Deletes all factors, revokes the recovery set and ends every other session (not the current one) in
+   * one transaction with the audit entries, and respects the tenant floor (`wouldStrandTenant`).
    * Requires the same re-authentication as minting.
    */
   app.post<{ Body: { password?: unknown; code?: unknown; passkey?: unknown } }>('/me/factors/reset', async (req, reply) => {
@@ -486,9 +486,9 @@ export async function secondFactorPlugin(app: FastifyInstance) {
           actor: `user:${req.user.sub}`, action: 'member.recovery_codes_revoked', target: `member:${req.user.sub}`,
         })
       }
+      await destroyOtherOwnSessions(req.tenant.id, req.user.sub, req.cookies?.[SESSION_COOKIE] ?? '', tx)
       return n
     })
-    await destroyOtherOwnSessions(app.valkey, req.tenant.id, req.user.sub, req.cookies?.[SESSION_COOKIE] ?? '')
     emit({
       type: 'member.factors_reset', tenantId: req.tenant.id, actorId: req.user.sub, targetSub: req.user.sub,
       count: removed, reason: 'self',

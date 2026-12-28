@@ -34,7 +34,7 @@ beforeAll(async () => {
   // `privateTenant` enables password sign-in, which counts as the tenant's own way in. Start without it.
   await admin`DELETE FROM tenant_login_prefs WHERE tenant_id = ${tenant.id}`
   const valkey = new IORedis(TEST_VALKEY_URL)
-  memberSid = await createSession(valkey, { tenantId: tenant.id, sub: 'lmadmin-member', role: 'member' })
+  memberSid = await createSession({ tenantId: tenant.id, sub: 'lmadmin-member', role: 'member' })
   valkey.disconnect()
   // A tenant member, so the 403 below comes from the admin check.
   await writeTuples(fgaClient, [{ user: 'user:lmadmin-member', relation: 'member', object: `tenant:${tenant.id}` }])

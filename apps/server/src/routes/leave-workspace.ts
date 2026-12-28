@@ -37,7 +37,7 @@ export async function leaveWorkspacePlugin(app: FastifyInstance) {
         ? problem(reply, 409, 'sole_admin', 'you are the last administrator of this workspace and it has other members; make someone else an administrator first')
         : problem(reply, 409, 'sole_member', 'you are the only member of this workspace; delete the workspace instead')
     }
-    const deps = { fga: app.fga, valkey: app.valkey, searchDriver: app.searchDriver }
+    const deps = { fga: app.fga, searchDriver: app.searchDriver }
     await finishMemberRemoval(req.db, deps, req.tenant, sub, outcome.state)
     for (const keyId of outcome.state.revokedKeyIds) emit({ type: 'api_key.revoked', tenantId: req.tenant.id, keyId, actorId: sub })
     emit({ type: 'member.removed', tenantId: req.tenant.id, actorId: sub, targetSub: sub })

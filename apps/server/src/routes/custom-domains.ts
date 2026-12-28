@@ -2,7 +2,6 @@ import { captureError } from '@wikistead/hooks'
 import { customDomainTarget } from '../custom-domain-target-sink.js'
 import { randomBytes } from 'node:crypto'
 import type { Sql } from 'postgres'
-import type IORedis from 'ioredis'
 import { requireTenantAdmin, runInAuthzScope, SYSTEM_SCOPE } from '@wikistead/authz'
 import { mayDoExternalWork } from '../site-gate.js'
 import type { FastifyInstance } from 'fastify'
@@ -118,12 +117,12 @@ export async function addCustomDomain(
 }
 
 // Check the DNS TXT challenge and activate the domain (mirrored to tenants.custom_domain).
-// With `opts.valkey`, also ends every session in the tenant, since cookies are host-scoped. It is done here
-// so no caller can forget it. `resolveTxt` is injectable for tests.
+// Also ends every session in the tenant, since cookies are host-scoped. It is done here so no caller can
+// forget it. `resolveTxt` is injectable for tests.
 export async function verifyCustomDomain(
   db: TenantDb,
   args: { tenantId: string; domain: string },
-  opts: { resolveTxt?: ResolveTxt; valkey?: IORedis } = {},
+  opts: { resolveTxt?: ResolveTxt } = {},
 ): Promise<{ verified: boolean }> {
   const domain = normalizeDomain(args.domain)
   const [row] = await db.sql<{ verification_token: string; status: string }[]>`
@@ -146,10 +145,8 @@ export async function verifyCustomDomain(
   })
   emit({ type: 'tenant.custom_domain_verified', tenantId: args.tenantId, domain })
   // Read members after the commit so nobody added in the meantime is missed.
-  if (opts.valkey) {
-    const members = await db.sql<{ sub: string }[]>`SELECT sub FROM members`
-    await destroyAllTenantSessions(opts.valkey, args.tenantId, members.map((m) => m.sub))
-  }
+  const members = await db.sql<{ sub: string }[]>`SELECT sub FROM members`
+  await destroyAllTenantSessions(args.tenantId, members.map((m) => m.sub))
   return { verified: true }
 }
 
@@ -487,7 +484,7 @@ export async function customDomainsPlugin(app: FastifyInstance) {
             ? `${stranded} member${stranded === 1 ? '' : 's'} would lose every passkey: a passkey only works on the host it was created for, and they will each have to enrol again. Every member of this workspace will also be signed out and need to sign in again. Confirm to continue.`
             : 'every member of this workspace will be signed out and need to sign in again once this domain becomes the one serving it. Confirm to continue.', { passkeysStranded: stranded })
       }
-      await verifyCustomDomain(req.db, { tenantId: req.tenant.id, domain: req.params.domain }, { valkey: app.valkey })
+      await verifyCustomDomain(req.db, { tenantId: req.tenant.id, domain: req.params.domain })
       return reply.code(204).send()
     },
   )

@@ -324,7 +324,7 @@ export async function membersPlugin(app: FastifyInstance) {
       // suspendMember runs the sign-in safety checks. No body, so `confirm` is a query parameter as
       // in DELETE /members/:sub.
       const outcome = await suspendMember(
-        { db: req.db, fga: app.fga, valkey: app.valkey }, req.tenant, req.params.sub,
+        { db: req.db, fga: app.fga }, req.tenant, req.params.sub,
         { reason: 'admin', actor: `user:${req.user.sub}`, confirm: req.query?.confirm === '1' },
       )
       if (outcome === 'notMember') return problem(reply, 404, 'not_found', 'member not found')
@@ -398,9 +398,9 @@ export async function membersPlugin(app: FastifyInstance) {
       // Notify the member. No device info: the request came from the admin's browser.
       await noticeSecurityChange(tx, { tenantId: req.tenant.id, memberSub: sub, class: PASSWORD_REMOVED_BY_ADMIN_CLASS },
         (err, msg) => req.log.warn({ err }, msg))
+      // Sessions are not tracked per credential, so all of the member's sessions end.
+      await destroyMemberSessions(req.tenant.id, sub, { within: tx })
     })
-    // Sessions are not tracked per credential, so all of the member's sessions end.
-    await destroyMemberSessions(app.valkey, req.tenant.id, sub)
     emit({ type: 'member.password_removed', tenantId: req.tenant.id, actorId: req.user.sub, targetSub: sub })
     return reply.code(200).send({ removed: true })
   })
@@ -431,10 +431,10 @@ export async function membersPlugin(app: FastifyInstance) {
       await auditIfEntitled(tx, req.tenant, {
         actor: `user:${req.user.sub}`, action: 'member.factors_reset', target: `member:${sub}`,
       })
+      // End sessions so a lost device cannot keep the account.
+      await destroyMemberSessions(req.tenant.id, sub, { within: tx })
       return n
     })
-    // End sessions so a lost device cannot keep the account.
-    await destroyMemberSessions(app.valkey, req.tenant.id, sub)
     emit({ type: 'member.factors_reset', tenantId: req.tenant.id, actorId: req.user.sub, targetSub: sub, count: removed, reason: 'admin' })
     if (revokedCodes > 0) {
       emit({
@@ -500,7 +500,7 @@ export async function membersPlugin(app: FastifyInstance) {
 
     // The transaction is shared with leave and erasure (see auth/member-removal.ts).
     const target = { sub: req.params.sub, role: existing.role, groups: existing.groups }
-    const deps = { fga: req.server.fga, valkey: req.server.valkey, searchDriver: req.server.searchDriver }
+    const deps = { fga: req.server.fga, searchDriver: req.server.searchDriver }
     const state = await req.db.tx((tx) => removeMemberInTx(tx, req.server.fga, req.tenant, target, { auditActor: `user:${req.user.sub}` }))
     await finishMemberRemoval(req.db, deps, req.tenant, req.params.sub, state)
     const revokedKeyIds = state.revokedKeyIds

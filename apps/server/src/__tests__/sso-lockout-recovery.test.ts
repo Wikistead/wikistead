@@ -62,7 +62,7 @@ describe('SSO lockout recovery', () => {
     if (!outcome.ok) return
     const rescueSub = outcome.sub
     const rescueSid = await establishMemberSession(
-      { db, fga: fgaClient, valkey: app.valkey, searchDriver: app.searchDriver },
+      { db, fga: fgaClient, searchDriver: app.searchDriver },
       tenantRef, { sub: rescueSub },
       { localIdentity: true, door: outcome.operatorIssued ? 'operator' : 'local' },
     )

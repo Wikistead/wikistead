@@ -129,7 +129,7 @@ export async function startServer(): Promise<FastifyInstance> {
   // erasure journal. Hourly.
   const { startAccountErasureWorker } = await import('./auth/account-erasure-job.js')
   startAccountErasureWorker(
-    { fga: fgaClient, valkey: app.valkey, searchDriver: app.searchDriver, storage: app.storageDriver },
+    { fga: fgaClient, searchDriver: app.searchDriver, storage: app.storageDriver },
     readIntEnv('ACCOUNT_ERASURE_POLL_MS', process.env.ACCOUNT_ERASURE_POLL_MS, 60 * 60 * 1000, { min: 0 }),
     (m, extra) => app.log.info(extra ?? {}, m),
   )
@@ -137,7 +137,7 @@ export async function startServer(): Promise<FastifyInstance> {
   // Builds requested personal data exports and deletes finished ones after seven days.
   const { startDataExportWorker } = await import('./export/personal-data-job.js')
   startDataExportWorker(
-    { fga: fgaClient, valkey: app.valkey, storage: app.storageDriver },
+    { fga: fgaClient, storage: app.storageDriver },
     15_000,
   )
 

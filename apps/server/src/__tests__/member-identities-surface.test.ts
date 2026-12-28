@@ -51,7 +51,7 @@ describe('memberIdentitiesEnabled tracks the registration marker', () => {
   // The client shows a member-row control from this field, so a non-admin must get false.
   it('returns false to a non-admin even when registered', async () => {
     registerMemberIdentities()
-    const cookie = `${SESSION_COOKIE}=${await createSession(valkey, { tenantId: TENANT, sub: PLAIN, role: 'member' })}`
+    const cookie = `${SESSION_COOKIE}=${await createSession({ tenantId: TENANT, sub: PLAIN, role: 'member' })}`
     const res = await app.inject({ method: 'GET', url: '/admin/surfaces', headers: { host: HOST, cookie } })
     expect(res.statusCode, res.body).toBe(200)
     expect((res.json() as { memberIdentitiesEnabled: boolean }).memberIdentitiesEnabled, 'a non-admin member must not see the affordance').toBe(false)

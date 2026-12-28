@@ -54,8 +54,8 @@ beforeAll(async () => {
   app = await buildApp()
   await app.ready()
   valkey = new IORedis(TEST_VALKEY_URL)
-  sid.admin = await createSession(valkey, { tenantId, sub: ADMIN_SUB, role: 'admin' })
-  sid.delegate = await createSession(valkey, { tenantId, sub: DELEGATE, role: 'member' })
+  sid.admin = await createSession({ tenantId, sub: ADMIN_SUB, role: 'admin' })
+  sid.delegate = await createSession({ tenantId, sub: DELEGATE, role: 'member' })
   secretEnc = encryptSecret('stored-secret')
 }, 60_000)
 
@@ -196,7 +196,7 @@ describe('what a connection made by a delegate can prove', () => {
     issuer.setSubject('ext-me', { email: 'delegate@connid.test', groups: ['admins'] })
     const s = await signIn()
     expect(s, 'the linked account signs in').not.toBeNull()
-    const session = await readSession(valkey, decodeURIComponent(s!))
+    const session = await readSession(decodeURIComponent(s!), pool)
     expect(session?.sub).toBe(DELEGATE)
     const [m] = await admin<{ groups: string[] | null }[]>`SELECT groups FROM members WHERE tenant_id = ${tenantId} AND sub = ${DELEGATE}`
     expect(m!.groups ?? []).toEqual([])

@@ -66,7 +66,7 @@ describe('AI tenant consent toggle', () => {
   it('a non-admin member cannot toggle (403)', async () => {
     // A non-admin member (not a non-member, which would get 401).
     await ensureMembers(TENANT, ['ai-nonadmin-user'])
-    const sid = await createSession(valkey, { tenantId: TENANT, sub: 'ai-nonadmin-user' })
+    const sid = await createSession({ tenantId: TENANT, sub: 'ai-nonadmin-user' })
     const res = await putSettings(true, { cookie: `${SESSION_COOKIE}=${sid}` })
     expect(res.statusCode).toBe(403)
     await deleteTuples(fgaClient, memberTuples(TENANT, ['ai-nonadmin-user'])).catch(() => {})

@@ -24,7 +24,7 @@ async function currentSessionSid(app: FastifyInstance, req: FastifyRequest): Pro
   if (req.apiScope) return null
   const sid = req.cookies?.[SESSION_COOKIE]
   if (!sid) return null
-  const sess = await readSession(app.valkey, sid)
+  const sess = await readSession(sid, req.db.sql)
   return sess && sess.tenantId === req.tenant.id && sess.sub === req.user.sub ? sid : null
 }
 
@@ -47,7 +47,7 @@ export async function meSessionsPlugin(app: FastifyInstance) {
   app.get('/me/sessions', async (req, reply) => {
     const current = await sessionOrRefuse(app, req, reply)
     if (!current) return reply
-    const all = await listMemberSessions(app.valkey, req.tenant.id, req.user.sub, current)
+    const all = await listMemberSessions(req.tenant.id, req.user.sub, current)
     // The current session sorts first so the cap never drops it.
     return { sessions: all.slice(0, MAX_LISTED_SESSIONS), more: Math.max(0, all.length - MAX_LISTED_SESSIONS) }
   })
@@ -55,7 +55,7 @@ export async function meSessionsPlugin(app: FastifyInstance) {
   app.delete<{ Params: { id: string } }>('/me/sessions/:id', async (req, reply) => {
     const current = await sessionOrRefuse(app, req, reply)
     if (!current) return reply
-    const outcome = await destroyMemberSessionByHandle(app.valkey, req.tenant.id, req.user.sub, req.params.id, current)
+    const outcome = await destroyMemberSessionByHandle(req.tenant.id, req.user.sub, req.params.id, current)
     if (outcome === 'current') {
       return problem(reply, 409, 'current_session', 'this is the session you are using; sign out instead')
     }
@@ -73,9 +73,9 @@ export async function meSessionsPlugin(app: FastifyInstance) {
   app.post('/me/sessions/sign-out-others', async (req, reply) => {
     const current = await sessionOrRefuse(app, req, reply)
     if (!current) return reply
-    const revoked = await destroyOtherOwnSessions(app.valkey, req.tenant.id, req.user.sub, current)
-    // Notify the member only when something was signed out. Sessions live in Valkey, so this is queued
-    // afterwards on a best-effort basis.
+    const revoked = await destroyOtherOwnSessions(req.tenant.id, req.user.sub, current)
+    // Notify the member only when something was signed out. It is queued afterwards, on a
+    // best-effort basis.
     if (revoked > 0) {
       await noticeSecurityChange(null, {
         tenantId: req.tenant.id, memberSub: req.user.sub, class: OTHER_SESSIONS_SIGNED_OUT_CLASS, device: coarseDevice(req.headers['user-agent']),

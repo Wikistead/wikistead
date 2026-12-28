@@ -32,7 +32,7 @@ const H = { host: 'dev.localhost', authorization: 'Bearer dev-token', 'content-t
 // A real member session. The dev token signs in as `dev-user`, who is an admin.
 const session = async (sub: string) => ({
   host: 'dev.localhost',
-  cookie: `${SESSION_COOKIE}=${await createSession(valkey, { tenantId: TENANT, sub, role: 'member' })}`,
+  cookie: `${SESSION_COOKIE}=${await createSession({ tenantId: TENANT, sub, role: 'member' })}`,
 })
 
 // Every delegated capability whose relation opens a surface.

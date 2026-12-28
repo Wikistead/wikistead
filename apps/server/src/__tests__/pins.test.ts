@@ -57,7 +57,7 @@ beforeAll(async () => {
   }
   await admin`INSERT INTO pages (id, tenant_id, space_id, title, published_md, published_at) VALUES (${ACME_PAGE}, 'tenant_acme', ${ACME_SPACE}, 'Acme Page', 'body', now()) ON CONFLICT (id) DO NOTHING`
   for (const who of ['alice', 'bob']) {
-    sids[who] = await createSession(valkey, { tenantId: TENANT, sub: `pin-${who}`, role: 'member' })
+    sids[who] = await createSession({ tenantId: TENANT, sub: `pin-${who}`, role: 'member' })
   }
   await writeTuples(fgaClient, [...fgaFixture, ...pageBTuple])
 }, 60_000)

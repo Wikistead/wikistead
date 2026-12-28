@@ -21,7 +21,7 @@ let issuer: TestIssuer
 let A: PrivateTenant
 let B: PrivateTenant
 
-const cookie = async (tenantId: string, door: SessionDoor) => `${SESSION_COOKIE}=${await createSession(app.valkey, { tenantId, sub: ACCT, door })}`
+const cookie = async (tenantId: string, door: SessionDoor) => `${SESSION_COOKIE}=${await createSession({ tenantId, sub: ACCT, door })}`
 const login = (t: PrivateTenant, query: string, headers: Record<string, string> = {}) =>
   app.inject({ method: 'GET', url: `/auth/login?${query}`, headers: { host: t.H.host, ...headers } })
 

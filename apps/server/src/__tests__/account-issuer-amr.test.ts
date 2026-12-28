@@ -1,5 +1,6 @@
 // Runs the /auth/login -> IdP -> /auth/callback round trip against a test issuer (helpers/oidc-issuer.ts)
 // with `amr` / `auth_time` set per case. `amr` from any other issuer is ignored.
+import { storedSession } from './helpers/stored-sessions.js'
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import postgres from 'postgres'
@@ -50,7 +51,7 @@ const seat = async (sub: string, email: string) => {
   await writeTuples(fgaClient, [{ user: `user:${sub}`, relation: 'member', object: `tenant:${pt.id}` }]).catch(() => {})
 }
 const sessionCookieOf = (res: { headers: Record<string, unknown> }) => /wks_sess=([^;]+)/.exec(String(res.headers['set-cookie'] ?? ''))?.[1] ?? null
-const sessionData = async (sid: string) => JSON.parse((await app.valkey.get(`sess:${sid}`))!) as SessionData
+const sessionData = async (sid: string) => (await storedSession(sid))!.data as unknown as SessionData
 const nowS = () => Math.floor(Date.now() / 1000)
 
 type Claims = Record<string, unknown> | ((authorize: URLSearchParams) => Record<string, unknown>)
@@ -250,10 +251,10 @@ describe('turning a stance on signs out the account sessions that do not meet it
     const totp = await signIn('platform', ACCT, { amr: TOTP_AMR })
     const passkey = await signIn('platform', ACCT, { amr: PASSKEY_AMR })
     const [a, b, c] = [plain.first, totp.first, passkey.first].map((r) => sessionCookieOf(r)!)
-    await destroyUnsatisfiedSessions(app.valkey, pt.id, [ACCT], (amr) => accountAmrMeets('passkey', amr))
-    expect(await app.valkey.get(`sess:${a}`), 'account').toBeNull()
-    expect(await app.valkey.get(`sess:${b}`), 'TOTP under passkey').toBeNull()
-    expect(await app.valkey.get(`sess:${c}`), 'passkey under passkey').not.toBeNull()
+    await destroyUnsatisfiedSessions(pt.id, [ACCT], (amr) => accountAmrMeets('passkey', amr))
+    expect(await storedSession(a), 'account').toBeNull()
+    expect(await storedSession(b), 'TOTP under passkey').toBeNull()
+    expect(await storedSession(c), 'passkey under passkey').not.toBeNull()
   }, 60_000)
 })
 

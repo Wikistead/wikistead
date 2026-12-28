@@ -30,7 +30,7 @@ async function makeRole(name: string, capabilities: string[]): Promise<string> {
 beforeAll(async () => {
   app = await buildApp()
   await app.ready()
-  cookie = `wks_sess=${await createSession(app.valkey, { tenantId: TENANT, sub: ADMIN, role: 'admin' })}`
+  cookie = `wks_sess=${await createSession({ tenantId: TENANT, sub: ADMIN, role: 'admin' })}`
   headers = { host: 'dev.localhost', cookie }
 }, 120_000)
 

@@ -40,7 +40,7 @@ const visible: string[] = []   // pages MGR can open
 const hidden: Record<string, string> = {} // label → page id MGR cannot open
 
 const asMember = async (tenantId: string, slug: string, sub: string) =>
-  ({ host: `${slug}.localhost`, cookie: `${SESSION_COOKIE}=${await createSession(app.valkey, { tenantId, sub })}` })
+  ({ host: `${slug}.localhost`, cookie: `${SESSION_COOKIE}=${await createSession({ tenantId, sub })}` })
 const overview = (headers: Record<string, string>, space: string, qs = '') =>
   app.inject({ method: 'GET', url: `/spaces/${space}/pages-overview${qs}`, headers })
 

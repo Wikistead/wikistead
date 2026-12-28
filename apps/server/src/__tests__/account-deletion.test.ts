@@ -12,7 +12,7 @@ import { mintGuestToken } from '@wikistead/auth'
 import type { Tenant } from '@wikistead/types'
 import { pool } from '../db/pool.js'
 import { buildApp } from '../app.js'
-import { SESSION_COOKIE, readSession } from '../auth/session.js'
+import { SESSION_COOKIE, createSession, readSession } from '../auth/session.js'
 import { hashPassword } from '../auth/password-hash.js'
 import { enrolUnderSeatCap } from '../auth/invites.js'
 import { createApiKey } from '../routes/api-keys.js'
@@ -25,6 +25,7 @@ import {
 } from '../auth/erasure-journal.js'
 import { privateTenant, type PrivateTenant } from './helpers/private-tenant.js'
 import { ensureMembers } from './helpers/membership.js'
+import { storedSession } from './helpers/stored-sessions.js'
 
 const admin = postgres(process.env.DATABASE_ADMIN_URL!)
 const STAMP = Date.now().toString(36)
@@ -44,7 +45,7 @@ const memStorage = {
   deleteObject: async (key: string) => { objects.delete(key) },
   listObjects: async (prefix: string) => [...objects.keys()].filter((k) => k.startsWith(prefix)),
 }
-const deps = (): ErasureJobDeps => ({ fga: fgaClient, valkey, searchDriver: app.searchDriver, storage: app.storageDriver })
+const deps = (): ErasureJobDeps => ({ fga: fgaClient, searchDriver: app.searchDriver, storage: app.storageDriver })
 const quiet = () => {}
 
 interface Person { sub: string; identifier: string; name: string }
@@ -191,8 +192,8 @@ describe('the request, the hold and the cancel', () => {
     expect(keys.length, 'the key the previous test issued').toBeGreaterThan(0)
     expect(keys.every((k) => k.revoked_at !== null), 'API keys are revoked at request').toBe(true)
     // Both of P's sessions in A are gone, this one included. Their session in B survives.
-    for (const c of [cookie, second]) expect(await readSession(valkey, c.split('=')[1]!)).toBeNull()
-    expect(await readSession(valkey, cookieB.split('=')[1]!)).not.toBeNull()
+    for (const c of [cookie, second]) expect(await readSession(c.split('=')[1]!, pool)).toBeNull()
+    expect(await readSession(cookieB.split('=')[1]!, pool)).not.toBeNull()
     // A second request is refused and does not move the due date.
     const again = await call(A, 'POST', '/me/deletion', { cookie: await signIn(A, P) }, { password: PASSWORD })
     expect(again.statusCode).toBe(403)
@@ -236,7 +237,7 @@ describe('the request, the hold and the cancel', () => {
     expect((await requestRow(A, P.sub))!.deletion_requested_at).toBeNull()
     expect((await call(A, 'GET', '/spaces', { cookie })).statusCode).toBe(200)
     expect((await call(A, 'GET', '/auth/me', { cookie })).json().deletionScheduledFor).toBeNull()
-    expect((await readSession(valkey, cookie.split('=')[1]!))!.deletionPending).toBeUndefined()
+    expect((await readSession(cookie.split('=')[1]!, pool))!.deletionPending).toBeUndefined()
   })
 
   it('releases a held session when the request is cancelled elsewhere', async () => {
@@ -310,6 +311,16 @@ describe('the hard-delete job', () => {
     expect(second.erased).toBe(0)
     expect((await listJournal(app.storageDriver, { tenantId: A.id })).entries).toHaveLength(1)
     expect((await admin<{ n: number }[]>`SELECT count(*)::int AS n FROM member_erasures WHERE tenant_id = ${A.id}`)[0]!.n).toBe(before + 1)
+  })
+
+  it('deletes the expired sessions of the workspace, and only those', async () => {
+    const sub = `acctdel-expired-${STAMP}`
+    const [live, ended] = [await createSession({ tenantId: A.id, sub }), await createSession({ tenantId: A.id, sub })]
+    await admin`UPDATE member_sessions SET expires_at = now() - interval '1 second' WHERE id_hash = sha256(convert_to(${ended}, 'UTF8'))`
+    const r = await runAccountErasurePass(deps(), { tenantIds: [A.id], log: quiet })
+    expect(r.sessionsPurged).toBeGreaterThanOrEqual(1)
+    expect(await storedSession(live)).not.toBeNull()
+    expect(await storedSession(ended)).toBeNull()
   })
 
   it('erases a due person once when two passes run at the same time', async () => {

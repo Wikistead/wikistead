@@ -1,3 +1,4 @@
+import { storedSessionCount } from './helpers/stored-sessions.js'
 import { TEST_VALKEY_URL } from './helpers/valkey-url.js'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import type { FastifyInstance } from 'fastify'
@@ -39,9 +40,9 @@ let adminBCookie = ''
 const H = (host: string, cookie: string) => ({ host, cookie, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' })
 
 async function sessionCookie(t: string, sub: string): Promise<string> {
-  return `${SESSION_COOKIE}=${await createSession(valkey, { tenantId: t, sub, role: 'member', door: 'federated' })}`
+  return `${SESSION_COOKIE}=${await createSession({ tenantId: t, sub, role: 'member', door: 'federated' })}`
 }
-const sessionCount = async (t: string, sub: string) => valkey.scard(`member-sess:${t}:${sub}`)
+const sessionCount = storedSessionCount
 const memberRows = async (t: string, sub: string) => (await admin<{ sub: string }[]>`SELECT sub FROM members WHERE tenant_id = ${t} AND sub = ${sub}`).length
 
 beforeAll(async () => {

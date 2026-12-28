@@ -73,7 +73,7 @@ afterAll(async () => {
 describe('who may install (workspace admins only)', () => {
   it('a member who is not an admin gets 403 on every admin route', async () => {
     await ensureMembers(A.id, ['ext-nonadmin'])
-    const sid = await createSession(valkey, { tenantId: A.id, sub: 'ext-nonadmin' })
+    const sid = await createSession({ tenantId: A.id, sub: 'ext-nonadmin' })
     const H = { host: A.AUTH.host, cookie: `${SESSION_COOKIE}=${sid}`, 'content-type': 'application/json' }
     try {
       for (const [method, url] of [['GET', '/admin/extensions'], ['POST', '/admin/extensions'], ['POST', '/admin/extensions/preview'],

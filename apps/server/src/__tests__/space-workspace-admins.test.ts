@@ -47,7 +47,7 @@ const seat = async (tenantId: string, sub: string, role: 'admin' | 'member', gro
   for (const x of t) { await writeTuples(fgaClient, [x]).catch(() => {}); extra.push(x) }
 }
 const headersFor = async (tenant: PrivateTenant, sub: string, role: 'admin' | 'member') => {
-  const sid = await createSession(valkey, { tenantId: tenant.id, sub, role })
+  const sid = await createSession({ tenantId: tenant.id, sub, role })
   return { host: `${tenant.slug}.localhost`, cookie: `${SESSION_COOKIE}=${sid}` }
 }
 const grantees = (rows: { grantee: string }[]) => rows.map((r) => r.grantee)

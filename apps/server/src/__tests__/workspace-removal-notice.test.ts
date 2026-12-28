@@ -51,7 +51,7 @@ afterAll(async () => {
 describe('GET /tenant/removal-notice', () => {
   it('shows a member the schedule and purge date without the requester', async () => {
     await ensureMembers(pt.id, ['rmnotice-member'])
-    const sid = await createSession(valkey, { tenantId: pt.id, sub: 'rmnotice-member' })
+    const sid = await createSession({ tenantId: pt.id, sub: 'rmnotice-member' })
     const cookie = { cookie: `${SESSION_COOKIE}=${sid}` }
     const before = await notice(cookie)
     expect(before.statusCode).toBe(200)
@@ -74,7 +74,7 @@ describe('GET /tenant/removal-notice', () => {
     await schedule(other.id, 3)
     const here = await notice({ authorization: pt.AUTH.authorization })
     expect(here.json(), 'this workspace is not scheduled').toEqual({ scheduled: false })
-    const sid = await createSession(valkey, { tenantId: other.id, sub: 'dev-user' })
+    const sid = await createSession({ tenantId: other.id, sub: 'dev-user' })
     const crossed = await notice({ cookie: `${SESSION_COOKIE}=${sid}` })
     expect(crossed.statusCode, 'should be 401').toBe(401)
   })

@@ -113,7 +113,7 @@ describe('the tenant binding', () => {
   it('refuses a member as soon as their membership ends', async () => {
     const sub = 'tmember-removed'
     await writeTuples(fgaClient, [{ user: `user:${sub}`, relation: 'member', object: `tenant:${devTenant.id}` }])
-    const sid = await createSession(valkey, { tenantId: devTenant.id, sub, role: 'member' })
+    const sid = await createSession({ tenantId: devTenant.id, sub, role: 'member' })
     const cookie = `${SESSION_COOKIE}=${sid}`
     const before = await app.inject({ method: 'GET', url: '/me/capabilities', headers: { host: 'dev.localhost', cookie } })
     expect(before.statusCode).toBe(200)

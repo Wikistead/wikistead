@@ -1,5 +1,6 @@
 // The request endpoint is unauthenticated, so it must answer the same whether or not the account
 // exists. Completing a reset must never create a credential for an OIDC member.
+import { storedSession } from './helpers/stored-sessions.js'
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import postgres from 'postgres'
@@ -111,7 +112,7 @@ describe('completing a reset', () => {
   it('replaces the password, kills every session, and cannot be replayed', async () => {
     const { sub, identifier } = await makeLocalMember('complete')
     const before = await storedHash(sub)
-    const live = await createSession(app.valkey, { tenantId: TENANT, sub, email: identifier, role: 'member', groups: [] })
+    const live = await createSession({ tenantId: TENANT, sub, email: identifier, role: 'member', groups: [] })
     const minted = (await mintPasswordReset(db, { plan: 'free' }, identifier))!
 
     const events: string[] = []
@@ -124,7 +125,7 @@ describe('completing a reset', () => {
 
     expect(await verifyPassword(NEXT, (await storedHash(sub))!), 'the new password is stored').toBe(true)
     expect((await storedHash(sub)) === before, 'and it really changed').toBe(false)
-    expect(await app.valkey.get(`sess:${live}`), 'every session was ended').toBeNull()
+    expect(await storedSession(live), 'every session was ended').toBeNull()
     expect(events, 'the completion is audited').toContain('member.password_reset_completed')
 
     // consume-once

@@ -49,7 +49,7 @@ beforeAll(async () => {
     (${TENANT}, 'cmt-outsider', 'outsider@x.test', 'Outsider', 'member')
     ON CONFLICT (tenant_id, sub) DO NOTHING`
   for (const who of ['author', 'viewer', 'stranger', 'admin']) {
-    sids[who] = await createSession(valkey, { tenantId: TENANT, sub: who === 'admin' ? 'dev-user' : `cmt-${who}`, role: who === 'admin' ? 'admin' : 'member' })
+    sids[who] = await createSession({ tenantId: TENANT, sub: who === 'admin' ? 'dev-user' : `cmt-${who}`, role: who === 'admin' ? 'admin' : 'member' })
   }
   await writeTuples(fgaClient, fgaFixture)
 })
@@ -141,7 +141,7 @@ describe('tenant isolation', () => {
   it("comments on tenant_dev's page are not reachable from another tenant's host", async () => {
     // acme-admin is an acme member, so authentication passes and the 404 comes from the cross-tenant page check.
     await ensureMembers('tenant_acme', ['acme-admin'])
-    const acmeSid = await createSession(valkey, { tenantId: 'tenant_acme', sub: 'acme-admin' })
+    const acmeSid = await createSession({ tenantId: 'tenant_acme', sub: 'acme-admin' })
     const res = await app.inject({ method: 'GET', url: `/pages/${PAGE}/comments`, headers: { host: 'acme.localhost', cookie: `${SESSION_COOKIE}=${acmeSid}` } })
     expect(res.statusCode).toBe(404)
   })

@@ -49,8 +49,8 @@ beforeAll(async () => {
 
   app = await buildApp()
   await app.ready()
-  adminSid = await createSession(valkey, { tenantId, sub: 'mem-admin', role: 'admin' })
-  plainSid = await createSession(valkey, { tenantId, sub: 'mem-plain', role: 'member' })
+  adminSid = await createSession({ tenantId, sub: 'mem-admin', role: 'admin' })
+  plainSid = await createSession({ tenantId, sub: 'mem-plain', role: 'member' })
 }, 60_000)
 
 afterAll(async () => {
@@ -170,7 +170,7 @@ describe('role change', () => {
 describe('removal revokes sessions immediately', () => {
   it("deletes a removed member's live session (not at TTL)", async () => {
     await seedMember('mem-victim', 'member')
-    const victimSid = await createSession(valkey, { tenantId, sub: 'mem-victim', role: 'member' })
+    const victimSid = await createSession({ tenantId, sub: 'mem-victim', role: 'member' })
     // Sanity: the victim can use their session.
     const before = await app.inject({ method: 'GET', url: '/auth/me', headers: { host, cookie: cookie(victimSid) } })
     expect(before.statusCode).toBe(200)

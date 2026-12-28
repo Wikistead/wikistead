@@ -7,7 +7,9 @@ import { createSession, readSession, sessionHandle, SESSION_COOKIE } from '../au
 import { acquireTenantDb } from '../db/index.js'
 import { createApiKey } from '../routes/api-keys.js'
 import type { Tenant } from '@wikistead/types'
+import { fgaClient, writeTuples } from '@wikistead/authz'
 import { privateTenant, type PrivateTenant } from './helpers/private-tenant.js'
+import { whileDeletes } from './helpers/stored-sessions.js'
 
 const adminPool = postgres(process.env.DATABASE_ADMIN_URL!)
 let app: FastifyInstance
@@ -18,7 +20,7 @@ const OTHER = 'sess-other-member'
 // What a browser sends from the app itself: the cookie and `Sec-Fetch-Site: same-origin`.
 const cookie = (host: string, sid: string, site = 'same-origin') =>
   ({ host, cookie: `${SESSION_COOKIE}=${sid}`, 'sec-fetch-site': site })
-const mine = (tenantId: string) => createSession(app.valkey, { tenantId, sub: 'dev-user', door: 'local' })
+const mine = (tenantId: string) => createSession({ tenantId, sub: 'dev-user', door: 'local' })
 
 beforeAll(async () => {
   A = await privateTenant(adminPool, 'tsessa')
@@ -29,9 +31,6 @@ beforeAll(async () => {
 }, 180_000)
 
 afterAll(async () => {
-  for (const t of [A, B]) {
-    await app.valkey.del(`member-sess:${t.id}:dev-user`, `member-sess:${t.id}:${OTHER}`).catch(() => {})
-  }
   await adminPool`DELETE FROM members WHERE tenant_id = ${A.id} AND sub = ${OTHER}`.catch(() => {})
   await A.dispose(); await B.dispose()
   await app.close(); await adminPool.end(); await pool.end()
@@ -41,7 +40,7 @@ describe('GET /me/sessions', () => {
   it('lists own sessions in this tenant, marking the current one, with no sid', async () => {
     const current = await mine(A.id)
     const second = await mine(A.id)
-    const otherMembers = await createSession(app.valkey, { tenantId: A.id, sub: OTHER })
+    const otherMembers = await createSession({ tenantId: A.id, sub: OTHER })
     const otherTenant = await mine(B.id)
 
     const res = await app.inject({ method: 'GET', url: '/me/sessions', headers: cookie(A.slug + '.localhost', current) })
@@ -71,16 +70,16 @@ describe('DELETE /me/sessions/:id', () => {
     const doomed = await mine(A.id)
     const res = await app.inject({ method: 'DELETE', url: `/me/sessions/${sessionHandle(doomed)}`, headers: cookie(A.slug + '.localhost', current) })
     expect(res.statusCode, res.body).toBe(204)
-    expect(await readSession(app.valkey, doomed)).toBeNull()
-    expect(await readSession(app.valkey, current)).not.toBeNull()
+    expect(await readSession(doomed, pool)).toBeNull()
+    expect(await readSession(current, pool)).not.toBeNull()
   })
 
   it('cannot reach another member\'s session in the same tenant (404, and it stays alive)', async () => {
     const current = await mine(A.id)
-    const victim = await createSession(app.valkey, { tenantId: A.id, sub: OTHER })
+    const victim = await createSession({ tenantId: A.id, sub: OTHER })
     const res = await app.inject({ method: 'DELETE', url: `/me/sessions/${sessionHandle(victim)}`, headers: cookie(A.slug + '.localhost', current) })
     expect(res.statusCode).toBe(404)
-    expect(await readSession(app.valkey, victim)).not.toBeNull()
+    expect(await readSession(victim, pool)).not.toBeNull()
   })
 
   it('cannot reach the caller\'s own session in another tenant (404, and it stays alive)', async () => {
@@ -88,7 +87,7 @@ describe('DELETE /me/sessions/:id', () => {
     const elsewhere = await mine(B.id)
     const res = await app.inject({ method: 'DELETE', url: `/me/sessions/${sessionHandle(elsewhere)}`, headers: cookie(A.slug + '.localhost', current) })
     expect(res.statusCode).toBe(404)
-    expect(await readSession(app.valkey, elsewhere)).not.toBeNull()
+    expect(await readSession(elsewhere, pool)).not.toBeNull()
   })
 
   it('does not accept the raw sid as a handle', async () => {
@@ -96,7 +95,7 @@ describe('DELETE /me/sessions/:id', () => {
     const other = await mine(A.id)
     const res = await app.inject({ method: 'DELETE', url: `/me/sessions/${encodeURIComponent(other)}`, headers: cookie(A.slug + '.localhost', current) })
     expect(res.statusCode).toBe(404)
-    expect(await readSession(app.valkey, other)).not.toBeNull()
+    expect(await readSession(other, pool)).not.toBeNull()
   })
 
   it('refuses the current session (that is the sign-out button)', async () => {
@@ -104,14 +103,14 @@ describe('DELETE /me/sessions/:id', () => {
     const res = await app.inject({ method: 'DELETE', url: `/me/sessions/${sessionHandle(current)}`, headers: cookie(A.slug + '.localhost', current) })
     expect(res.statusCode).toBe(409)
     expect((res.json() as { code: string }).code).toBe('current_session')
-    expect(await readSession(app.valkey, current)).not.toBeNull()
+    expect(await readSession(current, pool)).not.toBeNull()
   })
 
   it('refuses a bearer credential', async () => {
     const target = await mine(A.id)
     const res = await app.inject({ method: 'DELETE', url: `/me/sessions/${sessionHandle(target)}`, headers: A.AUTH })
     expect(res.statusCode).toBe(404)
-    expect(await readSession(app.valkey, target)).not.toBeNull()
+    expect(await readSession(target, pool)).not.toBeNull()
   })
 })
 
@@ -119,21 +118,21 @@ describe('POST /me/sessions/sign-out-others', () => {
   it('ends every other session of the caller here, and nobody else\'s', async () => {
     const current = await mine(A.id)
     const mineA = await mine(A.id)
-    const otherMembers = await createSession(app.valkey, { tenantId: A.id, sub: OTHER })
+    const otherMembers = await createSession({ tenantId: A.id, sub: OTHER })
     const mineB = await mine(B.id)
     const res = await app.inject({ method: 'POST', url: '/me/sessions/sign-out-others', headers: { ...cookie(A.slug + '.localhost', current), 'content-type': 'application/json' }, payload: '{}' })
     expect(res.statusCode, res.body).toBe(204)
-    expect(await readSession(app.valkey, current), 'the session that asked survives').not.toBeNull()
-    expect(await readSession(app.valkey, mineA)).toBeNull()
-    expect(await readSession(app.valkey, otherMembers), 'another member is untouched').not.toBeNull()
-    expect(await readSession(app.valkey, mineB), 'my session in another tenant is untouched').not.toBeNull()
+    expect(await readSession(current, pool), 'the session that asked survives').not.toBeNull()
+    expect(await readSession(mineA, pool)).toBeNull()
+    expect(await readSession(otherMembers, pool), 'another member is untouched').not.toBeNull()
+    expect(await readSession(mineB, pool), 'my session in another tenant is untouched').not.toBeNull()
   })
 
   it('refuses a bearer credential and ends nothing', async () => {
     const s = await mine(A.id)
     const res = await app.inject({ method: 'POST', url: '/me/sessions/sign-out-others', headers: { ...A.AUTH, 'content-type': 'application/json' }, payload: '{}' })
     expect(res.statusCode).toBe(404)
-    expect(await readSession(app.valkey, s)).not.toBeNull()
+    expect(await readSession(s, pool)).not.toBeNull()
   })
 
   it('leaves the member\'s API keys working, since they are not sessions', async () => {
@@ -161,7 +160,7 @@ describe('a request that is not from the app itself', () => {
       const other = await mine(A.id)
       const res = await app.inject({ method: 'POST', url: '/me/sessions/sign-out-others', headers: cookie(`${A.slug}.localhost`, current, site) })
       expect(res.statusCode).toBe(403)
-      expect(await readSession(app.valkey, other)).not.toBeNull()
+      expect(await readSession(other, pool)).not.toBeNull()
     })
 
     it(`refuses a single sign-out from ${site} and ends nothing`, async () => {
@@ -169,7 +168,7 @@ describe('a request that is not from the app itself', () => {
       const other = await mine(A.id)
       const res = await app.inject({ method: 'DELETE', url: `/me/sessions/${sessionHandle(other)}`, headers: cookie(`${A.slug}.localhost`, current, site) })
       expect(res.statusCode).toBe(403)
-      expect(await readSession(app.valkey, other)).not.toBeNull()
+      expect(await readSession(other, pool)).not.toBeNull()
     })
 
     it(`refuses the list from ${site}`, async () => {
@@ -184,7 +183,7 @@ describe('a request that is not from the app itself', () => {
     const other = await mine(A.id)
     const res = await app.inject({ method: 'POST', url: '/me/sessions/sign-out-others', headers: { host: `${A.slug}.localhost`, cookie: `${SESSION_COOKIE}=${current}` } })
     expect(res.statusCode).toBe(403)
-    expect(await readSession(app.valkey, other)).not.toBeNull()
+    expect(await readSession(other, pool)).not.toBeNull()
   })
 
   it('accepts an Origin header naming this host when Sec-Fetch-Site is absent', async () => {
@@ -195,34 +194,22 @@ describe('a request that is not from the app itself', () => {
   })
 })
 
-describe('a tampered index entry', () => {
-  // Another member's sid planted in the caller's index. Each delete checks the session body.
-  it('DELETE by its handle deletes nothing', async () => {
-    const current = await mine(A.id)
-    const victim = await createSession(app.valkey, { tenantId: A.id, sub: OTHER })
-    await app.valkey.sadd(`member-sess:${A.id}:dev-user`, victim)
-    const res = await app.inject({ method: 'DELETE', url: `/me/sessions/${sessionHandle(victim)}`, headers: cookie(`${A.slug}.localhost`, current) })
-    expect(res.statusCode).toBe(404)
-    expect(await readSession(app.valkey, victim)).not.toBeNull()
-  })
-
-  it('sign-out-others deletes nothing that is not mine, in this tenant or another', async () => {
-    const current = await mine(A.id)
-    const victim = await createSession(app.valkey, { tenantId: A.id, sub: OTHER })
-    const elsewhere = await mine(B.id)
-    await app.valkey.sadd(`member-sess:${A.id}:dev-user`, victim, elsewhere)
-    const res = await app.inject({ method: 'POST', url: '/me/sessions/sign-out-others', headers: cookie(`${A.slug}.localhost`, current) })
-    expect(res.statusCode, res.body).toBe(204)
-    expect(await readSession(app.valkey, victim), 'another member\'s session survives').not.toBeNull()
-    expect(await readSession(app.valkey, elsewhere), 'my session in another tenant survives').not.toBeNull()
-    expect(await app.valkey.sismember(`member-sess:${A.id}:dev-user`, victim), 'the planted entry is dropped from my index').toBe(0)
-  })
-
-  it('the list does not show it', async () => {
-    const current = await mine(A.id)
-    const victim = await createSession(app.valkey, { tenantId: A.id, sub: OTHER })
-    await app.valkey.sadd(`member-sess:${A.id}:dev-user`, victim)
-    const res = await app.inject({ method: 'GET', url: '/me/sessions', headers: cookie(`${A.slug}.localhost`, current) })
-    expect((res.json() as { sessions: { id: string }[] }).sessions.map((s) => s.id)).not.toContain(sessionHandle(victim))
+describe('when the database cannot end a session', () => {
+  it.each([
+    ['POST', '/me/sessions/sign-out-others'],
+    ['POST', '/auth/logout'],
+  ] as const)('%s %s answers with an error, not with success', async (method, url) => {
+    const sub = `sess-refused-${url.length}`
+    await adminPool`INSERT INTO members (tenant_id, sub, email, role) VALUES (${A.id}, ${sub}, ${`${sub}@tsessa.test`}, 'member')
+                    ON CONFLICT (tenant_id, sub) DO NOTHING`
+    await writeTuples(fgaClient, [{ user: `user:${sub}`, relation: 'member', object: `tenant:${A.id}` }])
+    const current = await createSession({ tenantId: A.id, sub, door: 'local' })
+    const other = await createSession({ tenantId: A.id, sub, door: 'local' })
+    const res = await whileDeletes(adminPool, 'fails', sub, () =>
+      app.inject({ method, url, headers: cookie(A.slug + '.localhost', current) }))
+    expect(res.statusCode, res.body).toBe(500)
+    expect(res.headers['set-cookie'], 'the cookie is kept, so the person can try again').toBeUndefined()
+    for (const sid of [current, other]) expect(await readSession(sid, pool)).not.toBeNull()
+    await adminPool`DELETE FROM members WHERE tenant_id = ${A.id} AND sub = ${sub}`
   })
 })

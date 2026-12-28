@@ -43,7 +43,7 @@ beforeAll(async () => {
   await writeTuples(fgaClient, [{ user: `tenant:${T.id}`, relation: 'tenant', object: `space:${SPACE}` }])
   await ensureMembers(T.id, [VIEWER])
   await writeTuples(fgaClient, [{ user: `user:${VIEWER}`, relation: 'viewer_member', object: `space:${SPACE}` }])
-  const sid = await createSession(valkey, { tenantId: T.id, sub: VIEWER })
+  const sid = await createSession({ tenantId: T.id, sub: VIEWER })
   viewerH = { host: T.AUTH.host, cookie: `${SESSION_COOKIE}=${sid}`, 'content-type': 'application/json' }
   app = await buildApp(); await app.ready()
 }, 120_000)

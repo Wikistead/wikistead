@@ -104,3 +104,8 @@ export class TenantRegistry {
 export async function listActiveTenantIds(sql: Sql): Promise<{ id: string }[]> {
   return sql<{ id: string }[]>`SELECT id FROM tenants WHERE deleted_at IS NULL`
 }
+
+/** Every workspace, including those pending removal, which can still be restored. */
+export async function listAllTenantIds(sql: Sql): Promise<{ id: string }[]> {
+  return sql<{ id: string }[]>`SELECT id FROM tenants`
+}

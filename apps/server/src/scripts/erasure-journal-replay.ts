@@ -1,20 +1,22 @@
-// Replay the erasure journal after a database restore so a restored backup does not bring erased
-// people back. Run it before the workspace is reopened.
+// The step after a database restore, before the workspace is reopened. It ends every member session,
+// because the backup holds sessions that were signed out or revoked after it was taken, and it replays the
+// erasure journal so that the backup does not bring erased people back.
 //
 //   pnpm --filter @wikistead/server erasure:replay                      every retained entry
 //   pnpm --filter @wikistead/server erasure:replay -- --since <ISO-8601> only entries at or after the
 //                                                                        restore point
 //
-// Idempotent: entries for members not in the database are no-ops. Exits non-zero if a member could
-// not be erased again or a journal key could not be read. The restore is then not safe to open.
+// It can be run again: entries for members not in the database are no-ops, and everybody signs in once
+// more. Exits non-zero if a member could not be erased again or a journal key could not be read. The
+// restore is then not safe to open.
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import IORedis from 'ioredis'
 import { runInAuthzScope, SYSTEM_SCOPE } from '@wikistead/authz'
 import { pool } from '../db/pool.js'
 import { LogicalStorageDriver } from '../storage/index.js'
 import { LogicalSearchDriver } from '../search/index.js'
 import { replayErasureJournal } from '../auth/account-erasure-job.js'
+import { endAllStoredSessions } from '../auth/session.js'
 import { exitUnlessPrimary } from '../site-gate.js'
 import { runStoreCommand } from '../cli/run-store-command.js'
 
@@ -31,11 +33,11 @@ if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpath
   await runStoreCommand('erasure-journal-replay', async ({ fga }) => {
     await exitUnlessPrimary('erasure-journal-replay')
     const since = parseSince(process.argv.slice(2))
-    const valkey = new IORedis(process.env.VALKEY_URL ?? 'redis://localhost:6379')
     let exitCode = 0
     try {
+      console.log(`erasure-journal-replay: ${await endAllStoredSessions()} member session(s) ended`)
       const r = await runInAuthzScope(SYSTEM_SCOPE, () => replayErasureJournal(
-        { fga, valkey, searchDriver: new LogicalSearchDriver(), storage: new LogicalStorageDriver() },
+        { fga, searchDriver: new LogicalSearchDriver(), storage: new LogicalStorageDriver() },
         { since },
       ))
       console.log(`erasure-journal-replay: ${r.entries} entr${r.entries === 1 ? 'y' : 'ies'} read${since ? ` since ${since.toISOString()}` : ''}; `
@@ -47,7 +49,6 @@ if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpath
         exitCode = 1
       }
     } finally {
-      await valkey.quit().catch(() => {})
       await pool.end()
     }
     process.exit(exitCode)

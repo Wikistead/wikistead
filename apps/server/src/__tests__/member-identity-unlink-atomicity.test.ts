@@ -12,6 +12,8 @@ import { generateTotpSecret, totpCode } from '../auth/totp.js'
 import { startTotpEnrolment, confirmFactor } from '../auth/second-factors.js'
 import { createSession, SESSION_COOKIE } from '../auth/session.js'
 import { privateTenant, type PrivateTenant } from './helpers/private-tenant.js'
+import { storedSession, whileDeletes } from './helpers/stored-sessions.js'
+import { adminUnlinkMemberIdentity } from '../auth/member-identities.js'
 import { recordConnectionGroups, unionForMember, syncMemberGroups, groupFgaId } from '../auth/group-sync.js'
 
 const adminPool = postgres(process.env.DATABASE_ADMIN_URL!)
@@ -85,7 +87,7 @@ describe('a failed slice revoke rolls back the whole unlink', () => {
     const secret = generateTotpSecret()
     const { factorId } = await startTotpEnrolment(db, { tenantId: TENANT, memberSub: SUB, secret })
     await confirmFactor(db, factorId, { skip: 'test fixture' })
-    const sid = await createSession(app.valkey, { tenantId: TENANT, sub: SUB, door: 'local+factor' })
+    const sid = await createSession({ tenantId: TENANT, sub: SUB, door: 'local+factor' })
 
     const realWrite = app.fga.write.bind(app.fga)
     ;(app.fga as unknown as { write: unknown }).write = async () => { throw new Error('FGA unreachable (injected failure)') }
@@ -106,5 +108,26 @@ describe('a failed slice revoke rolls back the whole unlink', () => {
     expect(await groupsOf(), 'mirror is untouched').toEqual([GROUP])
     expect(await inFgaGroup(), 'FGA membership must be untouched (the real write never went through)').toBe(true)
     expect(await auditCount(), 'no audit row written').toBe(auditBefore)
+  }, 60_000)
+})
+
+describe('an unlink by an admin', () => {
+  const unlink = async () => {
+    const [link] = await adminPool<{ id: string }[]>`
+      SELECT id FROM member_identities WHERE tenant_id = ${TENANT} AND connection_id = ${CONN} AND member_sub = ${SUB}`
+    return adminUnlinkMemberIdentity(db, fgaClient, { id: TENANT, plan: 'business' }, 'dev-user', SUB, link!.id)
+  }
+
+  it('is not saved when the sessions cannot be ended, and ends them when it is', async () => {
+    const sid = await createSession({ tenantId: TENANT, sub: SUB })
+    await expect(whileDeletes(adminPool, 'fails', SUB, unlink)).rejects.toThrow('session delete refused')
+    expect(await linkExists()).toBe(true)
+    expect(await sliceExists()).toBe(true)
+    expect(await inFgaGroup()).toBe(true)
+    expect(await storedSession(sid)).not.toBeNull()
+
+    expect(await unlink()).toEqual({ ok: true })
+    expect(await linkExists()).toBe(false)
+    expect(await storedSession(sid)).toBeNull()
   }, 60_000)
 })

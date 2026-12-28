@@ -11,6 +11,7 @@ import { localLoginEnabled } from './login-methods.js'
 import { auditIfEntitled } from '../audit/sink.js'
 import { noticeSecurityChange, sendsNotice, type NoticeChoice } from '../email/security-notice.js'
 import { PASSWORD_RESET_CLASS } from '../email/security-classes.js'
+import { destroyMemberSessions } from './session.js'
 
 // Short, since a reset link is a bearer credential.
 export const RESET_TTL_MS = 60 * 60 * 1000
@@ -116,6 +117,8 @@ export async function completePasswordReset(
       await tx`INSERT INTO local_credentials (tenant_id, member_sub, identifier, password_hash)
                SELECT tenant_id, ${memberSub}, ${email}, ${hash} FROM members WHERE sub = ${memberSub}`
     }
+    // Every session ends with the old password, including any an attacker holds.
+    await destroyMemberSessions(tenant.id, memberSub, { within: tx })
     // Invalidate the member's other outstanding reset links.
     await tx`UPDATE password_resets SET used_at = now() WHERE member_sub = ${memberSub} AND used_at IS NULL`
     // The user is not signed in. The link proves control of this member.
