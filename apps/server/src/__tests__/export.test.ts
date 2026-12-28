@@ -6,7 +6,7 @@ import { pool } from '../db/pool.js'
 import { acquireTenantDb, type TenantDb } from '../db/index.js'
 import { fgaClient, writeTuples, deleteTuples, check } from '@wikistead/authz'
 import { LogicalStorageDriver } from '../storage/index.js'
-import { buildExport, buildSpaceExport, buildTenantExport, buildSelectionExport, SELECTION_EXPORT_CAP } from '../export/index.js'
+import { buildExport, buildSpaceExport, buildTenantExport, buildSelectionExport, SELECTION_EXPORT_CAP, MAX_EXPORT_BYTES, ExportTooLargeError } from '../export/index.js'
 import { buildHtmlExport } from '../render/html-export.js'
 import { resolveAnonymousListSnapshot } from '../routes/pages.js'
 import type { Tenant } from '@wikistead/types'
@@ -137,6 +137,19 @@ describe('buildExport', () => {
     for (const [name, bytes] of Object.entries(zip)) {
       if (name.endsWith('.md')) expect(strFromU8(bytes)).not.toMatch(/https?:\/\/|X-Amz-/i)
     }
+  })
+
+  it('refuses a file larger than an export may be without reading it', async () => {
+    const [{ size_bytes: before }] = await admin<{ size_bytes: string }[]>`SELECT size_bytes FROM attachments WHERE id = ${ATT}`
+    await admin`UPDATE attachments SET size_bytes = ${MAX_EXPORT_BYTES + 1} WHERE id = ${ATT}`
+    const read: string[] = []
+    const watched = Object.assign(Object.create(storage) as LogicalStorageDriver, {
+      getObject: async (key: string) => { read.push(key); return storage.getObject(key) },
+    })
+    try {
+      await expect(buildExport(db, fgaClient, watched, { userId: USER, rootId: ROOT })).rejects.toBeInstanceOf(ExportTooLargeError)
+      expect(read).toEqual([])
+    } finally { await admin`UPDATE attachments SET size_bytes = ${before!} WHERE id = ${ATT}` }
   })
 
   it('sanitizes zip entry names (zip-slip) so no ".." survives a malicious attachment filename', async () => {

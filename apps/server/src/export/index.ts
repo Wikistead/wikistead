@@ -92,6 +92,12 @@ async function collectTree(
   return out
 }
 
+// Asks for the room before the bytes are read, since one file may be larger than the server's memory.
+async function readWithin(storage: StorageDriver, budget: { used: number }, a: { s3_key: string; size_bytes: string | null }): Promise<Uint8Array> {
+  if (budget.used + Number(a.size_bytes ?? 0) > MAX_EXPORT_BYTES) throw new ExportTooLargeError()
+  return storage.getObject(a.s3_key)
+}
+
 // Write a subtree's pages and their authorized images into `files`. `budget` spans the whole export.
 export async function bundlePages(
   db: TenantDb,
@@ -111,14 +117,14 @@ export async function bundlePages(
     const refIds = [...page.body.matchAll(ATTACHMENT_REF)].map((m) => m[2]!)
     const entryById = new Map<string, string>() // id → relative name (images/<id>.<ext>)
     if (refIds.length) {
-      const rows = await db.sql<{ id: string; page_id: string; s3_key: string; filename: string; content_type: string }[]>`
-        SELECT id, page_id, s3_key, filename, content_type FROM attachments
+      const rows = await db.sql<{ id: string; page_id: string; s3_key: string; filename: string; content_type: string; size_bytes: string | null }[]>`
+        SELECT id, page_id, s3_key, filename, content_type, size_bytes FROM attachments
         WHERE id = ANY(${db.sql.array([...new Set(refIds)])}) AND status = 'confirmed'`
       for (const a of rows) {
         // Check view on the attachment's own page: a page may reference another page's private attachment.
         if (!(await check(fga, `user:${userId}`, 'view', { type: 'page', id: a.page_id }))) continue
         const name = imageEntryName(a.id, a.filename, a.content_type)
-        add(`${page.dir}/images/${name}`, await storage.getObject(a.s3_key))
+        add(`${page.dir}/images/${name}`, await readWithin(storage, budget, a))
         entryById.set(a.id, `images/${name}`)
       }
     }
@@ -157,13 +163,13 @@ async function bundleHomePage(
   const refIds = [...body.matchAll(ATTACHMENT_REF)].map((m) => m[2]!)
   const entryById = new Map<string, string>()
   if (refIds.length) {
-    const rows = await db.sql<{ id: string; page_id: string; s3_key: string; filename: string; content_type: string }[]>`
-      SELECT id, page_id, s3_key, filename, content_type FROM attachments
+    const rows = await db.sql<{ id: string; page_id: string; s3_key: string; filename: string; content_type: string; size_bytes: string | null }[]>`
+      SELECT id, page_id, s3_key, filename, content_type, size_bytes FROM attachments
       WHERE id = ANY(${db.sql.array([...new Set(refIds)])}) AND status = 'confirmed'`
     for (const a of rows) {
       if (!(await check(fga, `user:${userId}`, 'view', { type: 'page', id: a.page_id }))) continue
       const name = imageEntryName(a.id, a.filename, a.content_type)
-      add(`${prefix}_home_images/${name}`, await storage.getObject(a.s3_key))
+      add(`${prefix}_home_images/${name}`, await readWithin(storage, budget, a))
       entryById.set(a.id, `_home_images/${name}`)
     }
   }
