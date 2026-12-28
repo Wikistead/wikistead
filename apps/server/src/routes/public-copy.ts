@@ -24,6 +24,7 @@ import { createPage, substituteListSnapshots, confirmListSnapshotForAnon, type L
 import { bumpRateBucket } from '../rate-limit.js'
 import { platformSubjectNamespace } from '../auth/platform-subject-namespace.js'
 import { problem, tooManyRequests } from '../problem.js'
+import { referencedAttachmentIds } from '../attachment-copy.js'
 
 const ANON = 'user:anonymous'
 
@@ -97,12 +98,7 @@ export async function resolvePublicCopySource(rawSource: unknown): Promise<CopyS
 const ATTACHMENT_LINK = /(!?)\[([^\]]*)\]\(wks-attachment:([^)\s?]+)([^)\s]*)\)/g
 const ATTACHMENT_BARE = /wks-attachment:([^)\s?"'<>]+)/g
 
-/** The attachment ids a body references, in order of first appearance. Pure. */
-export function referencedAttachmentIds(md: string): string[] {
-  const out = new Set<string>()
-  for (const m of md.matchAll(ATTACHMENT_BARE)) out.add(m[1]!)
-  return [...out]
-}
+export { referencedAttachmentIds }
 
 /**
  * Rewrite a body's attachment references: an id in `map` points at its copy. Any other link keeps only its label text

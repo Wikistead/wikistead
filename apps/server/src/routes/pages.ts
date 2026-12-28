@@ -21,6 +21,7 @@ import type { StorageDriver } from '../storage/index.js'
 import { enqueueStoragePurge } from '../storage/purge-outbox.js'
 import { storeRevisionYdoc } from './revision-ydoc.js'
 import { assertStorageQuotaNotExceeded } from '../storage-quota.js'
+import { planAttachmentCopies, remapAttachmentRefs, insertAttachmentCopies, type PlannedCopy } from '../attachment-copy.js'
 import { decodeYdocContent } from '../ydoc-content.js'
 import { resolveTreePlaceholders, resolveGuestPlaceholders, PLACEHOLDER_NODE_MAX, type PlaceholderNode, type TreePage } from './tree-placeholders.js'
 import { encodePlaceholderCursor, decodePlaceholderCursor, type PlaceholderCursorScope } from './tree-placeholders-cursor.js'
@@ -238,7 +239,10 @@ export async function createPage(
     seedMarkdown?: string | null;
     // An extra write inside the create transaction (e.g. setting spaces.home_page_id). A throw rolls
     // the insert back. Runs before the FGA writes.
-    onCreatedInTx?: (tx: Parameters<Parameters<TenantDb['tx']>[0]>[0], pageId: string) => Promise<void> },
+    onCreatedInTx?: (tx: Parameters<Parameters<TenantDb['tx']>[0]>[0], pageId: string) => Promise<void>;
+    // Required for a duplicate or a page from a template whose body shows files: each one is copied
+    // onto the new page, so the new page does not depend on the source surviving.
+    storage?: StorageDriver },
 ): Promise<Page> {
   // Check the destination before resolving any template, so templateId/fromPageId cannot bypass it.
   const canEdit = await check(fga, `user:${args.userId}`, 'edit', { type: 'space', id: args.spaceId })
@@ -268,6 +272,16 @@ export async function createPage(
     seedMd = src?.published_md ?? null
   } else if (args.seedMd ?? args.seedMarkdown) {
     seedMd = args.seedMd ?? args.seedMarkdown ?? null
+  }
+  // A copied body gets its own copies of the files it shows. Only these two paths copy a body
+  // the caller did not write; the trusted seeds above bring their own files.
+  let attachmentCopies: PlannedCopy[] = []
+  if (seedMd && (args.templateId || args.fromPageId)) {
+    attachmentCopies = await planAttachmentCopies(db, fga, { subject: `user:${args.userId}`, md: seedMd })
+    if (attachmentCopies.length > 0) {
+      if (!args.storage) throw new Error('createPage: a storage driver is required to copy the files a duplicated body shows')
+      seedMd = remapAttachmentRefs(seedMd, new Map(attachmentCopies.map((c) => [c.fromId, c.toId])))
+    }
   }
 
   const parentId = args.parentId ?? null
@@ -299,6 +313,7 @@ export async function createPage(
       RETURNING id, tenant_id, space_id, parent_id, title, position, created_at, updated_at
     `
     if (args.onCreatedInTx) await args.onCreatedInTx(tx, r!.id)
+    if (attachmentCopies.length > 0) await insertAttachmentCopies(tx, args.storage!, { tenantId: args.tenantId, pageId: r!.id, copies: attachmentCopies })
     await autoWatchPage(tx, { tenantId: args.tenantId, memberSub: args.userId, pageId: r!.id })
     // A new page is a draft: no `page#space` tuple yet, so space members do not inherit access.
     // The creator gets manage_direct, and publishPage writes `page#space`.
@@ -4172,6 +4187,7 @@ export async function pagesPlugin(app: FastifyInstance) {
           fromPageId: body.fromPageId ?? null,
           templateId: body.templateId ?? null,
           plan: req.tenant.plan,
+          storage: app.storageDriver,
         })
         return reply.code(201).send(page)
       } catch (e) {
