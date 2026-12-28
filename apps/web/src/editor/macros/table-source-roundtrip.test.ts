@@ -27,6 +27,8 @@ describe("one edited cell leaves the rest of a pipe table alone", () => {
     ["an escaped pipe", "| op | m |\n| --- | --- |\n| a \\| b | or |\n| x | y |", "| op | m |\n| --- | --- |\n| a \\| b | or |\n| x | z |"],
     ["a pipe in a code span", "| op | m |\n| --- | --- |\n| `a \\| b` | y |", "| op | m |\n| --- | --- |\n| `a \\| b` | z |"],
     ["align", "| a | b | c | d |\n| :--- | ---: | :---: | --- |\n| 1 | 2 | 3 | y |", "| a | b | c | d |\n| :--- | ---: | :---: | --- |\n| 1 | 2 | 3 | z |"],
+    ["no outer pipes", "item | price\n--- | ---:\nx | y", "| item | price |\n| --- | ---: |\n| x | z |"],
+    ["no leading pipes", "item | price |\n--- | --- |\nx | y |", "| item | price |\n| --- | --- |\n| x | z |"],
     ["HTML written as text", "| <b>x</b> | &nbsp; |\n| --- | --- |\n| 1 | y |", "| <b>x</b> | &nbsp; |\n| --- | --- |\n| 1 | z |"],
   ])("keeps %s", (_name, src, want) => {
     expect(tableSourceEditable(src)).toBe(true);
