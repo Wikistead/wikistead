@@ -38,7 +38,11 @@ Two invariants shape every deployment:
 ## Requirements
 
 - Docker + Docker Compose (evaluation) or a Kubernetes cluster with an nginx
-  ingress controller + cert-manager (production).
+  ingress controller + cert-manager (production). The chart does not install a controller. Its Ingress
+  annotations are written for the community ingress-nginx, which
+  [was retired in March 2026](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) and gets no
+  more security fixes, so do not set it up for a new cluster. Support for the Gateway API is planned; until
+  then, Docker Compose, which uses Caddy, is the simpler choice for a new install.
 - Node.js 22+ and pnpm only if you build images yourself. Running migrations does
   not need them — the server image carries the schema and can apply it.
 - Optional: an OIDC identity provider for member login (anything spec-compliant: Authentik,
