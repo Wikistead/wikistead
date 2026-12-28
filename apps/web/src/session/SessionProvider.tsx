@@ -1,5 +1,7 @@
 import { createContext, useContext, useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense, type ReactNode } from "react";
+import i18n from "i18next";
 import type { EditorUser } from "../editor/Editor";
+import { notify } from "../ui/toast";
 import { apiFetch, assetUrl, SEAT_PAUSED_EVENT } from "../data/apiClient";
 import { shortPrincipalId } from "../ui/principal-label";
 import { colorFromString } from "../ui/avatar";
@@ -178,7 +180,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [sub, displayName, picture]);
 
   const logout = async () => {
-    await apiFetch("/auth/logout", "", { method: "POST" }).catch(() => {});
+    try {
+      await apiFetch("/auth/logout", "", { method: "POST" });
+    } catch (err) {
+      // A 401 means the session is already gone. Anything else may leave the cookie session alive, so
+      // the screen must not look signed out.
+      if ((err as { status?: number }).status !== 401) {
+        notify.error(i18n.t("toast.signOutFailed"), {
+          id: "sign-out-failed",
+          action: { label: i18n.t("sidebar.retry"), onClick: () => void logout() },
+        });
+        return;
+      }
+    }
     setStatus("anon");
     setSub(null);
     setDisplayName(null);

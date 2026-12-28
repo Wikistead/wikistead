@@ -154,6 +154,7 @@
     "apiKeyRevoked": "API key revoked",
     "copied": "Link copied to clipboard",
     "memberLinkCopied": "Member link copied. Only members of this workspace can open it.",
+    "signOutFailed": "Couldn't sign out. You're still signed in.",
     "actionFailed": "Something went wrong",
     "taskToggleDirty": "Publish your draft changes first to tick this box",
     "taskToggleNotStored": "That tick did not reach the server, so it has been put back. Check your connection and try again.",
