@@ -5,6 +5,7 @@
 // and is safe to re-run. Failed rows are left for retry.
 import { LogicalSearchDriver, drainOutbox, lastDrainOutcome, type SearchDriver } from './search/index.js'
 import { pool } from './db/pool.js'
+import { resolveFgaReadOnly } from '@wikistead/authz'
 import { bootErrorTracking } from '@wikistead/hooks'
 
 // The CLI's drain loop, separate so tests can call it. Loops on rows claimed (not rows processed), so a
@@ -33,6 +34,7 @@ const MAX_PASSES = 1000
 // CLI entry: run only when invoked directly (not when imported by a test).
 if (import.meta.url === `file://${process.argv[1]}`) {
   await bootErrorTracking('job:search-sync')
+  await resolveFgaReadOnly(process.env, { who: 'search-sync' }) // the environment often names no store
   // `--all` first queues every live page for a full rebuild, then drains as usual.
   if (process.argv.includes('--all')) {
     const { enqueueFullReindex } = await import('./search/reindex-all.js')

@@ -12,7 +12,7 @@
 import { createHash } from 'node:crypto'
 import os from 'node:os'
 import postgres from 'postgres'
-import { fgaClient } from '@wikistead/authz'
+import { fgaClient, resolveFgaReadOnly } from '@wikistead/authz'
 import { LogicalSearchDriver } from '../search/index.js'
 import { LogicalStorageDriver } from '../storage/index.js'
 import { appendOperatorEntry } from '../audit/operator-ledger.js'
@@ -166,5 +166,6 @@ export async function cliMain(argv: string[] = process.argv): Promise<void> {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await bootErrorTracking('job:tenant-reset')
+  await resolveFgaReadOnly(process.env, { who: 'tenant-reset' }) // the environment often names no store
   void cliMain()
 }

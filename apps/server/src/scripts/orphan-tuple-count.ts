@@ -9,7 +9,7 @@
 //   - The store is read before the database, so objects created mid-scan are not reported.
 import postgres from 'postgres'
 import { OpenFgaClient } from '@openfga/sdk'
-import { fgaClient, groupFgaId, runInAuthzScope, SYSTEM_SCOPE } from '@wikistead/authz'
+import { fgaClient, groupFgaId, runInAuthzScope, SYSTEM_SCOPE, resolveFgaReadOnly } from '@wikistead/authz'
 import type { Tenant } from '@wikistead/types'
 import { acquireTenantDb } from '../db/tenant-db.js'
 import { knownGroupNames } from '../auth/group-sync.js'
@@ -191,6 +191,7 @@ export async function countOrphanTuples(sql: postgres.Sql, fga: OpenFgaClient): 
 const isMain = process.argv[1]?.endsWith('orphan-tuple-count.ts') || process.argv[1]?.endsWith('orphan-tuple-count.js')
 if (isMain) {
   await bootErrorTracking('job:orphan-tuple-count') // before anything the run can fail on
+  await resolveFgaReadOnly(process.env, { who: 'orphan-tuple-count' }) // the environment often names no store
   // A standalone command does not get the authz scope the drain worker sets up for itself.
   await runInAuthzScope(SYSTEM_SCOPE, async () => {
     const report = await countOrphanTuples(pool as unknown as postgres.Sql, fgaClient)

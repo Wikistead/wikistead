@@ -11,7 +11,7 @@
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import postgres from 'postgres'
-import { fgaClient } from '@wikistead/authz'
+import { fgaClient, resolveFgaReadOnly } from '@wikistead/authz'
 import { assertBypassesRls, pool } from '../db/pool.js'
 import { requireAdminUrl } from '../db/admin-url.js'
 import { LogicalSearchDriver } from '../search/index.js'
@@ -44,6 +44,7 @@ export function needsAttention(r: RemovalSweepReport): boolean {
 
 if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
   await bootErrorTracking('job:workspace-removal-sweep')
+  await resolveFgaReadOnly(process.env, { who: 'workspace-removal-sweep' }) // the environment often names no store
   await exitUnlessPrimary('workspace-removal-sweep')
   const adminPool = postgres(requireAdminUrl('workspace-removal-sweep'), { onnotice: () => {} })
   try {
