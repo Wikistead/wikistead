@@ -3,6 +3,7 @@ import { StateEffect, type EditorState } from "@codemirror/state";
 import { Decoration, type DecorationSet, type EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import i18n from "../../i18n";
 import { linkHref, memberStatusResolver, mentionMemberId } from "./decorations";
+import { treeChanged } from "./tree-changed";
 
 // Mention status as a display-only mark over the mention chip, cached per id and fetched for the
 // viewport. A non-member looks like plain text, and a member who cannot view the page is muted. A failed
@@ -41,7 +42,7 @@ class MentionStatusPlugin {
     this.fetchUnknown();
   }
   update(u: ViewUpdate) {
-    if (u.docChanged || u.viewportChanged || u.transactions.some((t) => t.effects.some((e) => e.is(bump)))) {
+    if (u.docChanged || u.viewportChanged || treeChanged(u) || u.transactions.some((t) => t.effects.some((e) => e.is(bump)))) {
       this.decorations = this.build();
       this.fetchUnknown();
     }

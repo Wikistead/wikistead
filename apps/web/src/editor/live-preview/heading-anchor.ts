@@ -1,9 +1,9 @@
 import { EditorView, Decoration, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { RangeSetBuilder, type Extension } from "@codemirror/state";
-import { syntaxTree } from "@codemirror/language";
 import i18n from "../../i18n";
 import { copyText } from "../../ui/clipboard";
 import { extractHeadings } from "../headings";
+import { treeChanged } from "./tree-changed";
 
 // Hover icon on each heading that copies its anchor URL, slugified as in the TOC and public reader.
 // The URL is origin + pathname only, so it never carries ?edit=1.
@@ -76,8 +76,8 @@ export const headingAnchors: Extension = [
       decorations: DecorationSet;
       constructor(view: EditorView) { this.decorations = buildDecos(view); }
       update(u: ViewUpdate) {
-        // Also on parse tree growth, for headings parsed after first paint.
-        if (u.docChanged || syntaxTree(u.state).length !== syntaxTree(u.startState).length) {
+        // Also when the parse moves on, for headings parsed after first paint.
+        if (u.docChanged || treeChanged(u)) {
           this.decorations = buildDecos(u.view);
         }
       }

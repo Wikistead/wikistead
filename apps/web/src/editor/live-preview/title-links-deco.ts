@@ -5,6 +5,7 @@ import { matchTitleLinks, type TitleEntry, type MatchOpts } from "./title-links"
 import { appendMarkdownInto } from "../macros/md-render";
 import { collectInternalLinks } from "./dead-links";
 import { createExcerptCache, type ExcerptCache, type ExcerptFetcher, type LinkExcerpt } from "./link-preview-cache";
+import { treeChanged } from "./tree-changed";
 
 // Links body text that matches a page title. Display-only. No authorization here: the host supplies
 // titles the viewer can see, and the server re-checks on follow and excerpt fetch.
@@ -75,7 +76,7 @@ const titleLinkPlugin = ViewPlugin.fromClass(
     update(u: ViewUpdate) {
       const srcChanged = u.startState.facet(titleLinkSource) !== u.state.facet(titleLinkSource);
       const refreshed = u.transactions.some((tr) => tr.effects.some((e) => e.is(titleLinksRefresh)));
-      if (u.docChanged || u.viewportChanged || srcChanged || refreshed) this.decorations = buildTitleLinks(u.view);
+      if (u.docChanged || u.viewportChanged || treeChanged(u) || srcChanged || refreshed) this.decorations = buildTitleLinks(u.view);
     }
   },
   {
