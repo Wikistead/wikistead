@@ -8,6 +8,7 @@
 // under the test runner. It loads mammoth by an absolute path resolved here.
 import { Worker } from 'node:worker_threads'
 import { createRequire } from 'node:module'
+import { readIntEnv } from '../env-number.js'
 
 /** Raster formats an imported page can show. Anything else is reported and not uploaded. */
 export const DOCX_IMAGE_EXT: Readonly<Record<string, string>> = {
@@ -17,8 +18,8 @@ export const DOCX_IMAGE_EXT: Readonly<Record<string, string>> = {
 /** The `src` the worker gives an image it did not keep. The converter turns it into a placeholder. */
 export const UNSUPPORTED_IMAGE_SRC = '#wks-docx-image-unsupported-'
 
-export const docxTimeoutMs = (): number => Number(process.env.IMPORT_DOCX_TIMEOUT_MS ?? 60_000)
-export const docxMaxHeapMb = (): number => Number(process.env.IMPORT_DOCX_MAX_HEAP_MB ?? 512)
+export const docxTimeoutMs = (): number => readIntEnv('IMPORT_DOCX_TIMEOUT_MS', process.env.IMPORT_DOCX_TIMEOUT_MS, 60_000, { min: 0 })
+export const docxMaxHeapMb = (): number => readIntEnv('IMPORT_DOCX_MAX_HEAP_MB', process.env.IMPORT_DOCX_MAX_HEAP_MB, 512, { min: 0 })
 
 export interface DocxImage { index: number; contentType: string; ext: string | null; bytes: Uint8Array | null }
 export interface DocxConversion { html: string; messages: { type: string; message: string }[]; images: DocxImage[] }

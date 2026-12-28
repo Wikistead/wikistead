@@ -4,7 +4,7 @@
 // with `timingSafeEqual`). Without METRICS_TOKEN the listener does not start, and startup logs
 // that, since a 404 looks the same as a wrong token from outside.
 import Fastify, { type FastifyInstance } from 'fastify'
-import { captureFastifyErrors } from '@wikistead/hooks'
+import { captureFastifyErrors, readIntEnv } from '@wikistead/hooks'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { Registry, Histogram, Counter, Gauge, collectDefaultMetrics } from 'prom-client'
 
@@ -130,6 +130,8 @@ export function instrumentRequests(app: FastifyInstance): void {
 }
 
 export const METRICS_PORT_DEFAULT = 9464
+/** The listener's port. A blank METRICS_PORT is the default, not port 0 (a random one). */
+export const metricsPort = (raw: string | undefined): number => readIntEnv('METRICS_PORT', raw, METRICS_PORT_DEFAULT)
 
 /** Constant-time bearer comparison: both sides hashed so the buffers always have equal length. */
 export function bearerMatches(presented: string | undefined, expected: string): boolean {
@@ -177,7 +179,7 @@ export function buildMetricsApp(opts: MetricsAppOpts): FastifyInstance {
 export async function startMetricsListener(
   // The caller reads `process.env.METRICS_TOKEN` / `METRICS_PORT` itself (server.ts) so the env
   // catalogue tests, which look for literal `process.env.NAME` reads, can find them.
-  opts: { token: string | undefined; port: string | number | undefined },
+  opts: { token: string | undefined; port: string | undefined },
   log: (msg: string) => void,
 ): Promise<FastifyInstance | null> {
   const token = opts.token?.trim()
@@ -185,7 +187,7 @@ export async function startMetricsListener(
     log('metrics: disabled — METRICS_TOKEN is unset, so /metrics is not registered and its listener is not started')
     return null
   }
-  const port = Number(opts.port ?? METRICS_PORT_DEFAULT)
+  const port = metricsPort(opts.port)
   const app = buildMetricsApp({ token })
   await app.listen({ port, host: '0.0.0.0' })
   log(`metrics: listening on :${port} (bearer-gated; not published by the ingress)`)

@@ -1,7 +1,8 @@
 // Plan resolution: downgrade grace and plan grants. Pure helpers with no I/O.
+import { readIntEnv } from './env-number.js'
 
 // Grace window before a downgrade's reduced entitlements take effect.
-export const PLAN_DOWNGRADE_GRACE_S = Number(process.env.PLAN_DOWNGRADE_GRACE_S ?? 7 * 24 * 60 * 60)
+export const PLAN_DOWNGRADE_GRACE_S = readIntEnv('PLAN_DOWNGRADE_GRACE_S', process.env.PLAN_DOWNGRADE_GRACE_S, 7 * 24 * 60 * 60, { min: 0 })
 
 // Unknown plans rank lowest, so an unrecognized target is treated as a downgrade, which is deferred and never cuts access at once.
 const RANK: Record<string, number> = { free: 0, pro: 1, team: 2 }

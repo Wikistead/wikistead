@@ -2,6 +2,11 @@ import { describe, it, expect } from 'vitest'
 import { readIntEnv } from '../env-number.js'
 
 describe('readIntEnv', () => {
+  it('reads a value of only spaces as unset, also where 0 is allowed', () => {
+    expect(readIntEnv('X', '  ', 5)).toBe(5)
+    expect(readIntEnv('X', '  ', 5, { min: 0 })).toBe(5)
+  })
+
   it('falls back to the default when unset or empty', () => {
     expect(readIntEnv('X', undefined, 42)).toBe(42)
     expect(readIntEnv('X', '', 42)).toBe(42)
@@ -36,10 +41,5 @@ describe('readIntEnv', () => {
   it('honors a custom min', () => {
     expect(readIntEnv('X', '1000', 60_000, { min: 1000 })).toBe(1000)
     expect(() => readIntEnv('X', '999', 60_000, { min: 1000 })).toThrow(/>= 1000/)
-  })
-
-  it('whitespace-only falls back without error while unset and empty are judged on raw', () => {
-    // A lone space is neither "unset" nor a valid integer, so it must throw.
-    expect(() => readIntEnv('X', ' ', 10)).toThrow(/X= /)
   })
 })

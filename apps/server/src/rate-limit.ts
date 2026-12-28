@@ -1,7 +1,8 @@
 import type IORedis from 'ioredis'
+import { readIntEnv } from './env-number.js'
 
 // Shared fixed-window rate limiter.
-export const API_RATE_LIMIT_WINDOW_S = Number(process.env.API_RATE_LIMIT_WINDOW_S ?? 60)
+export const API_RATE_LIMIT_WINDOW_S = readIntEnv('API_RATE_LIMIT_WINDOW_S', process.env.API_RATE_LIMIT_WINDOW_S, 60, { min: 0 })
 
 // INCR, with an expiry set on the first hit. Returns whether still within `max`. `max === Infinity` skips Valkey.
 export async function bumpRateBucket(valkey: IORedis, key: string, max: number, windowS: number): Promise<boolean> {

@@ -6,6 +6,7 @@
 import postgres from 'postgres'
 import { bootErrorTracking } from '@wikistead/hooks'
 import { buildOperatorApp, type OperatorJwks } from './app.js'
+import { readIntEnv } from '../env-number.js'
 
 // Opt-in error reporting (SENTRY_DSN), before the fail-closed configuration checks below.
 await bootErrorTracking('operator-console')
@@ -43,7 +44,7 @@ if (allowedSubs.length === 0) {
 const sql = postgres(dbUrl, { max: 2, onnotice: () => {} })
 const app = buildOperatorApp({ sql, jwks, allowedSubs, issuer, audience })
 
-const port = Number(process.env.PORT ?? 4100)
+const port = readIntEnv('PORT', process.env.PORT, 4100, { min: 0 })
 app.listen({ port, host: '0.0.0.0' }).then(
   () => console.log(`operator console listening on :${port}`),
   (err) => {

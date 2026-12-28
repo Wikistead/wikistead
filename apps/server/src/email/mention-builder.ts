@@ -10,6 +10,7 @@ import { pageEventDisposition } from '../page-disposition.js'
 import { registerEmailBuilder, type EmailBuildResult, type EmailOutboxRow } from './outbox.js'
 import { renderNotice, type MailContext } from './layout.js'
 import { andMore, mentionSentence, mentionSubject, openThePage, stopEmails, stopEmailsLabel, untitledPage } from './catalog.js'
+import { readIntEnv } from '../env-number.js'
 
 /** Title and link only, never the comment body or an excerpt. */
 export const mentionMessage = (ctx: MailContext, m: { title: string; more: string; link: string; unsubUrl: string }) => ({
@@ -55,7 +56,7 @@ export async function buildMentionEmail(rows: EmailOutboxRow[], ctx: MailContext
     // RFC 8058 unsubscribe: a tenant-bound token in the link. GET confirms, and the one-click POST
     // turns off this member's email_immediate preference.
     const unsubToken = await mintUnsubToken(
-      { secret: process.env.GUEST_TOKEN_SECRET!, ttlSeconds: Number(process.env.UNSUB_TOKEN_TTL_S ?? 30 * 86400) },
+      { secret: process.env.GUEST_TOKEN_SECRET!, ttlSeconds: readIntEnv('UNSUB_TOKEN_TTL_S', process.env.UNSUB_TOKEN_TTL_S, 30 * 86400, { min: 0 }) },
       { tenantId: ctx.tenantId, sub: rows[0]!.member_sub, action: 'immediate' },
     )
     const unsubUrl = `${ctx.baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(unsubToken)}`

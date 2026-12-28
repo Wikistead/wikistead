@@ -26,3 +26,4 @@ export { initErrorTracking, bootErrorTracking, captureError, flushErrorTracking,
 export type { ErrorTrackingOptions, ErrorContext, ErrorHookHost } from './error-tracking.js'
 export { redactEvent, redactText, redactUrl } from './error-redact.js'
 export type { RedactableEvent } from './error-redact.js'
+export { readIntEnv } from './env-number.js'

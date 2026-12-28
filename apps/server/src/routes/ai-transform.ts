@@ -9,6 +9,7 @@ import { getUsage, currentPeriodStart, estimateTokens, recordThresholdAlert, rec
 import { AI_TOKENS, recordAiSplitUsage } from '../usage-ai.js'
 import { getTenantAiEnabled } from './ai.js'
 import { problem, problemFromLegacy, tooManyRequests } from '../problem.js'
+import { readIntEnv } from '../env-number.js'
 
 // Selection toolbar transforms: one streamed provider call over the selected text. Providers'
 // `stream()` never sends tools, so a prompt injection in the selection can only produce text.
@@ -142,6 +143,6 @@ export async function aiTransformPlugin(app: FastifyInstance) {
 }
 
 // Same defaults as ai.ts, but a separate budget.
-const AI_RATE_LIMIT_PER_TENANT = Number(process.env.AI_RATE_LIMIT_PER_TENANT ?? 60)
-const AI_RATE_LIMIT_WINDOW_S = Number(process.env.AI_RATE_LIMIT_WINDOW_S ?? 60)
+const AI_RATE_LIMIT_PER_TENANT = readIntEnv('AI_RATE_LIMIT_PER_TENANT', process.env.AI_RATE_LIMIT_PER_TENANT, 60, { min: 0 })
+const AI_RATE_LIMIT_WINDOW_S = readIntEnv('AI_RATE_LIMIT_WINDOW_S', process.env.AI_RATE_LIMIT_WINDOW_S, 60, { min: 0 })
 const USAGE_ALERT_THRESHOLDS = [0.8, 1.0]

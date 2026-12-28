@@ -2,6 +2,7 @@
 // A cross-tenant write affects 0 rows.
 import * as Y from 'yjs'
 import { withTenant } from './db.js'
+import { readIntEnv } from '@wikistead/hooks'
 
 // Must match the API server's decodeYdocContent (both read the 'content' Y.Text).
 function decodeContent(state: Uint8Array): string {
@@ -52,7 +53,7 @@ export function isUnloadedEmptyFlush(existingState: Uint8Array, incomingState: U
 const STORE_MAX_RETRIES = 3
 // Base delay, doubled per retry. Read at call time so tests and operators can change it.
 function storeBackoffMs(retry: number): number {
-  const base = Number(process.env.YDOC_STORE_BACKOFF_MS ?? 500)
+  const base = readIntEnv('YDOC_STORE_BACKOFF_MS', process.env.YDOC_STORE_BACKOFF_MS, 500, { min: 0 })
   const ceil = base * 2 ** (retry - 1) // retry 1→base, 2→2×, 3→4×
   return ceil / 2 + Math.random() * (ceil / 2) // jitter in [ceil/2, ceil]
 }

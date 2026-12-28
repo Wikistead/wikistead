@@ -58,7 +58,7 @@ export default defineConfig({
   // Same-origin model, as in production: /api and /collab are proxied so the host-only session cookie
   // is sent. Targets come from env so the e2e harness can use its own ports.
   server: {
-    port: Number(process.env.WEB_PORT ?? 5173),
+    port: Number(process.env.WEB_PORT || 5173),
     // The sandboxed PDF iframe has an opaque origin, so its module scripts load in CORS mode with
     // `Origin: null` and are blocked without an ACAO header. These static assets carry no credentials,
     // so `*` does not weaken the sandbox. Production must send the same header for the pdf-frame assets.

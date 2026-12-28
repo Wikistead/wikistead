@@ -12,6 +12,7 @@ import { makeGuestExpiryExtension } from "./guest-expiry.js";
 import { captureExtensionErrors, captureHookErrors } from "./hook-capture.js";
 import { PageRedis, assertUnloadGuard, installUnloadGuard, unloadGuardExtension } from "./unload-guard.js";
 import { makeReauthExtension } from "./reauth.js";
+import { readIntEnv } from "@wikistead/hooks";
 
 // Read on every `makeCollabConfig()` call so tests can vary it.
 // `isSafeInteger` is used because `Number.isInteger(1e20)` is true.
@@ -206,7 +207,7 @@ export function makeCollabConfig(deps: CollabConfigDeps): ConstructorParameters<
       }),
     ];
   return {
-    port: Number(process.env.COLLAB_PORT ?? 4100),
+    port: readIntEnv("COLLAB_PORT", process.env.COLLAB_PORT, 4100, { min: 0 }),
 
     // Default is 2000ms. The stored ydoc gates the Publish button, so a shorter debounce keeps it
     // responsive and shrinks the crash-loss window.

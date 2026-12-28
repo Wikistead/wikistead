@@ -3,8 +3,9 @@
 // skip Valkey entirely.
 import type IORedis from "ioredis";
 import { withTenant } from "./db.js";
+import { readIntEnv } from "@wikistead/hooks";
 
-const WINDOW_S = Number(process.env.API_RATE_LIMIT_WINDOW_S ?? 60);
+const WINDOW_S = readIntEnv("API_RATE_LIMIT_WINDOW_S", process.env.API_RATE_LIMIT_WINDOW_S, 60, { min: 0 });
 
 // Fixed-window bucket, copied from apps/server rate-limit.ts (collab cannot import from apps/server).
 export async function bumpRateBucket(valkey: IORedis, key: string, max: number, windowS: number): Promise<boolean> {
