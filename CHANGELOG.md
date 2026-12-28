@@ -95,6 +95,8 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
 
 ### Removed
 
+- The server image no longer contains four maintenance commands that no released version needs:
+  `fga:migrate-editor`, `revisions:backfill`, `revisions:size-backfill` and `tenant:promote`.
 - The API and the editing server no longer accept a token issued by your identity provider as a bearer
   token. Signing in through your identity provider is not affected. `OIDC_ISSUER` and `OIDC_JWKS_URI`
   no longer do anything.
