@@ -2067,7 +2067,7 @@
     "stateNoHost": "non mostrato su questa superficie",
     "stateHidden": "non può essere mostrato",
     "stateInvalid": "la fonte non è valida",
-    "stateUnreachable": "impossibile raggiungere il motore di rendering",
+    "stateUnreachable": "impossibile caricare",
     "stateDisabled": "disattivato in questo spazio di lavoro",
     "name": {
       "embed": "incorporamento",

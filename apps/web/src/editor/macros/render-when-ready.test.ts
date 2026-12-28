@@ -61,6 +61,22 @@ describe("renderWhenReady", () => {
     expect(el.hasAttribute("data-wks-placeholder")).toBe(false);
   });
 
+  it("offers a reload, not a retry, when the app's own code did not download", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    try {
+      const { el, calls } = mount();
+      calls[0]!.reject(new TypeError("Failed to fetch dynamically imported module: /assets/x.js"));
+      await flush();
+      expect(retry(el)!.textContent).toBe("Reload");
+      retry(el)!.click();
+      expect(reload).toHaveBeenCalledOnce();
+      expect(calls).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("calls a throw from draw invalid source, with no retry", async () => {
     const { el, calls } = mount();
     calls[0]!.resolve("bad");

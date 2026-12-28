@@ -38,8 +38,8 @@ export function renderWhenReady<T>(target: HTMLElement, o: WhenReady<T>): void {
     };
     unfail();
     if (!o.keep?.()) showMacroLoading(target, o.macro, o.key);
-    const fail = () => { if (!over()) showMacroFailed(target, o.macro, run); };
-    const giveUp = setTimeout(fail, GIVE_UP_MS);
+    const fail = (cause?: unknown) => { if (!over()) showMacroFailed(target, o.macro, run, cause); };
+    const giveUp = setTimeout(() => fail(), GIVE_UP_MS);
     void o.load().then(async (value) => {
       if (over()) return;
       unfail();
@@ -53,7 +53,7 @@ export function renderWhenReady<T>(target: HTMLElement, o: WhenReady<T>): void {
       } finally {
         clearTimeout(giveUp);
       }
-    }, () => { clearTimeout(giveUp); fail(); });
+    }, (err) => { clearTimeout(giveUp); fail(err); });
   };
   run();
 }

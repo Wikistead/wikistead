@@ -1,5 +1,5 @@
 // Host-side transclude resolver, with an injected fetcher. Every failure (404, 422 cycle/depth, empty
-// ref, missing content, network error) returns null, so "denied" and "absent" look the same.
+// ref, missing content) returns null, so "denied" and "absent" look the same.
 import { describe, it, expect } from "vitest";
 import { makeTranscludeResolver } from "./transclude-resolver";
 
@@ -32,8 +32,14 @@ describe("makeTranscludeResolver", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("returns null when 200 but the body has no content string, and on a network error", async () => {
+  it("rejects when nothing answered, so the block can offer a retry", async () => {
+    await expect(makeTranscludeResolver("t", "h", stub(() => Promise.reject(new Error("offline"))).fetcher)("r")).rejects.toThrow("offline");
+    for (const status of [429, 502, 503, 504]) {
+      await expect(makeTranscludeResolver("t", "h", stub(new Response("{}", { status })).fetcher)("r")).rejects.toThrow();
+    }
+  });
+
+  it("returns null when 200 but the body has no content string", async () => {
     expect(await makeTranscludeResolver("t", "h", stub(new Response("{}", { status: 200 })).fetcher)("r")).toBeNull();
-    expect(await makeTranscludeResolver("t", "h", stub(() => Promise.reject(new Error("offline"))).fetcher)("r")).toBeNull();
   });
 });

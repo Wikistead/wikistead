@@ -2053,7 +2053,7 @@
     "stateNoHost": "이 표면에는 표시되지 않음",
     "stateHidden": "표시할 수 없음",
     "stateInvalid": "소스가 유효하지 않음",
-    "stateUnreachable": "렌더링 엔진에 도달할 수 없음",
+    "stateUnreachable": "불러오지 못함",
     "stateDisabled": "이 워크스페이스에서 꺼져 있음",
     "name": {
       "embed": "임베드",

@@ -2067,7 +2067,7 @@
     "stateNoHost": "auf dieser Oberfläche nicht angezeigt",
     "stateHidden": "kann nicht angezeigt werden",
     "stateInvalid": "die Quelle ist ungültig",
-    "stateUnreachable": "der Renderer konnte nicht erreicht werden",
+    "stateUnreachable": "konnte nicht geladen werden",
     "stateDisabled": "in diesem Arbeitsbereich ausgeschaltet",
     "name": {
       "embed": "Einbettung",
