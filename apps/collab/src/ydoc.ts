@@ -10,32 +10,6 @@ function decodeContent(state: Uint8Array): string {
   return doc.getText('content').toString()
 }
 
-// Repeated restores leave deletion tombstones in pages.ydoc even with gc on. Compaction re-encodes
-// a fresh doc from the current text. That changes client ids and clocks, so it is only safe while
-// no client holds the doc. The caller runs it on cold load. Returns null unless the state is large
-// and the re-encode is substantially smaller.
-const COMPACT_MIN_BYTES = 128 * 1024
-const COMPACT_SHRINK_RATIO = 0.75
-export function compactIfBloated(state: Uint8Array): Uint8Array | null {
-  if (state.length < COMPACT_MIN_BYTES) return null
-  const src = new Y.Doc()
-  let compacted: Uint8Array
-  try {
-    Y.applyUpdate(src, state)
-    const text = src.getText('content').toString()
-    const fresh = new Y.Doc()
-    try {
-      fresh.getText('content').insert(0, text)
-      compacted = Y.encodeStateAsUpdate(fresh)
-    } finally {
-      fresh.destroy()
-    }
-  } finally {
-    src.destroy()
-  }
-  return compacted.length <= state.length * COMPACT_SHRINK_RATIO ? compacted : null
-}
-
 export async function loadYdoc(tenantId: string, pageId: string): Promise<Uint8Array | null> {
   let result: Uint8Array | null = null
   await withTenant(tenantId, async (tx) => {

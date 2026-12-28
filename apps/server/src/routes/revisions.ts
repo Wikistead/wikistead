@@ -34,8 +34,8 @@ export interface RevisionSummary {
 // Produces a Y.Doc update that makes the current doc's text match the snapshot: delete every current
 // character, then insert the snapshot text. Append-only, so connected clients can apply the delta.
 //
-// TODO: each restore tombstones the whole text, and Yjs keeps tombstones, so repeated restores grow
-// pages.ydoc. Consider GC or compaction.
+// Each restore tombstones the whole text, and Yjs keeps tombstones, so repeated restores grow
+// pages.ydoc. Do not rebuild the state from the text: a tab that reconnects would then double the page.
 export function computeRestoreUpdate(current: Buffer, snapshot: Buffer): Uint8Array {
   const snapDoc = new Y.Doc()
   Y.applyUpdate(snapDoc, new Uint8Array(snapshot))
