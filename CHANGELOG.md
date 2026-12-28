@@ -31,8 +31,8 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
   text after that block could be deleted too.
 - A page that had been edited for a long time could show its whole text twice after a tab left open
   reconnected, for example when a computer woke from sleep. Reconnecting no longer duplicates the text.
-- The compose bundle ignored several settings that the self-hosting guide says to put in `.env`. It now
-  passes them on: an identity provider on a private address (`OIDC_ALLOW_PRIVATE_ISSUER`), your own AI
+- The compose bundle ignored several documented settings when they were put in `.env`. It now passes
+  them on: an identity provider on a private address (`OIDC_ALLOW_PRIVATE_ISSUER`), your own AI
   endpoint (`AI_ALLOW_CUSTOM_ENDPOINT`), metrics, tracing and error reports. `.env.example` lists them.
 - The guide gave a PlantUML address that did not work with the apps profile.
 
@@ -47,8 +47,8 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
 
 ### After you upgrade
 
-Follow [Upgrading](docs/self-hosting.md#upgrading), including the step that downloads the new
-`docker-compose.yml`. There is no database migration. Then, with the server running:
+Follow [Upgrading](https://github.com/wikistead/wikistead/blob/v0.4.2/docs/self-hosting.md#upgrading),
+including the step that downloads the new `docker-compose.yml`. There is no database migration. Then, with the server running:
 
 1. Check the page tree once. This only reports:
    `docker compose run --rm server node dist/scripts/page-parents-repair.js`
