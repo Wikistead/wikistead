@@ -125,9 +125,9 @@ images, and restart the proxy at the end, as the guide says.
 - Counts read naturally in every language, and screen readers announce menu entries as menu items.
 - Exporting or printing a code block inside a list or a quote kept only its first line. The page itself
   was not affected.
-- The compose bundle ignored several documented settings when they were put in `.env`. It now passes
-  them on: an identity provider on a private address (`OIDC_ALLOW_PRIVATE_ISSUER`), your own AI
-  endpoint (`AI_ALLOW_CUSTOM_ENDPOINT`), metrics, tracing and error reports. `.env.example` lists them.
+- With Docker Compose, most documented settings did nothing when they were put in `.env`, because
+  `docker-compose.yml` named each one it passed on. Every setting of the
+  [reference](https://docs.wikistead.com/reference/environment-variables/) now reaches the server.
 - `./install.sh wiki.lan`, or any other name that exists only on your own network, gave a site no browser
   could open. Such a name now gets a certificate from the bundled proxy itself. An IP address is refused
   with an explanation, because attachments need a host name.

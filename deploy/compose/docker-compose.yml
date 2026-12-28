@@ -181,9 +181,14 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     tmpfs: [/tmp]
+    # Any setting from the environment variable reference works in .env. The values below win over it.
+    env_file:
+      - path: .env
+        required: false
     environment:
       # Outside production the server accepts the `dev-token` bearer.
       NODE_ENV: production
+      SERVER_PORT: "4000"
       TRUST_PROXY: ${TRUST_PROXY:-loopback,uniquelocal}
       DATABASE_URL: postgres://app:${POSTGRES_APP_PASSWORD}@postgres:5432/app
       # The storage GC sees attachment rows across the (one) workspace's RLS boundary with this.
@@ -217,36 +222,6 @@ services:
       WKS_TENANT_URL_TEMPLATE: ""
       WKS_PUBLIC_BASE_URL: https://${SITE_HOST:-localhost}
       PUBLIC_SHELL_INDEX: /shell/index.html
-      # Optional, passed through only when .env sets them (an empty mapping value means "unset").
-      SMTP_HOST:
-      SMTP_PORT:
-      SMTP_SECURE:
-      SMTP_USER:
-      SMTP_PASS:
-      EMAIL_FROM:
-      LOGIN_METHODS:
-      PLANTUML_RENDER_URL:
-      # Only for an embeddings service other than the bundled one (model, vector size, bearer key).
-      EMBEDDINGS_MODEL:
-      EMBEDDINGS_DIMENSIONS:
-      EMBEDDINGS_API_KEY:
-      # Extension packages: the signing keys accepted and the separate origin their frames load from.
-      EXTENSION_TRUSTED_KEYS:
-      EXTENSION_FRAME_ORIGIN:
-      EXTENSION_MAX_PACKAGE_BYTES:
-      # An identity provider on a private address.
-      OIDC_ALLOW_PRIVATE_ISSUER:
-      AI_ALLOW_CUSTOM_ENDPOINT:
-      WKS_SINGLE_TENANT_SLUG:
-      # Monitoring. Metrics are served on their own port, which this file does not publish.
-      METRICS_TOKEN:
-      METRICS_PORT:
-      OTEL_EXPORTER_OTLP_ENDPOINT:
-      OTEL_EXPORTER_OTLP_HEADERS:
-      OTEL_SERVICE_NAME:
-      SENTRY_DSN:
-      SENTRY_ENVIRONMENT:
-      GIT_SHA:
     volumes:
       - web-shell:/shell:ro
     healthcheck:
@@ -290,6 +265,13 @@ services:
       OPENFGA_API_URL: http://openfga:8080
       OPENFGA_STORE_ID: ${OPENFGA_STORE_ID:-}
       GUEST_TOKEN_SECRET: ${GUEST_TOKEN_SECRET}
+      # Optional. An empty mapping value is passed on only when .env sets it.
+      COLLAB_REAUTH_INTERVAL_MS:
+      YDOC_STORE_BACKOFF_MS:
+      TENANT_MAX_OPEN_DOCS:
+      TENANT_GUEST_MAX_OPEN_DOCS:
+      API_RATE_LIMIT_WINDOW_S:
+      OPENFGA_MODEL_ID:
       SENTRY_DSN:
       SENTRY_ENVIRONMENT:
       GIT_SHA:
