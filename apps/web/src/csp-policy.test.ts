@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import {
-  CSP_DIRECTIVES, CSP_POLICY, injectCspMeta, cspMetaPlugin, excalidrawFontsDir, excalidrawProdDir, excalidrawFontsPlugin, excalidrawFontSourcePlugin,
+  CSP_DIRECTIVES, CSP_POLICY, injectCspMeta, cspMetaPlugin, excalidrawFontsDir, excalidrawProdDir, excalidrawFontsPlugin, excalidrawFontSourcePlugin, excalidrawWorkerChunks,
   listFilesUnder, EXCALIDRAW_ASSET_PATH,
 } from "../csp-policy";
 import viteConfig from "../vite.config";
@@ -131,6 +131,18 @@ describe("self-hosted Excalidraw fonts", () => {
     const { transform } = excalidrawFontSourcePlugin();
     const ctx = { error: (message: string): never => { throw new Error(message); } };
     expect(() => (transform as unknown as (this: typeof ctx, code: string, id: string) => unknown).call(ctx, "x.ASSETS_FALLBACK_URL", "/node_modules/@excalidraw/excalidraw/dist/prod/a.js")).toThrow(/has changed/);
+  });
+
+  it("only the modules the font worker shares with the app go to the shared chunk", () => {
+    const dist = "/node_modules/@excalidraw/excalidraw/dist/prod";
+    const importers: Record<string, string[]> = {
+      helpers: [`${dist}/subset-worker.chunk.js`, `${dist}/index.js`],
+      harfbuzz: [`${dist}/subset-worker.chunk.js`, `${dist}/subset-shared.chunk.js`],
+      app: ["/src/main.tsx"],
+    };
+    const getModuleInfo = ((id: string) => ({ importers: importers[id] })) as unknown as Parameters<typeof excalidrawWorkerChunks>[1]["getModuleInfo"];
+    const chunkOf = (id: string) => excalidrawWorkerChunks(id, { getModuleInfo, getModuleIds: () => [][Symbol.iterator]() });
+    expect(Object.keys(importers).map(chunkOf)).toEqual(["excalidraw-shared", undefined, undefined]);
   });
 
   it("the app's asset path matches the plugin's output directory", () => {

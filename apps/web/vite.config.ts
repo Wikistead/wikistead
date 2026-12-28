@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { PROXIED_ROUTES, type OriginRoute } from "../../infra/routes/origin-routes.mjs";
 // The app shell's CSP is a meta tag in the built index.html (build only). Excalidraw's fonts are
 // bundled so the policy needs no third-party font origin.
-import { cspMetaPlugin, excalidrawFontsPlugin, excalidrawFontSourcePlugin } from "./csp-policy";
+import { cspMetaPlugin, excalidrawFontsPlugin, excalidrawFontSourcePlugin, excalidrawWorkerChunks } from "./csp-policy";
 
 const proxiedRoutes: OriginRoute[] = PROXIED_ROUTES;
 
@@ -52,6 +52,7 @@ export default defineConfig({
         main: new URL("./index.html", import.meta.url).pathname,
         "pdf-frame": new URL("./pdf-frame.html", import.meta.url).pathname,
       },
+      output: { manualChunks: excalidrawWorkerChunks },
     },
   },
   // Same-origin model, as in production: /api and /collab are proxied so the host-only session cookie
