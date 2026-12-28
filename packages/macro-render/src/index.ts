@@ -10,6 +10,7 @@ export { renderMarkdownToHtml, renderMarkdownToHtmlWithReport, mdParser } from "
 export { findMathSpans, renderMathHtml, type MathSpan } from "./math.js";
 export type { MacroHtmlDescriptor, MacroHtmlRegistry } from "./render.js";
 export { walkMarkdown, walkInlineMarkdown, memberMentionId } from "./md-visitor.js";
+export { readerText, readerSnippet } from "./reader-text.js";
 export { extractMemberMentions } from "./mentions.js";
 export type { MdSink, MdOpenRole, MdLeafRole, MdRoleData } from "./md-visitor.js";
 export { slugify, extractHeadingsFromMarkdown, sliceSectionBySlug, sliceBlockByAnchor, findSectionsByTitle, maskCodeBlocks } from "./headings.js";

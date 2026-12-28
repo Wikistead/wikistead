@@ -5,6 +5,7 @@ import { MeiliSearch, MeiliSearchApiError, MeiliSearchRequestError, MeiliSearchT
 import type { SearchDoc } from '@wikistead/types'
 import { SearchUnavailableError, type SearchDriver, type SearchHit, type SimilarScope } from '@wikistead/hooks'
 import { groupFgaId } from '@wikistead/authz'
+import { readerSnippet } from '@wikistead/macro-render'
 import { SEARCH_CANDIDATE_LIMIT } from './paginate.js'
 import { SpanKind } from '@opentelemetry/api'
 import { withSpan } from '../telemetry/tracing.js'
@@ -77,6 +78,24 @@ export function asSearchError(err: unknown): unknown {
     if (status >= 500 || status === 401 || status === 403 || code === 'index_not_found') return new SearchUnavailableError(err)
   }
   return err
+}
+
+// The index holds Markdown source, so the snippet is made here from the text a reader sees. It is made
+// when first read: only the hits that pass the permission check are ever read, not the whole window.
+function lazySnippet(hit: SearchHit, body: string, q: string, matches: { start: number; length: number }[]): void {
+  let made: string | undefined
+  Object.defineProperty(hit, 'snippet', {
+    enumerable: true,
+    get: () => {
+      if (made !== undefined) return made
+      // The query first, then the words the index matched (byte offsets into the source), which covers
+      // typo tolerance and word segmentation.
+      const bytes = Buffer.from(body)
+      const matched = matches.map((m) => bytes.subarray(m.start, m.start + m.length).toString())
+      made = readerSnippet(body, [q, ...q.split(/\s+/), ...matched])
+      return made
+    },
+  })
 }
 
 // Logical isolation: all tenants share a single 'pages' index.
@@ -198,16 +217,14 @@ export class LogicalSearchDriver implements SearchDriver {
     // the stage-2 FGA check as the real gate. The route must always pass a spaceId for guests.
     const filter = buildSearchFilter({ tenantId, userId, groups, spaceId, omitViewerFilter, tenantMember })
 
-    // The body snippet is cropped but not highlighted, so the UI renders plain text.
     // The span records only the limit, never the query or filter (user content and identity).
     const run = (vec: number[] | undefined) => withSpan('search.query', { 'search.limit': limit ?? SEARCH_CANDIDATE_LIMIT }, () =>
       this.client.index(this.INDEX).search<SearchDoc>(q, {
         filter,
         limit: limit ?? SEARCH_CANDIDATE_LIMIT, // over-fetch candidates for stage-2 FGA paging
         offset: offset ?? 0,                    // deep pagination resumes a ranked scan
-        attributesToRetrieve: ['id', 'tenantId', 'spaceId', 'title', 'icon'],
-        attributesToCrop: ['body'],
-        cropLength: 30,
+        attributesToRetrieve: ['id', 'tenantId', 'spaceId', 'title', 'icon', 'body'],
+        showMatchesPosition: true,
         // Hybrid only when the route embedded the query. The filter is the same either way.
         ...(vec ? { vector: vec, hybrid: { embedder: PAGE_EMBEDDER, semanticRatio: 0.5 } } : {}),
       }), SpanKind.CLIENT)
@@ -222,9 +239,8 @@ export class LogicalSearchDriver implements SearchDriver {
     // Defense in depth: stage 2 (FGA `view`) does not check tenancy, and another tenant's public page
     // would pass it. Drop any cross-tenant hit. The shorter window fails closed in the paging loop.
     return result.hits.filter((h) => h.tenantId === tenantId).map((h) => {
-      const snippet = (h as { _formatted?: { body?: string } })._formatted?.body?.trim()
       const hit: SearchHit = { id: h.id, tenantId: h.tenantId, spaceId: h.spaceId, title: h.title }
-      if (snippet) hit.snippet = snippet
+      if (h.body) lazySnippet(hit, h.body, q, h._matchesPosition?.body ?? [])
       if (typeof h.icon === 'string' && h.icon) hit.icon = h.icon
       return hit
     })
