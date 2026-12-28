@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import type { AIToolDef, AIToolExecution } from '@wikistead/hooks'
+import { isSearchUnavailable, type AIToolDef, type AIToolExecution } from '@wikistead/hooks'
 import { ASSISTANT_TOOLS, AssistantToolError } from './assistant-tools.js'
 import { CONFIRM_REQUIRED_TOOLS, waitForConfirmation } from './confirmation-gate.js'
 import { readIntEnv } from '../env-number.js'
@@ -21,6 +21,10 @@ export function makeExecuteTool(req: FastifyRequest, app: FastifyInstance): (nam
       return { result, isError: false }
     } catch (e) {
       if (e instanceof AssistantToolError) return { result: e.message, isError: true, abortLoop: e.kind === 'authz_denied' }
+      if (isSearchUnavailable(e)) {
+        app.searchHealth.workFailed(e)
+        return { result: 'search is unavailable right now, so it is not known whether matching pages exist', isError: true }
+      }
       // Unexpected failure: do not forward the raw error to the model, which could expose internals.
       req.log.error({ err: e, tool: name }, 'assistant tool loop: tool execution failed')
       return { result: 'internal error', isError: true }

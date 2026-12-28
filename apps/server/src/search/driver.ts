@@ -1,9 +1,9 @@
 // SearchDriver and SearchHit are the published extension point defined in
 // @wikistead/hooks. LogicalSearchDriver is the built-in implementation; registerSearchDriver()
 // swaps in another.
-import { MeiliSearch } from 'meilisearch'
+import { MeiliSearch, MeiliSearchApiError, MeiliSearchRequestError, MeiliSearchTimeOutError } from 'meilisearch'
 import type { SearchDoc } from '@wikistead/types'
-import type { SearchDriver, SearchHit, SimilarScope } from '@wikistead/hooks'
+import { SearchUnavailableError, type SearchDriver, type SearchHit, type SimilarScope } from '@wikistead/hooks'
 import { groupFgaId } from '@wikistead/authz'
 import { SEARCH_CANDIDATE_LIMIT } from './paginate.js'
 import { SpanKind } from '@opentelemetry/api'
@@ -56,25 +56,60 @@ export function buildSimilarFilter(tenantId: string, scope: SimilarScope): strin
   }
 }
 
+// A person waits for a read, so it gives up early. A write runs in the background.
+const READ_TIMEOUT_MS = 5_000
+const WRITE_TIMEOUT_MS = 30_000
+
+const FILTERABLE_ATTRIBUTES = [
+  'tenantId', 'viewerUsers', 'viewerGroups', 'isPublic', 'spaceId', 'tenantWide',
+  'id', // a page-link guest's related candidates are an id list
+]
+
+// Maps "the engine cannot answer" to SearchUnavailableError: unreachable, timed out, 5xx, a refused key, or
+// an index that does not exist yet. Any other refusal is a fault in our request and is thrown unchanged.
+export function asSearchError(err: unknown): unknown {
+  if (err instanceof MeiliSearchRequestError || err instanceof MeiliSearchTimeOutError) return new SearchUnavailableError(err)
+  // A connection cut in the middle of an answer, or a gateway's HTML error page where JSON was expected.
+  if (err instanceof TypeError || err instanceof SyntaxError) return new SearchUnavailableError(err)
+  if (err instanceof MeiliSearchApiError) {
+    const { status } = err.response
+    const code = (err.cause as { code?: string } | undefined)?.code
+    if (status >= 500 || status === 401 || status === 403 || code === 'index_not_found') return new SearchUnavailableError(err)
+  }
+  return err
+}
+
 // Logical isolation: all tenants share a single 'pages' index.
 // TODO: NamespaceSearchDriver with a dedicated index or instance for namespace-isolated tenants.
 export class LogicalSearchDriver implements SearchDriver {
-  private readonly client: MeiliSearch
+  private readonly client: MeiliSearch // reads
+  private readonly writer: MeiliSearch
   private readonly INDEX = 'pages'
 
   constructor() {
-    this.client = new MeiliSearch({
-      host: process.env.MEILI_HOST ?? 'http://localhost:7700',
-      apiKey: process.env.MEILI_MASTER_KEY,
-    })
+    const host = process.env.MEILI_HOST ?? 'http://localhost:7700'
+    const apiKey = process.env.MEILI_MASTER_KEY
+    this.writer = new MeiliSearch({ host, apiKey, timeout: WRITE_TIMEOUT_MS })
+    this.client = new MeiliSearch({ host, apiKey, timeout: READ_TIMEOUT_MS })
+  }
+
+  // Reads the index settings, which goes through the key and the index and queues no task.
+  async checkIndex(): Promise<boolean> {
+    try {
+      const index = this.client.index(this.INDEX)
+      const have = new Set(await index.getFilterableAttributes())
+      if (!FILTERABLE_ATTRIBUTES.every((a) => have.has(a))) return false
+      // Adding the embedder can lose a race with another instance's write (see ensureEmbedder), so it is retried.
+      return !getEmbedder() || (await index.getEmbedders())?.[PAGE_EMBEDDER] !== undefined
+    } catch (err) {
+      if ((err as { cause?: { code?: string } }).cause?.code === 'index_not_found') return false
+      throw asSearchError(err)
+    }
   }
 
   async ensureIndex(): Promise<void> {
-    const index = this.client.index(this.INDEX)
-    const t1 = await index.updateFilterableAttributes([
-      'tenantId', 'viewerUsers', 'viewerGroups', 'isPublic', 'spaceId', 'tenantWide',
-      'id', // a page-link guest's related candidates are an id list
-    ])
+    const index = this.writer.index(this.INDEX)
+    const t1 = await index.updateFilterableAttributes(FILTERABLE_ATTRIBUTES)
     const t2 = await index.updateSearchableAttributes([
       // Order is ranking priority: title outranks body.
       'title',
@@ -88,7 +123,7 @@ export class LogicalSearchDriver implements SearchDriver {
     const tasks = [t1.taskUid, t2.taskUid, t3.taskUid]
     // Vectors are computed here and written into each document (`userProvided`). Configured only when an
     // embedder is (see ensureEmbedder).
-    await this.client.waitForTasks(tasks)
+    await this.writer.waitForTasks(tasks)
     await this.ensureEmbedder()
   }
 
@@ -98,29 +133,29 @@ export class LogicalSearchDriver implements SearchDriver {
   //  - adding the embedder fails while any document lacks `_vectors.page`, so existing documents get a null vector
   //    first, then the embedder is added and every page is queued for reindex.
   private async ensureEmbedder(): Promise<void> {
-    const index = this.client.index(this.INDEX)
+    const index = this.writer.index(this.INDEX)
     const embedder = getEmbedder()
     const current = (await index.getEmbedders().catch(() => null))?.[PAGE_EMBEDDER] as { source?: string; dimensions?: number } | undefined
     if (!embedder) {
-      if (current) await this.client.waitForTask((await index.resetEmbedders()).taskUid)
+      if (current) await this.writer.waitForTask((await index.resetEmbedders()).taskUid)
       return
     }
     if (current?.source === 'userProvided' && current.dimensions === embedder.dimensions) return
-    if (current) await this.client.waitForTask((await index.resetEmbedders()).taskUid) // different length: reset
+    if (current) await this.writer.waitForTask((await index.resetEmbedders()).taskUid) // different length: reset
     let optedOut = 0
     for (let offset = 0; ; offset += 1000) {
       const page = await index.getDocuments<{ id: string }>({ fields: ['id'], limit: 1000, offset })
       if (page.results.length === 0) break
       const t = await index.updateDocuments(page.results.map((d) => ({ id: d.id, _vectors: { [PAGE_EMBEDDER]: null } })) as never)
-      await this.client.waitForTask(t.taskUid)
+      await this.writer.waitForTask(t.taskUid)
       optedOut += page.results.length
       if (page.results.length < 1000) break
     }
-    const done = await this.client.waitForTask((await index.updateEmbedders({ [PAGE_EMBEDDER]: { source: 'userProvided', dimensions: embedder.dimensions } })).taskUid)
+    const done = await this.writer.waitForTask((await index.updateEmbedders({ [PAGE_EMBEDDER]: { source: 'userProvided', dimensions: embedder.dimensions } })).taskUid)
     if (done.status === 'failed') {
       // Another instance wrote a document in between. Related pages and hybrid search are unavailable until
-      // the next boot. Text search still works.
-      console.warn(`[search] the page embedder could not be added to the index (${done.error?.code ?? 'unknown'}); retried at the next start`)
+      // the next check (search/health.ts) adds it. Text search still works.
+      console.warn(`[search] the page embedder could not be added to the index (${done.error?.code ?? 'unknown'}); retried at the next check`)
       return
     }
     if (optedOut > 0) {
@@ -148,7 +183,7 @@ export class LogicalSearchDriver implements SearchDriver {
       if (code === 'not_found_similar_id') return []
       // No page embedder on the index: return no neighbours and no error.
       if (code === 'invalid_similar_embedder') return []
-      throw err
+      throw asSearchError(err)
     }
     // Defense in depth, as in search(): drop hits from any other tenant.
     return hits.filter((h) => h.tenantId === tenantId && h.id !== pageId)
@@ -176,8 +211,14 @@ export class LogicalSearchDriver implements SearchDriver {
         // Hybrid only when the route embedded the query. The filter is the same either way.
         ...(vec ? { vector: vec, hybrid: { embedder: PAGE_EMBEDDER, semanticRatio: 0.5 } } : {}),
       }), SpanKind.CLIENT)
-    // If the index refuses a hybrid query (no embedder yet), fall back to keyword-only.
-    const result = vector ? await run(vector).catch(() => run(undefined)) : await run(undefined)
+    // If the index refuses a hybrid query (no embedder yet), fall back to keyword-only. An engine that does not
+    // answer is not asked again.
+    const result = await run(vector)
+      .catch((err: unknown) => {
+        if (vector && err instanceof MeiliSearchApiError) return run(undefined)
+        throw err
+      })
+      .catch((err: unknown) => { throw asSearchError(err) })
     // Defense in depth: stage 2 (FGA `view`) does not check tenancy, and another tenant's public page
     // would pass it. Drop any cross-tenant hit. The shorter window fails closed in the paging loop.
     return result.hits.filter((h) => h.tenantId === tenantId).map((h) => {
@@ -194,18 +235,18 @@ export class LogicalSearchDriver implements SearchDriver {
     await withSpan('search.upsert_doc', {}, async () => {
       // primaryKey must be explicit: Meilisearch auto-detection fails when multiple
       // fields end with 'id' (e.g. 'id' and 'tenantId').
-      const task = await this.client.index(this.INDEX).addDocuments([doc], { primaryKey: 'id' })
+      const task = await this.writer.index(this.INDEX).addDocuments([doc], { primaryKey: 'id' })
       // waitForTask resolves with a failed task without throwing. Treat it as a failure so the outbox
       // row is retried.
-      const done = await this.client.waitForTask(task.taskUid)
+      const done = await this.writer.waitForTask(task.taskUid)
       if (done.status === 'failed') throw new Error(`search index rejected the document: ${done.error?.code ?? 'unknown'}`)
-    }, SpanKind.CLIENT)
+    }, SpanKind.CLIENT).catch((err: unknown) => { throw asSearchError(err) })
   }
 
   async deleteDoc(pageId: string): Promise<void> {
     await withSpan('search.delete_doc', {}, async () => {
-      const task = await this.client.index(this.INDEX).deleteDocument(pageId)
-      await this.client.waitForTask(task.taskUid)
-    }, SpanKind.CLIENT)
+      const task = await this.writer.index(this.INDEX).deleteDocument(pageId)
+      await this.writer.waitForTask(task.taskUid)
+    }, SpanKind.CLIENT).catch((err: unknown) => { throw asSearchError(err) })
   }
 }

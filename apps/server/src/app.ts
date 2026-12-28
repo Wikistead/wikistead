@@ -7,14 +7,17 @@ import type { Tenant, ResourceRef, Capability } from '@wikistead/types'
 import { resolveTenantFromHost, loadTenant } from './tenant.js'
 import { acquireTenantDb } from './db/index.js'
 import { pool } from './db/pool.js'
-import { checkReadiness } from './readiness.js'
+import { checkReadiness, type ReadinessPings } from './readiness.js'
+import { FailureReporter } from './failure-reporter.js'
+import { SearchHealth } from './search/health.js'
+import { startStorage } from './storage/start.js'
 import type { TenantDb } from './db/index.js'
 import { fgaClient, isTenantMember, openAuthzScope, setAuthzRestriction, setAuthzApiKey, currentAuthzScope, registerAuthzDegradationSink } from '@wikistead/authz'
 import { looksLikeGuestToken, verifyGuestToken } from '@wikistead/auth'
 import { verifyApiKey } from './api-key-auth.js'
 import { rewriteApiVersion, isApiV1, apiKeyExemptFromVersion } from './api-version.js'
 import { instrumentRequests } from './metrics.js'
-import { isNarrowedKey, getNarrowedKeyGate, captureError, pinoErrorCaptureHook } from '@wikistead/hooks'
+import { isNarrowedKey, getNarrowedKeyGate, captureError, pinoErrorCaptureHook, isSearchUnavailable } from '@wikistead/hooks'
 import { resolveEntitlements } from '@wikistead/entitlements'
 import { bumpRateBucket, API_RATE_LIMIT_WINDOW_S } from './rate-limit.js'
 import { getAuthProviders, getSearchDriver, getEmailDriver, getCloudModules, type EmailDriver } from '@wikistead/hooks'
@@ -140,6 +143,8 @@ declare module 'fastify' {
     storageDriver: StorageDriver
     email: EmailDriver
     valkey: IORedis
+    searchHealth: SearchHealth
+    readinessPings: ReadinessPings
   }
   interface FastifyRequest {
     tenant: Tenant
@@ -227,6 +232,12 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
   // replaced by a stable code and logged in full.
   app.setErrorHandler((err, req, reply) => {
     const status = (err as { statusCode?: number }).statusCode ?? 500
+    // Search is down. Any route that needs it says so. SearchHealth reports the outage, not each request.
+    if (isSearchUnavailable(err)) {
+      app.searchHealth.workFailed(err)
+      reply.header('Retry-After', '30')
+      return problem(reply, 503, 'search_unavailable', 'search is unavailable right now; try again in a little while')
+    }
     // Report 5xx only, tagged with the route template and an opaque tenant id.
     if (status >= 500) captureError(err, { tenantId: (req as { tenant?: { id?: string } }).tenant?.id, route: req.routeOptions?.url })
     const speaksFga = /FGA API|openfga|tuple to be written|cannot delete a tuple|relation '[^']*' not found/i.test(String((err as Error | undefined)?.message ?? ''))
@@ -285,11 +296,15 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
 
   // The logical driver, unless registerSearchDriver (@wikistead/hooks) supplied another one.
   const searchDriver = getSearchDriver(new LogicalSearchDriver())
-  await searchDriver.ensureIndex()
   app.decorate('searchDriver', searchDriver)
+  // Neither search nor file storage is needed to serve and edit pages, so an outage of either at boot is
+  // reported and retried in the background.
+  const searchHealth = new SearchHealth(searchDriver, app.log)
+  app.decorate('searchHealth', searchHealth)
+  await searchHealth.start()
 
   const storageDriver = new LogicalStorageDriver()
-  await storageDriver.ensureBucket()
+  await startStorage(storageDriver, app.log)
   app.decorate('storageDriver', storageDriver)
 
   const valkey = new IORedis(process.env.VALKEY_URL ?? 'redis://localhost:6379')
@@ -353,18 +368,21 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
   // Guest tokens use the collab signing secret and verifier, so HTTP and collab validate them alike.
   const guestCfg = { secret: process.env.GUEST_TOKEN_SECRET! }
 
-  // Liveness is static, so a dependency outage does not restart the pod. Readiness pings the hard
-  // dependencies and returns only booleans (unauthenticated endpoint). The version is public.
+  // Liveness is static, so a dependency outage does not restart the pod. Readiness pings only what every
+  // request needs: each pod shares these stores, so failing on an optional one would take the whole site down.
+  // `deps.search` is the last background check and never changes the status. Only booleans are returned
+  // (unauthenticated endpoint). The version is public.
+  const readinessReporter = new FailureReporter(app.log)
   app.get('/healthz', async () => ({ ok: true, version: buildInfo().version }))
-  app.get('/readyz', async (req, reply) => {
-    const result = await checkReadiness({
-      db: () => pool`SELECT 1`.then(() => undefined),
-      fga: () => fgaClient.readAuthorizationModels({ pageSize: 1 }).then(() => undefined),
-      valkey: () => valkey.ping().then(() => undefined),
-      search: () => searchDriver.ensureIndex(), // idempotent: the Meili driver reaches the server, Logical no-ops
-    }, (dep, err) => req.log.warn({ dep, err }, 'readyz: dependency ping failed'))
+  app.decorate('readinessPings', {
+    db: () => pool`SELECT 1`.then(() => undefined),
+    fga: () => fgaClient.readAuthorizationModels({ pageSize: 1 }).then(() => undefined),
+    valkey: () => valkey.ping().then(() => undefined),
+  })
+  app.get('/readyz', async (_req, reply) => {
+    const result = await checkReadiness(app.readinessPings, readinessReporter)
     if (!result.ok) reply.code(503)
-    return result
+    return { ok: result.ok, deps: { ...result.deps, search: searchHealth.up } }
   })
 
   // Security headers are set here and do not depend on a proxy. HSTS is sent only over HTTPS, and a

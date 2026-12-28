@@ -545,9 +545,12 @@ variable, and restart `collab`.
   runs, the same version the account menu shows at its foot and MCP's `initialize` reports as
   `serverInfo.version`. A workspace admin also sees the commit (`GET /api/admin/version`). Images built
   from a release carry the commit; a local build shows the version alone.
-- **Health**: `server` exposes `healthz`/`readyz`; deep dependency-readiness
-  checks are not implemented yet — keep infra-level probes on Postgres/OpenFGA/Meili
-  in the meantime.
+- **Health**: `GET /api/healthz` answers 200 while the server process is up (the liveness
+  probe). `GET /api/readyz` answers 200 only when the server reaches Postgres, OpenFGA
+  and Valkey, and 503 naming which one failed otherwise (the readiness probe). Search does
+  not decide it: while the search engine is down, pages open, save and publish as usual,
+  search says it is unavailable, and the index catches up afterwards. Watch `deps.search`
+  in the answer or the `search_up` metric (1 or 0).
 - **Metrics**: `server` exposes Prometheus text on **its own listener**,
   `:9464/metrics` (`METRICS_PORT`), bearer-gated by `METRICS_TOKEN`. It is a separate
   port on purpose: the ingress publishes only the API port, so the exposition is

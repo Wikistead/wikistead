@@ -23,8 +23,10 @@ export interface ErrorContext {
   route?: string | undefined
   /** Background worker / job name. */
   worker?: string | undefined
-  /** `warning` for a failure the code logged at warn level and carried on from. Default `error`. */
-  level?: 'error' | 'warning' | undefined
+  /** `warning` for a failure the code logged at warn level and carried on from, `info` for a recovery. Default `error`. */
+  level?: 'error' | 'warning' | 'info' | undefined
+  /** Groups reports by this key. Without it, everything sent from one line of code is one issue. */
+  fingerprint?: string[] | undefined
 }
 
 type SentryModule = typeof import('@sentry/node')
@@ -171,7 +173,8 @@ export function captureError(err: unknown, ctx: ErrorContext = {}): void {
       if (ctx.tenantId) scope.setTag('tenant_id', ctx.tenantId)
       if (ctx.route) scope.setTag('route', ctx.route)
       if (ctx.worker) scope.setTag('worker', ctx.worker)
-      if (ctx.level === 'warning') scope.setLevel('warning')
+      if (ctx.level === 'warning' || ctx.level === 'info') scope.setLevel(ctx.level)
+      if (ctx.fingerprint) scope.setFingerprint(ctx.fingerprint)
       S.captureException(err)
     })
   } catch {

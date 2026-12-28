@@ -1,6 +1,8 @@
-// The /readyz dependency probe. Each ping races a short timeout so a hanging dependency reports false
-// instead of stalling the probe. Only booleans are returned because the endpoint is unauthenticated;
-// the caller logs the error details.
+// The /readyz dependency probe, for the stores no request can do without. Each ping races a short timeout so a
+// hanging dependency reports false instead of stalling the probe. Only booleans are returned because the
+// endpoint is unauthenticated; the reporter gets the error details.
+import type { FailureReporter } from './failure-reporter.js'
+import { withDeadline } from './with-deadline.js'
 
 export type ReadinessPings = Record<string, () => Promise<void>>
 export interface ReadinessResult { ok: boolean; deps: Record<string, boolean> }
@@ -9,24 +11,19 @@ export const READINESS_TIMEOUT_MS = 1500
 
 export async function checkReadiness(
   pings: ReadinessPings,
-  onFail?: (dep: string, err: unknown) => void,
+  reporter?: Pick<FailureReporter, 'failed' | 'succeeded'>,
   timeoutMs = READINESS_TIMEOUT_MS,
 ): Promise<ReadinessResult> {
   const names = Object.keys(pings)
   const results = await Promise.all(
     names.map(async (name) => {
-      let timer: ReturnType<typeof setTimeout> | undefined
       try {
-        await Promise.race([
-          pings[name]!(),
-          new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('readiness ping timeout')), timeoutMs) }),
-        ])
+        await withDeadline(pings[name]!(), timeoutMs, 'readiness ping timeout')
+        reporter?.succeeded(name)
         return true
       } catch (err) {
-        onFail?.(name, err)
+        reporter?.failed(name, err)
         return false
-      } finally {
-        clearTimeout(timer)
       }
     }),
   )
