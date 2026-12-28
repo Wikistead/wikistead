@@ -2249,9 +2249,9 @@
       "docxImageUnsupported": "{{type}}. Alleen PNG-, JPEG-, GIF- en WebP-afbeeldingen worden geïmporteerd.",
       "docxContentDropped": "{{kind}}",
       "folderBecamePage": "{{folder}}. Een lege pagina met daaronder de notities uit de map.",
-      "trashNotImported": "{{count}} notitie(s) in .trash",
+      "trashNotImported": "Notities in .trash: {{count}}",
       "nestingFlattened": "stond onder {{parent}}",
-      "asideBecameCallout": "{{count}} callout(s). Kleuren zitten niet in de export.",
+      "asideBecameCallout": "Callouts: {{count}}. Kleuren zitten niet in de export.",
       "calloutIconKeptAsLink": "{{url}}",
       "obsidianCommentKept": "De opmerkingen staan nog in de tekst. Verwijder ze voor het publiceren, anders zien lezers ze.",
       "calloutTitleMoved": "{{title}}. Een callout-titel is hier alleen platte tekst."
