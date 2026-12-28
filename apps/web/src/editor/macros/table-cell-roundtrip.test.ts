@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 // Editing a table cell reads its Markdown back from the rendered DOM. Whatever the renderer drew must
 // come back as its own source, or the edit deletes content the user never touched.
-import { describe, it, expect, beforeEach } from "vitest";
-import { renderCellInline, cellElToText } from "./table-cell-dom";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { renderCellInline, cellElToText, stripZeroWidth } from "./table-cell-dom";
 import { withImageHost } from "./md-render";
 import { applyCellMark, CELL_MARKS } from "../live-preview/cell-inline-format";
 import { tableInlineEditor } from "../live-preview/table-edit";
@@ -121,6 +121,26 @@ describe("a table cell read back from its rendered DOM", () => {
     expect(cellElToText(el)).toBe("![alt](wks-attachment:abc) b");
   });
 
+  it("keeps a link's title in both halves when only part of it is made bold", () => {
+    const md = 'see [the docs](https://example.com "Title")';
+    const el = cell(md);
+    const bold = CELL_MARKS.find((m) => m.id === "bold")!;
+    const r = document.createRange();
+    r.setStart(el.firstChild!, 0);
+    r.setEnd(el.querySelector("a")!.firstChild!, 3);
+    const sel = window.getSelection()!; sel.removeAllRanges(); sel.addRange(r);
+    applyCellMark(el, bold);
+    expect(cellElToText(el)).toBe('**see [the](https://example.com "Title")**[ docs](https://example.com "Title")');
+    applyCellMark(el, bold);
+    expect(cellElToText(el)).toBe(md);
+  });
+
+  it("removes a link whose text was deleted", () => {
+    const el = cell("a [docs](https://example.com) b");
+    el.querySelector("a")!.textContent = "";
+    expect(cellElToText(el)).toBe("a  b");
+  });
+
   it("locks what cannot be typed into, only while editing", () => {
     const md = `**b** [l](https://example.com) $x$ [@A](/members/${ID}) [bad](javascript:x)`;
     const el = document.createElement("td");
@@ -176,6 +196,73 @@ describe("the table editor", () => {
     const { written, td } = open();
     td.dispatchEvent(new FocusEvent("blur"));
     expect(written).toEqual([]);
+  });
+
+  const select = (from: [Node, number], to: [Node, number]) => {
+    const r = document.createRange();
+    r.setStart(...from); r.setEnd(...to);
+    const sel = window.getSelection()!; sel.removeAllRanges(); sel.addRange(r);
+  };
+  const clipboard = (type: string, td: HTMLElement, data: Record<string, string> = {}): Record<string, string> => {
+    const e = new Event(type, { bubbles: true, cancelable: true });
+    Object.assign(e, { clipboardData: { setData: (t: string, v: string) => { data[t] = v; }, getData: (t: string) => data[t] ?? "" } });
+    td.dispatchEvent(e);
+    return data;
+  };
+  const LINK = '[the docs](https://example.com "Title")';
+
+  it.each([
+    ["everything", `ask [@Alice](/members/${ID}) ${LINK} **b**`],
+    ["a mention with a line break", `[@Alice](/members/${ID})\ntwo`],
+  ])("copies %s as its source, and pastes it back whole", (_name, md) => {
+    const { td } = open();
+    renderCellInline(td, md, true);
+    select([td, 0], [td, td.childNodes.length]);
+    const data = clipboard("copy", td);
+    expect(data["text/plain"]).toBe(md);
+    td.textContent = "";
+    select([td, 0], [td, 0]);
+    clipboard("paste", td, data);
+    expect(stripZeroWidth(cellElToText(td))).toBe(md);
+    expect(td.querySelector(".cm-lp-mention")?.getAttribute("contenteditable")).toBe("false");
+  });
+
+  it("keeps the title of a link that is copied in part", () => {
+    const { td } = open();
+    renderCellInline(td, `see ${LINK}`, true);
+    select([td.firstChild!, 0], [td.querySelector("a")!.firstChild!, 3]);
+    expect(clipboard("copy", td)["text/plain"]).toBe('see [the](https://example.com "Title")');
+  });
+
+  it("pastes into a link as text, because a link cannot hold another", () => {
+    const { td } = open();
+    renderCellInline(td, LINK, true);
+    const text = td.querySelector("a")!.firstChild!;
+    select([text, 3], [text, 3]);
+    clipboard("paste", td, { "text/plain": "[x](/y)", "text/markdown": "[x](/y)" });
+    expect(cellElToText(td)).toBe('[thex docs](https://example.com "Title")');
+  });
+
+  it("selects the cell, not the page, with Ctrl+A", () => {
+    const { td } = open();
+    const key = new KeyboardEvent("keydown", { key: "a", ctrlKey: true, bubbles: true, cancelable: true });
+    td.dispatchEvent(key);
+    expect(key.defaultPrevented).toBe(true);
+    expect(clipboard("copy", td)["text/plain"]).toBe(stripZeroWidth(cellElToText(td)));
+  });
+
+  it("does not leave the page when a link in a cell is clicked", () => {
+    const { td } = open();
+    renderCellInline(td, `${LINK} https://example.com/bare`, true);
+    for (const a of Array.from(td.querySelectorAll("a"))) {
+      const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+      a.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(true);
+    }
+    const opened = vi.spyOn(window, "open").mockReturnValue(null);
+    td.querySelector("a")!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true }));
+    expect(opened).toHaveBeenCalledWith("https://example.com/", "_blank", "noopener,noreferrer");
+    opened.mockRestore();
   });
 
   it("writes the mention back with an edit beside it", () => {

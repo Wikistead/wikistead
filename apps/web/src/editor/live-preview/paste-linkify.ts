@@ -6,6 +6,7 @@ import { safeHref } from "../macros/md-render";
 import { linkAt, linksTouching } from "./link-at";
 import { completeBlockChunk, blockPasteInsert } from "./block-paste";
 import { innermostMacroAt, displayMode, syntaxRevealsAt, explicitEntryCovers } from "./decorations";
+import { inOwnField } from "./own-field";
 
 // Turns a pasted URL or rich link into `[text](url)`. `safeHref` is the only scheme check. Pasted HTML
 // goes through DOMParser and only the link's href and text are read.
@@ -37,9 +38,18 @@ function singleLink(html: string): { href: string; text: string } | null {
   return { href: el.getAttribute("href") ?? el.getAttribute("data-href") ?? "", text: elText };
 }
 
+// The clipboard type for copied Markdown source. Pasted HTML has no link titles or mention
+// targets, so this one wins over it.
+export const MARKDOWN_TYPE = "text/markdown";
+
+const MARKDOWN_LINK = /^\[(?:\\.|[^\]\\])*\]\(([^)]*)\)$/;
+
 // Markdown to insert, or null for the default paste. A URL over selected text labels the link with it.
-export function linkifyPaste(input: { text: string; html: string; selectedText: string }): string | null {
+export function linkifyPaste(input: { text: string; html: string; markdown?: string; selectedText: string }): string | null {
+  if (input.markdown) return input.markdown;
   const text = (input.text ?? "").trim();
+  // Without the Markdown type (the context menu cannot read it), a plain text that is a link's source is still the fuller one.
+  if (MARKDOWN_LINK.test(text)) return text;
   const html = input.html ?? "";
   // Rich link paste.
   if (html.includes("<a") || html.includes("data-href")) {
@@ -113,7 +123,7 @@ export function pasteLinkify(): Extension {
     };
     const onPaste = (e: ClipboardEvent) => {
       const cd = e.clipboardData;
-      if (view.state.readOnly) return;
+      if (view.state.readOnly || inOwnField(view, e.target)) return;
       if (plainNext) { plainNext = false; return; }
       if (!cd) return;
       // Leave the paste to a focused nested island. Testing `activeElement !== contentDOM` is too broad:
@@ -147,6 +157,7 @@ export function pasteLinkify(): Extension {
       const md = linkifyPaste({
         text: cd.getData("text/plain"),
         html: cd.getData("text/html"),
+        markdown: cd.getData(MARKDOWN_TYPE),
         selectedText: view.state.sliceDoc(sel.from, sel.to),
       });
       if (md == null) return;
@@ -155,7 +166,7 @@ export function pasteLinkify(): Extension {
       // A URL over a selection inside a link replaces that link's URL instead of nesting.
       const hit = linkAt(view.state, sel.from, sel.to);
       if (hit && hit.hasUrl) {
-        const pastedUrl = /\]\(([^)]*)\)$/.exec(md)?.[1];
+        const pastedUrl = MARKDOWN_LINK.exec(md)?.[1];
         if (pastedUrl) {
           view.dispatch({
             changes: { from: hit.urlFrom, to: hit.urlTo, insert: pastedUrl },
@@ -173,10 +184,11 @@ export function pasteLinkify(): Extension {
       const isCut = e.type === "cut";
       if (isCut && view.state.readOnly) return;
       const sel = view.state.selection.main;
-      if (sel.empty || !e.clipboardData) return;
+      if (sel.empty || !e.clipboardData || inOwnField(view, e.target)) return;
       const copy = linkCopyRange(view.state, sel.from, sel.to);
       if (!copy) return;
       e.clipboardData.setData("text/plain", copy.plain);
+      e.clipboardData.setData(MARKDOWN_TYPE, copy.plain);
       if (copy.html) e.clipboardData.setData("text/html", copy.html);
       e.preventDefault();
       if (isCut) view.dispatch({ changes: { from: copy.from, to: copy.to, insert: "" }, scrollIntoView: true });

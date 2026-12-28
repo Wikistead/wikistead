@@ -41,6 +41,7 @@ import type { EphemeralSession } from "../collab";
 import { ephemeralBody } from "../ephemeral-island";
 import { IslandCoEditController } from "../island-coedit-controller";
 import { isPeerEditingIsland, type AwarenessLike } from "../macro-presence";
+import { inOwnField } from "./own-field";
 import { tableInlineEditor } from "./table-edit";
 import { tableTier } from "../macros/table";
 import type { InlineController, HostSurfaceOptions, HostSurfaceHandle } from "../macros/registry";
@@ -377,6 +378,7 @@ export const atomClipboard: Extension = ViewPlugin.define((view) => {
     // A target outside every editor (e.g. body) belongs to the focused one, so outer and island never
     // both handle it.
     if (ed ? ed !== view.dom : !view.hasFocus) return;
+    if (inOwnField(view, t)) return; // a cut in a table cell must not take the table
     let b = atomCopyBlockFor(view.state);
     if (!b && clickedAnchor != null && view.state.selection.main.empty) b = innermostMacroAt(view.state, Math.min(clickedAnchor, view.state.doc.length));
     if (!b || !e.clipboardData) return; // no block resolves: CM's defaults stand

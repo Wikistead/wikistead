@@ -142,6 +142,10 @@ images, and restart the proxy at the end, as the guide says.
 - The guide gave a PlantUML address that did not work with the apps profile, and a setting for links in
   mail that would have sent them to the wrong host. If you set `WKS_PUBLIC_BASE_URL` yourself following
   it, remove that line.
+- Cutting text while editing a table cell removed the whole table. The same went for copying and cutting in the find
+  panel or in a field inside a block. Ctrl+A in a cell now selects that cell, not the page.
+- Copying inside a table cell lost whom a mention points to and the title of a link.
+- Clicking a link in a table being edited left the page.
 - The report of a Notion import counted working links as links that point outside the archive.
 - A never-published page told its editors "This page is still empty", even when the draft had text.
 - With the Compose proxy, a browser could keep a "not found" answer for a script for a year if it loaded the page during
