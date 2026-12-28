@@ -1,0 +1,86 @@
+// The sample exports under fixtures/, imported for real: where each page lands, what it says, and
+// whether anyone else can read it.
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { zipSync, strToU8 } from 'fflate'
+import postgres from 'postgres'
+import * as Y from 'yjs'
+import { pool } from '../db/pool.js'
+import { acquireTenantDb, type TenantDb } from '../db/tenant-db.js'
+import { fgaClient, writeTuples } from '@wikistead/authz'
+import { importArchive, type ImportReport } from '../import/index.js'
+import { MAX_PAGE_DEPTH } from '../routes/pages.js'
+import { LogicalSearchDriver } from '../search/index.js'
+import { LogicalStorageDriver } from '../storage/index.js'
+import { privateTenant } from './helpers/private-tenant.js'
+import { zipFixture } from './helpers/import-fixture.js'
+
+const admin = postgres(process.env.DATABASE_ADMIN_URL!)
+const USER = 'dev-user'
+let db: TenantDb
+let dispose: () => Promise<void>
+let TENANT: string
+
+interface Imported { id: string; title: string; parent: string | null; published: boolean; body: string }
+
+async function importZip(zip: Uint8Array): Promise<{ report: ImportReport; page: (title: string, parent?: string) => Imported; pages: Imported[] }> {
+  const [space] = await db.sql<{ id: string }[]>`
+    INSERT INTO spaces (id, tenant_id, name) VALUES (gen_random_uuid()::text, ${TENANT}, 'Sample') RETURNING id`
+  await writeTuples(fgaClient, [
+    { user: `user:${USER}`, relation: 'editor_member', object: `space:${space!.id}` },
+    { user: `user:${USER}`, relation: 'manager', object: `space:${space!.id}` },
+  ])
+  const report = await importArchive(
+    { db, fga: fgaClient, storage: new LogicalStorageDriver(), driver: new LogicalSearchDriver() },
+    zip, { tenantId: TENANT, spaceId: space!.id, userId: USER, plan: 'free', publish: true },
+  )
+  const rows = await db.sql<{ id: string; title: string; parent: string | null; published: boolean; ydoc: Buffer | null }[]>`
+    SELECT p.id, p.title, q.title AS parent, (p.published_at IS NOT NULL) AS published, p.ydoc
+    FROM pages p LEFT JOIN pages q ON q.id = p.parent_id WHERE p.space_id = ${space!.id}`
+  const pages = rows.map((r) => {
+    const doc = new Y.Doc()
+    if (r.ydoc) Y.applyUpdate(doc, new Uint8Array(r.ydoc))
+    return { ...r, body: doc.getText('content').toString() }
+  })
+  const page = (title: string, parent?: string): Imported => {
+    const hit = pages.filter((p) => p.title === title && (parent === undefined || p.parent === parent))
+    expect(hit, `one page "${title}" under ${parent ?? 'anything'}`).toHaveLength(1)
+    return hit[0]!
+  }
+  return { report, page, pages }
+}
+
+beforeAll(async () => {
+  const t = await privateTenant(admin, 'impfix')
+  TENANT = t.id
+  dispose = t.dispose
+  db = await acquireTenantDb({ id: TENANT, slug: t.slug, plan: 'free', isolation: 'logical' } as never)
+}, 120_000)
+
+afterAll(async () => {
+  await db?.release()
+  await dispose?.()
+  await admin.end()
+  await pool.end()
+})
+
+describe('the sample vault', () => {
+  let vault: Awaited<ReturnType<typeof importZip>>
+  beforeAll(async () => { vault = await importZip(zipFixture('obsidian-vault')) }, 120_000)
+
+  it('keeps its folders, and publishes a folder page whose notes are published', () => {
+    expect(vault.page('Garden plan').parent).toBe('Garden')
+    expect(vault.page('Garden').parent).toBe('Projects')
+    expect(vault.page('Projects').published).toBe(true)
+    expect(vault.page('Recipes').published).toBe(true)
+  })
+})
+
+describe('folders deeper than the page tree goes', () => {
+  it('imports every note, putting the deepest beside each other, and says which moved', async () => {
+    const dirs = Array.from({ length: MAX_PAGE_DEPTH + 3 }, (_, i) => `level${i}`).join('/')
+    const { report, pages } = await importZip(zipSync({ [`${dirs}/bottom.md`]: strToU8('deep'), 'top.md': strToU8('x') }))
+    expect(report.pagesCreated).toBe(MAX_PAGE_DEPTH + 3 + 2)
+    expect(pages.find((p) => p.title === 'bottom')!.body).toBe('deep')
+    expect(report.degraded.filter((d) => d.code === 'nestingFlattened').length).toBeGreaterThan(0)
+  }, 120_000)
+})

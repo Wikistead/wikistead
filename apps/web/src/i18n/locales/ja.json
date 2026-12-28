@@ -2173,7 +2173,10 @@
       "htmlElementFlattened": "Markdown で書けない HTML の要素を、中の文字だけ残しました",
       "remoteImageKept": "ほかのサイトにある画像は、リンクのまま残しました",
       "docxImageUnsupported": "ページで表示できない形式の画像は取り込んでいません",
-      "docxContentDropped": "Word の内容の一部は取り込めませんでした"
+      "docxContentDropped": "Word の内容の一部は取り込めませんでした",
+      "folderBecamePage": "フォルダはページになりました",
+      "trashNotImported": "ゴミ箱のノートは取り込んでいません",
+      "nestingFlattened": "階層が深すぎるため、ページを 1 つ上の階層に置きました"
     },
     "degradedDetail": {
       "embedSizeDropped": "元は {{target}}|{{label}} でした。画像そのものは入っています",
@@ -2199,7 +2202,10 @@
       "htmlElementFlattened": "{{tag}}。中の文字はページに残しました",
       "remoteImageKept": "{{url}}。画像はダウンロードしていません。ページには、元の場所へのリンクが残っています",
       "docxImageUnsupported": "{{type}}。取り込めるのは PNG・JPEG・GIF・WebP の画像だけです",
-      "docxContentDropped": "{{kind}}"
+      "docxContentDropped": "{{kind}}",
+      "folderBecamePage": "{{folder}}。フォルダ内のノートは、この空のページの下にあります",
+      "trashNotImported": ".trash 内のノート {{count}} 件",
+      "nestingFlattened": "元は「{{parent}}」の下にありました"
     },
     "degradedTitle": "そのままの形では入らなかったもの",
     "degradedHint": "それぞれ元のページと合わせて示しています。手作業で直すものを決める参考にしてください。",

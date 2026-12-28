@@ -2260,7 +2260,10 @@
       "htmlElementFlattened": "элемент HTML без аналога в Markdown, сохранён как текст",
       "remoteImageKept": "изображение на другом сайте оставлено ссылкой",
       "docxImageUnsupported": "изображение в формате, который страницы здесь не показывают, не импортировано",
-      "docxContentDropped": "содержимое Word, которое не перенеслось"
+      "docxContentDropped": "содержимое Word, которое не перенеслось",
+      "folderBecamePage": "папка стала страницей",
+      "trashNotImported": "заметки из корзины не импортированы",
+      "nestingFlattened": "страница поднята выше: вложенность слишком глубокая"
     },
     "degradedDetail": {
       "embedSizeDropped": "заметка писала {{target}}|{{label}}; изображение прибыло, размер — нет",
@@ -2286,7 +2289,10 @@
       "htmlElementFlattened": "{{tag}}. Текст сохранён.",
       "remoteImageKept": "{{url}}. Изображение не скачивалось; страница по-прежнему ссылается на исходное место.",
       "docxImageUnsupported": "{{type}}. Импортируются только изображения PNG, JPEG, GIF и WebP.",
-      "docxContentDropped": "{{kind}}"
+      "docxContentDropped": "{{kind}}",
+      "folderBecamePage": "{{folder}}. Пустая страница, под которой находятся заметки из папки.",
+      "trashNotImported": "Заметок в .trash: {{count}}",
+      "nestingFlattened": "находилась внутри «{{parent}}»"
     },
     "degradedTitle": "Что не сохранилось",
     "degradedHint": "Каждый из этих элементов назван по странице, на которой он находился, чтобы вы могли решить, что переделать вручную.",

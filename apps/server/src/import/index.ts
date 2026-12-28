@@ -13,9 +13,9 @@ import type { StorageDriver } from '../storage/index.js'
 import type { SearchDriver } from '../search/index.js'
 import { makeS3Key } from '../storage/driver.js'
 import { sniffInlineKind } from '../routes/attachments.js'
-import { createPage, publishPage, deletePage } from '../routes/pages.js'
-import { noteNameOf, rewriteWikilinks, detectVaultDegradations, canvasDegradations, walkNodes, vaultAttachments, convertVaultCallouts, isExcalidrawNote, convertExcalidrawNote } from './obsidian.js'
-import { looksLikeNotionExport, splitNotionName, parseCsv, csvToMarkdownTable, databaseDegradation, rewriteNotionLinks } from './notion.js'
+import { createPage, publishPage, deletePage, ancestorDepth, MAX_PAGE_DEPTH } from '../routes/pages.js'
+import { noteNameOf, rewriteWikilinks, detectVaultDegradations, canvasDegradations, walkNodes, vaultAttachments, isIgnoredPath, convertVaultCallouts, isExcalidrawNote, convertExcalidrawNote } from './obsidian.js'
+import { looksLikeNotionExport, splitNotionName, notionFolderName, parseCsv, csvToMarkdownTable, databaseDegradation, rewriteNotionLinks } from './notion.js'
 import { looksLikeConfluenceExport, confluenceHtmlToMarkdown } from './confluence.js'
 import { looksLikeDocmostExport, parseDocmostManifest, collapseEmptySegments, splitDocmostTitle, rewriteDocmostLinks, absolutizeAttachmentRefs, docmostKey, iconDegradation, DOCMOST_MANIFEST } from './docmost.js'
 import type { DocmostLinkMaps } from './docmost.js'
@@ -97,6 +97,8 @@ export interface ImportNode {
   excalidrawNote?: boolean
   /** The `slugId` a Docmost manifest gives this page, which its full-URL links point at. */
   docmostSlug?: string | null
+  /** An empty page standing for a folder of the source. Published only when a page under it is. */
+  folder?: boolean
   /** The Outline document id this node came from, for links written as `/doc/<slug>-<id>`. */
   outlineDocId?: string | null
   // Metadata an adapter carries over, serialised as YAML front matter (where tags already live).
@@ -125,10 +127,81 @@ function mimeFromName(name: string): string {
 function baseName(path: string): string { return path.slice(path.lastIndexOf('/') + 1) }
 function dirTitle(dir: string): string { return baseName(dir).replace(/-\d+$/, '') || 'Untitled' }
 
+/**
+ * Give every folder on a page's path a page, and return folder → page where the two are named
+ * differently. An existing page is reused: the folder note (`Garden/Garden.md`), or for Notion the
+ * page whose file name carries an id the folder name lacks. Otherwise an empty page is added.
+ */
+function addFolderPages(
+  files: Record<string, Uint8Array>,
+  pageDirs: string[],
+  nodeByDir: Map<string, ImportNode>,
+  folderNameOf?: (leaf: string) => { title: string; id: string | null },
+): Map<string, string> {
+  const pageDirSet = new Set(pageDirs)
+  const folderPages = new Map<string, string>()
+  // The one folder a whole archive is wrapped in (the vault's own folder) is not a page.
+  const tops = new Set(Object.keys(files).map((n) => (n.includes('/') ? n.slice(0, n.indexOf('/')) : '')))
+  const wrapper = tops.size === 1 ? [...tops][0]! : ''
+
+  // Pages whose name differs from their folder's, keyed by `<parent folder>/<title>`.
+  const byName = new Map<string, { dir: string; id: string }[]>()
+  if (folderNameOf) {
+    for (const dir of pageDirs) {
+      const cut = dir.lastIndexOf('/')
+      const { title, id } = folderNameOf(dir.slice(cut + 1))
+      if (!id) continue
+      const key = `${dir.slice(0, cut + 1)}${title}`
+      byName.set(key, [...(byName.get(key) ?? []), { dir, id }])
+    }
+  }
+  const claimed = new Set<string>()
+  // Notion writes `Name abcd-ef12` when two pages share a title: the two ends of the page's id.
+  const PARTIAL_ID = / ([0-9a-f]{4})-([0-9a-f]{4})$/i
+  const sibling = (folder: string): string | undefined => {
+    const partial = PARTIAL_ID.exec(folder)
+    const key = partial ? folder.slice(0, partial.index) : folder
+    return byName.get(key)?.find((c) => !claimed.has(c.dir)
+      && (!partial || (c.id.startsWith(partial[1]!.toLowerCase()) && c.id.endsWith(partial[2]!.toLowerCase()))))?.dir
+  }
+
+  const folders = new Set<string>()
+  for (const dir of pageDirs) {
+    for (let at = dir.indexOf('/'); at > 0; at = dir.indexOf('/', at + 1)) folders.add(dir.slice(0, at))
+  }
+  // Partial ids first, so they claim their own pages before a plain name takes what is left.
+  for (const folder of [...folders].sort((a, b) => Number(PARTIAL_ID.test(b)) - Number(PARTIAL_ID.test(a)))) {
+    if (pageDirSet.has(folder) || folder === wrapper) continue
+    const note = `${folder}/${baseName(folder)}`
+    const existing = pageDirSet.has(note) ? note : sibling(folder)
+    if (existing !== undefined) {
+      folderPages.set(folder, existing)
+      claimed.add(existing)
+      // A folder note with no text of its own is published like a folder page.
+      const node = nodeByDir.get(existing)!
+      if (node.markdown.trim() === '') node.folder = true
+      continue
+    }
+    nodeByDir.set(folder, {
+      dir: folder, title: folderNameOf ? baseName(folder).replace(PARTIAL_ID, '') : baseName(folder),
+      markdown: '', published: false, oldId: null, attachments: [], children: [], folder: true,
+    })
+    pageDirs.push(folder)
+  }
+  if (pageDirs.length > IMPORT_MAX_ENTRIES) throw new ImportTooLargeError('too many pages')
+  return folderPages
+}
+
 // Build the IR from the unzipped entries and the optional manifest. The export writes `<dir>/index.md`
 // per page with attachments under `<dir>/images/`, and the manifest maps dir → {oldId, title, published}.
 // A page's parent is the page whose dir is its longest strict prefix.
-export function buildIR(files: Record<string, Uint8Array>): ImportIR {
+export function buildIR(
+  files: Record<string, Uint8Array>,
+  opts: {
+    /** How a page's file name reads as a title, when a folder can be named without the file's id (Notion). */
+    folderNameOf?: (leaf: string) => { title: string; id: string | null }
+  } = {},
+): ImportIR {
   let manifest: ExportManifest | null = null
   if (files['manifest.json']) {
     try {
@@ -163,7 +236,6 @@ export function buildIR(files: Record<string, Uint8Array>): ImportIR {
     pageDirs.push(dir)
     bodyByDir.set(dir, body)
   }
-  const pageDirSet = new Set(pageDirs)
 
   // A node's own attachments = files directly under `<dir>/images/` (not a descendant page's images).
   function attachmentsFor(dir: string): ImportAttachment[] {
@@ -193,14 +265,21 @@ export function buildIR(files: Record<string, Uint8Array>): ImportIR {
     })
   }
 
-  // The longest page-dir strict prefix is the parent. No match means a root page.
+  // Without a manifest, a folder that holds pages is itself a page. Our own export needs none of
+  // this: every page there is a directory.
+  const folderPages = manifest
+    ? new Map<string, string>()
+    : addFolderPages(files, pageDirs, nodeByDir, opts.folderNameOf)
+  const pageDirSet = new Set(pageDirs)
+
+  // The nearest folder above the page that has a page. No match means a root page.
   function parentDirOf(dir: string): string | null {
-    let best: string | null = null
-    for (const cand of pageDirSet) {
-      if (cand === dir) continue
-      if (dir.startsWith(`${cand}/`) && (best == null || cand.length > best.length)) best = cand
+    for (let at = dir.lastIndexOf('/'); at > 0; at = dir.lastIndexOf('/', at - 1)) {
+      const folder = dir.slice(0, at)
+      const owner = pageDirSet.has(folder) ? folder : folderPages.get(folder)
+      if (owner !== undefined && owner !== dir) return owner
     }
-    return best
+    return null
   }
   const roots: ImportNode[] = []
   for (const dir of pageDirs) {
@@ -246,6 +325,8 @@ export const DEGRADATION_CODES = [
   'confluenceStorageFormat', 'confluenceMacroNoEquivalent', 'mergedCellsFlattened',
   'emojiReplacedByName', 'linkOutsideExport', 'attachmentLinkMissing',
   'sourcePageLinkKept', 'docmostIconDropped',
+  // Where a page ended up.
+  'folderBecamePage', 'trashNotImported', 'nestingFlattened',
   // A single HTML or DOCX file.
   'htmlElementFlattened', 'remoteImageKept', 'docxImageUnsupported', 'docxContentDropped',
 ] as const
@@ -450,6 +531,12 @@ function pageKeyOf(url: string, fromDir: string): string {
   return stack.join('/').toLowerCase()
 }
 
+/** A page with text publishes unless its source was a draft. A folder page follows what is under it. */
+function isPublishable(node: ImportNode): boolean {
+  if (node.folder) return node.children.some(isPublishable)
+  return node.published && node.markdown.trim() !== ''
+}
+
 // Materialize an IR into pages in a space. Every node goes through `createPage`, so the usual `edit`
 // check and creator grant apply. New ids are always allocated, and links are remapped once all ids exist.
 // On any error, the pages created so far are deleted before the error propagates.
@@ -468,7 +555,8 @@ export async function materializeImport(
 
   try {
     // Pass 1: create every page and re-upload its attachments.
-    async function createNode(node: ImportNode, parentId: string | null): Promise<void> {
+    // `depth` is the depth the new page gets (a top-level page is 0).
+    async function createNode(node: ImportNode, parentId: string | null, depth: number): Promise<void> {
       // A home node with no manifest title is named after the target space.
       let title = node.title
       if (node.isHome && !title) {
@@ -491,7 +579,7 @@ export async function materializeImport(
         await db.sql`UPDATE spaces SET home_page_id = ${page.id} WHERE id = ${args.spaceId} AND home_page_id IS NULL`
       }
       report.pagesCreated++
-      if (!node.published || node.markdown.trim() === '') report.emptyPagesCreated++
+      if (!node.folder && (!node.published || node.markdown.trim() === '')) report.emptyPagesCreated++
       if (node.oldId) pageIdMap.set(node.oldId, page.id)
       const attByRel = new Map<string, string>()
       for (const att of node.attachments) {
@@ -502,9 +590,18 @@ export async function materializeImport(
       created.push({ node, newId: page.id, attByRel })
       // Progress counts pass 1, which is where nearly all the time goes.
       args.onProgress?.(created.length)
-      for (const child of node.children) await createNode(child, page.id)
+      // A page at the depth limit takes no children, so they go beside it instead of failing the import.
+      const full = depth >= MAX_PAGE_DEPTH && parentId != null
+      for (const child of node.children) {
+        if (full) {
+          report.degraded.push({ node: child.title, code: 'nestingFlattened',
+            what: 'page moved up: nested too deeply', detail: title, params: { parent: title } })
+        }
+        await createNode(child, full ? parentId : page.id, full ? depth : depth + 1)
+      }
     }
-    for (const root of ir.roots) await createNode(root, args.parentPageId ?? null)
+    const rootDepth = args.parentPageId ? (await ancestorDepth(db.sql, args.parentPageId)) + 1 : 0
+    for (const root of ir.roots) await createNode(root, args.parentPageId ?? null, rootDepth)
 
     // Wikilink maps. Note names match case-insensitively, as in Obsidian. Applied to every source.
     // Archives without wikilinks are unaffected.
@@ -582,7 +679,7 @@ export async function materializeImport(
         node: { title: c.node.title || c.node.dir, dir: c.node.dir }, hrefByName, embedByName,
       }, notionHrefByHex, attByName, docmostMaps, outlineMaps)
       await setDraftBody(db, c.newId, md)
-      if (args.publish && c.node.published && md.trim() !== '') {
+      if (args.publish && isPublishable(c.node)) {
         try {
           // No `mentions`: imported text is not the importer's, and re-importing an export would
           // otherwise email everyone it mentions.
@@ -706,7 +803,10 @@ export function prepareFiles(entries: Record<string, Uint8Array>): PreparedImpor
   })) {
     sourceKind = 'outline'
   }
-  const ir = buildIR(files)
+  // Trashed notes, tool settings and archiver litter are not content. The trash is reported.
+  const trashed = Object.keys(files).filter((p) => isIgnoredPath(p) && p.split('/').includes('.trash') && /\.md$/i.test(p)).length
+  files = Object.fromEntries(Object.entries(files).filter(([p]) => !isIgnoredPath(p)))
+  const ir = buildIR(files, matchesAdapter('notion', Object.keys(files)) ? { folderNameOf: notionFolderName } : {})
   if (ir.roots.length === 0) throw new ImportInvalidError('archive has no importable pages')
   const csvDegradations: ImportDegradation[] = []
   // The note name is what `[[…]]` refers to, so it is the default sourceRef.
@@ -806,7 +906,15 @@ export function prepareFiles(entries: Record<string, Uint8Array>): PreparedImpor
     ir,
     sourceKind,
     // Canvas files are not imported, so report them.
-    extraDegradations: [...csvDegradations, ...confluenceDegradations, ...docmostDegradations, ...canvasDegradations(Object.keys(files))],
+    extraDegradations: [
+      ...walkNodes(ir.roots).filter((n) => n.folder && files[`${n.dir}.md`] === undefined && files[`${n.dir}/index.md`] === undefined)
+        .map((n): ImportDegradation => ({
+          node: n.title, code: 'folderBecamePage', what: 'folder became a page', detail: n.dir, params: { folder: n.dir },
+        })),
+      ...(trashed ? [{ node: '.trash', code: 'trashNotImported', what: 'notes in the trash were not imported',
+        detail: `${trashed} note(s)`, params: { count: trashed } } satisfies ImportDegradation] : []),
+      ...csvDegradations, ...confluenceDegradations, ...docmostDegradations, ...canvasDegradations(Object.keys(files)),
+    ],
     // Counted after the Notion branch, which can add a database root of its own.
     nodeCount: walkNodes(ir.roots).length,
   }

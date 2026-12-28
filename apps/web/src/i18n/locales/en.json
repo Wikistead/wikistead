@@ -2209,7 +2209,10 @@
       "htmlElementFlattened": "HTML element with no Markdown form, kept as its text",
       "remoteImageKept": "image on another website, left as a link",
       "docxImageUnsupported": "picture in a format pages here cannot show, not imported",
-      "docxContentDropped": "Word content that did not carry over"
+      "docxContentDropped": "Word content that did not carry over",
+      "folderBecamePage": "folder became a page",
+      "trashNotImported": "notes in the trash were not imported",
+      "nestingFlattened": "page moved up a level because it was nested too deeply"
     },
     "degradedDetail": {
       "embedSizeDropped": "the note wrote {{target}}|{{label}}; the picture came across, the sizing did not",
@@ -2239,7 +2242,10 @@
       "htmlElementFlattened": "{{tag}}. Its text was kept.",
       "remoteImageKept": "{{url}}. The picture was not downloaded; the page still links to where it was.",
       "docxImageUnsupported": "{{type}}. Only PNG, JPEG, GIF and WebP pictures are imported.",
-      "docxContentDropped": "{{kind}}"
+      "docxContentDropped": "{{kind}}",
+      "folderBecamePage": "{{folder}}. An empty page holding the notes that were in the folder.",
+      "trashNotImported": "{{count}} note(s) in .trash",
+      "nestingFlattened": "was under {{parent}}"
     },
     "degradedTitle": "What did not survive",
     "degradedHint": "Each of these is named with the page it was on, so you can decide what to redo by hand.",

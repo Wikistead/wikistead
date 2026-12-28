@@ -2209,7 +2209,10 @@
       "htmlElementFlattened": "elemento HTML sin equivalente en Markdown, conservado como texto",
       "remoteImageKept": "imagen en otro sitio web, dejada como enlace",
       "docxImageUnsupported": "imagen en un formato que las páginas aquí no pueden mostrar, no importada",
-      "docxContentDropped": "contenido de Word que no se trasladó"
+      "docxContentDropped": "contenido de Word que no se trasladó",
+      "folderBecamePage": "la carpeta se convirtió en una página",
+      "trashNotImported": "las notas de la papelera no se importaron",
+      "nestingFlattened": "la página subió de nivel porque estaba anidada a demasiada profundidad"
     },
     "degradedDetail": {
       "embedSizeDropped": "la nota escribía {{target}}|{{label}}; la imagen llegó, el dimensionamiento no",
@@ -2239,7 +2242,10 @@
       "htmlElementFlattened": "{{tag}}. Se conservó su texto.",
       "remoteImageKept": "{{url}}. La imagen no se descargó; la página sigue enlazando a su ubicación original.",
       "docxImageUnsupported": "{{type}}. Solo se importan imágenes PNG, JPEG, GIF y WebP.",
-      "docxContentDropped": "{{kind}}"
+      "docxContentDropped": "{{kind}}",
+      "folderBecamePage": "{{folder}}. Una página vacía que contiene las notas que estaban en la carpeta.",
+      "trashNotImported": "{{count}} nota(s) en .trash",
+      "nestingFlattened": "estaba dentro de {{parent}}"
     },
     "degradedTitle": "Lo que no sobrevivió",
     "degradedHint": "Cada uno de estos elementos está nombrado con la página donde se encontraba, para que pueda decidir qué rehacer a mano.",

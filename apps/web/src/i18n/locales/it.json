@@ -2209,7 +2209,10 @@
       "htmlElementFlattened": "elemento HTML senza equivalente Markdown, mantenuto come testo",
       "remoteImageKept": "immagine su un altro sito, lasciata come link",
       "docxImageUnsupported": "immagine in un formato che le pagine qui non possono mostrare, non importata",
-      "docxContentDropped": "contenuto Word non trasferito"
+      "docxContentDropped": "contenuto Word non trasferito",
+      "folderBecamePage": "la cartella è diventata una pagina",
+      "trashNotImported": "le note nel cestino non sono state importate",
+      "nestingFlattened": "pagina spostata più in alto perché annidata troppo in profondità"
     },
     "degradedDetail": {
       "embedSizeDropped": "la nota scriveva {{target}}|{{label}}; l'immagine è arrivata, il dimensionamento no",
@@ -2238,7 +2241,10 @@
       "htmlElementFlattened": "{{tag}}. Il testo è stato mantenuto.",
       "remoteImageKept": "{{url}}. L'immagine non è stata scaricata; la pagina continua a puntare alla posizione originale.",
       "docxImageUnsupported": "{{type}}. Vengono importate solo immagini PNG, JPEG, GIF e WebP.",
-      "docxContentDropped": "{{kind}}"
+      "docxContentDropped": "{{kind}}",
+      "folderBecamePage": "{{folder}}. Una pagina vuota che contiene le note della cartella.",
+      "trashNotImported": "{{count}} nota/e in .trash",
+      "nestingFlattened": "si trovava sotto {{parent}}"
     },
     "degradedTitle": "Cosa non è sopravvissuto",
     "degradedHint": "Ognuno di questi elementi è nominato con la pagina in cui si trovava, così puoi decidere cosa rifare a mano.",

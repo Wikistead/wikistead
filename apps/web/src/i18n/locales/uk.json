@@ -2260,7 +2260,10 @@
       "htmlElementFlattened": "елемент HTML без відповідника в Markdown, збережено як текст",
       "remoteImageKept": "зображення на іншому сайті залишено посиланням",
       "docxImageUnsupported": "зображення у форматі, який сторінки тут не показують, не імпортовано",
-      "docxContentDropped": "вміст Word, який не перенісся"
+      "docxContentDropped": "вміст Word, який не перенісся",
+      "folderBecamePage": "папка стала сторінкою",
+      "trashNotImported": "нотатки з кошика не імпортовано",
+      "nestingFlattened": "сторінку піднято вище: вкладеність занадто глибока"
     },
     "degradedDetail": {
       "embedSizeDropped": "нотатка писала {{target}}|{{label}}; зображення прибуло, розмір — ні",
@@ -2286,7 +2289,10 @@
       "htmlElementFlattened": "{{tag}}. Текст збережено.",
       "remoteImageKept": "{{url}}. Зображення не завантажувалося; сторінка й далі посилається на початкове місце.",
       "docxImageUnsupported": "{{type}}. Імпортуються лише зображення PNG, JPEG, GIF і WebP.",
-      "docxContentDropped": "{{kind}}"
+      "docxContentDropped": "{{kind}}",
+      "folderBecamePage": "{{folder}}. Порожня сторінка, під якою розміщені нотатки з папки.",
+      "trashNotImported": "Нотаток у .trash: {{count}}",
+      "nestingFlattened": "була всередині «{{parent}}»"
     },
     "degradedTitle": "Що не збереглося",
     "degradedHint": "Кожен з цих елементів названо за сторінкою, на якій він знаходився, щоб ви могли вирішити, що переробити вручну.",
