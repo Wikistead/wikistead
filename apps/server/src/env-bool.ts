@@ -28,7 +28,8 @@ export function readBoolEnv(name: string, raw: string | undefined, opts: { escap
 // are read lazily on the request path, so without this a typo would surface as a 500 on first use
 // instead of failing the deploy. The per-call reads are unchanged and nothing is cached.
 //
-// WIKISTEAD_SKIP_MIGRATION_GUARD is an escape hatch and is deliberately absent. A test checks this
+// WIKISTEAD_SKIP_MIGRATION_GUARD and WIKISTEAD_SKIP_ENCRYPTION_KEY_GUARD are escape hatches and are
+// deliberately absent. A test checks this
 // list against every readBoolEnv call site, so flags read at import time are listed too.
 export const KNOWN_BOOL_ENV_FLAGS = [
   'STORAGE_QUOTA_ENFORCING',

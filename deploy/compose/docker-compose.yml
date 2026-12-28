@@ -196,6 +196,8 @@ services:
       GUEST_TOKEN_SECRET: ${GUEST_TOKEN_SECRET:?set GUEST_TOKEN_SECRET in .env (./install.sh generates it)}
       GUEST_TOKEN_TTL_SECONDS: ${GUEST_TOKEN_TTL_SECONDS:-300}
       OIDC_SECRET_ENC_KEY: ${OIDC_SECRET_ENC_KEY:?set OIDC_SECRET_ENC_KEY in .env (./install.sh generates it)}
+      # Only for a lost key: see "If OIDC_SECRET_ENC_KEY is lost" in docs/self-hosting.md.
+      WIKISTEAD_SKIP_ENCRYPTION_KEY_GUARD: ${WIKISTEAD_SKIP_ENCRYPTION_KEY_GUARD:-}
       # One workspace on SITE_HOST, whatever the host is called. A fresh database prints a
       # one-time setup token to this service's log, and /setup finishes the install in the browser.
       WKS_SINGLE_TENANT: "true"

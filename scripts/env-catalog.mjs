@@ -238,6 +238,10 @@ export const ENV_DOCS = {
     group: 'Database',
     internal: 'Starts the server even when migrations the image ships are missing from the database, for diagnosis only: requests that touch the missing schema fail. Accepts true/1/yes/on; anything else is off.',
   },
+  WIKISTEAD_SKIP_ENCRYPTION_KEY_GUARD: {
+    group: 'Database',
+    internal: 'Starts the server even when OIDC_SECRET_ENC_KEY can decrypt none of the secrets stored in the database, for when the previous key is lost: those secrets stop working until they are entered again. Accepts true/1/yes/on; anything else is off.',
+  },
   WIKISTEAD_ALLOW_PROMOTION: {
     group: 'Database',
     internal: 'Overrides `pnpm tenant:promote`\'s refusal (the migration runner does not reach `ns_*` schemas, so a promoted tenant stops receiving schema changes the moment it is promoted). Set it only after understanding that gap and accepting ownership of the resulting drift by hand.',

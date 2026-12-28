@@ -11,6 +11,7 @@ import { startStoragePurgeOutboxWorker } from './storage/purge-outbox.js'
 import { fgaClient } from '@wikistead/authz'
 import { assertProductionFgaPersistent, resolveFgaForBoot } from './openfga-guard.js'
 import { assertMigrationsApplied } from './db/migration-guard.js'
+import { assertEncryptionKeyMatches } from './db/encryption-key-guard.js'
 import { startMetricsListener } from './metrics.js'
 import { startTracing } from './telemetry/tracing.js'
 import { bootErrorTracking } from '@wikistead/hooks'
@@ -44,6 +45,8 @@ export async function startServer(): Promise<FastifyInstance> {
   // Fail fast if any shipped migration is unapplied. Runs before FGA resolution, which needs a migrated
   // table, so the error names the real cause instead of a raw 42P01.
   await assertMigrationsApplied(pool)
+  // Fail fast when OIDC_SECRET_ENC_KEY is not the key the stored secrets were encrypted with.
+  await assertEncryptionKeyMatches(pool)
   // Finds or creates this deployment's OpenFGA store and reconciles its model to infra/openfga/model.fga.
   await resolveFgaForBoot(process.env, pool)
 
