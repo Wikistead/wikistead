@@ -167,8 +167,9 @@ function flushBr(st: WalkState): void {
   st.sink.leaf("br");
 }
 
-// `keep` names a mark that is prose here, so its source is emitted.
-function walkInlineChildren(st: WalkState, parent: MdNode, keep?: "LinkMark"): void {
+// `keep` names a mark that is prose here, so its source is emitted. `to` cuts off a tail, such as a
+// link's `](url "title")`.
+function walkInlineChildren(st: WalkState, parent: MdNode, keep?: "LinkMark", to = parent.to): void {
   st.pendingBr = false; // a break never crosses a block boundary
   let pos = parent.from;
   let first = true; // trim the space after an opening mark ("# ", "- ", "> ")
@@ -203,13 +204,14 @@ function walkInlineChildren(st: WalkState, parent: MdNode, keep?: "LinkMark"): v
     }
   };
   for (let c = parent.firstChild; c; c = c.nextSibling) {
+    if (c.from >= to) break;
     if (c.name === keep) continue; // a kept mark goes out with the prose around it
     if (c.from > pos) flushTo(c.from);
     if (spanAt(c.from)) { pos = Math.max(pos, c.to); continue }
     if (!MARKS.has(c.name)) { walkInlineNode(st, c); first = false; }
     pos = c.to;
   }
-  if (pos < parent.to) flushTo(parent.to);
+  if (pos < to) flushTo(to);
 }
 
 function walkInlineNode(st: WalkState, node: MdNode): void {
@@ -230,13 +232,15 @@ function walkInlineNode(st: WalkState, node: MdNode): void {
         walkInlineChildren(st, node, "LinkMark");
         return;
       }
+      // Past the label, the spaces around the URL and title are not text.
+      const labelEnd = node.getChildren("LinkMark").find((mark) => txt(st.src, mark) === "]")?.from;
       const urlNode = node.getChild("URL");
       const rawHref = urlNode ? txt(st.src, urlNode) : "";
       // `wks-attachment:` is an internal scheme and must never be emitted as an anchor.
       if (/^\s*wks-attachment:/i.test(rawHref)) {
         st.sink.open("attachmentRef");
         st.sink.text("📎 ");
-        walkInlineChildren(st, node);
+        walkInlineChildren(st, node, undefined, labelEnd);
         st.sink.close("attachmentRef");
         return;
       }
@@ -245,13 +249,13 @@ function walkInlineNode(st: WalkState, node: MdNode): void {
       const memberId = memberMentionId(rawHref);
       if (memberId) {
         st.sink.open("mention", { memberId });
-        walkInlineChildren(st, node);
+        walkInlineChildren(st, node, undefined, labelEnd);
         st.sink.close("mention");
         return;
       }
       const href = safeHref(rawHref) || null;
       st.sink.open("link", { href });
-      walkInlineChildren(st, node);
+      walkInlineChildren(st, node, undefined, labelEnd);
       st.sink.close("link");
       return;
     }
