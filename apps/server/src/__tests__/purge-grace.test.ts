@@ -244,7 +244,7 @@ describe('deleting an attachment removes the row and queues the object', () => {
     await expect(downloadAttachment(db, storage, fgaClient, { id, subject: 'user:dev-user' })).rejects.toMatchObject({ statusCode: 404 })
     await expect(inlineAttachment(db, storage, fgaClient, { id, subject: 'user:dev-user' })).rejects.toMatchObject({ statusCode: 404 })
     await expect(deleteAttachment(db, fgaClient, { id, userId: 'dev-user' })).rejects.toMatchObject({ statusCode: 404 })
-    await runStorageGc(storage)
+    await runStorageGc()
     expect((await admin`SELECT 1 FROM attachments WHERE id = ${id}`).length, 'the collector removed the row').toBe(0)
     expect((await outbox()).map((r) => [r.kind, r.s3_key])).toEqual([['attachment', key]])
     expect(deletes.includes(key), 'and deleted no object itself').toBe(false)

@@ -49,22 +49,48 @@ afterAll(async () => {
 }, 30_000)
 
 describe('runStorageGc (logical-tenant sweep)', () => {
-  it('removes a stale pending row past 1h and its S3 object', async () => {
+  it('removes a stale pending row past 1h and queues its object', async () => {
     const storage = fakeStorage()
     const key = `${TENANT}/pages/${pageId}/stale-${tag}`
     await storage.putObject(key, new Uint8Array([1]), 'application/octet-stream')
+    storage.deleteObject = async () => { throw new Error('storage down') }
     const [row] = await admin<[{ id: string }]>`
       INSERT INTO attachments (tenant_id, page_id, filename, content_type, s3_key, status, created_at)
       VALUES (${TENANT}, ${pageId}, 'stale.bin', 'application/octet-stream', ${key}, 'pending', now() - INTERVAL '2 hours')
       RETURNING id
     `
     try {
-      await runStorageGc(storage)
-      expect(storage.objs.has(key)).toBe(false)
+      await runStorageGc()
       const [after] = await admin`SELECT 1 FROM attachments WHERE id = ${row.id}`
       expect(after).toBeUndefined()
+      const queued = await admin`SELECT 1 FROM storage_purge_outbox WHERE s3_key = ${key}`
+      expect(queued, 'the object is not forgotten').toHaveLength(1)
     } finally {
       await admin`DELETE FROM attachments WHERE id = ${row.id}`.catch(() => {})
+      await admin`DELETE FROM storage_purge_outbox WHERE s3_key = ${key}`.catch(() => {})
+    }
+  }, 15_000)
+
+  it('keeps the row and fails the run when the object cannot be queued', async () => {
+    const key = `${TENANT}/pages/${pageId}/unqueued-${tag}`
+    const [row] = await admin<[{ id: string }]>`
+      INSERT INTO attachments (tenant_id, page_id, filename, content_type, s3_key, status, created_at)
+      VALUES (${TENANT}, ${pageId}, 'unqueued.bin', 'application/octet-stream', ${key}, 'pending', now() - INTERVAL '2 hours')
+      RETURNING id
+    `
+    const before = process.exitCode
+    await admin`CREATE FUNCTION gc_test_refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'refused'; END $$`
+    await admin.unsafe(`CREATE TRIGGER gc_test_refuse BEFORE INSERT ON storage_purge_outbox FOR EACH ROW WHEN (NEW.s3_key = '${key}') EXECUTE FUNCTION gc_test_refuse()`)
+    try {
+      await runStorageGc()
+      expect(process.exitCode).toBe(1)
+      const [after] = await admin`SELECT 1 FROM attachments WHERE id = ${row.id}`
+      expect(after, 'kept for the next run').toBeTruthy()
+    } finally {
+      process.exitCode = before
+      await admin`DROP TRIGGER gc_test_refuse ON storage_purge_outbox`
+      await admin`DROP FUNCTION gc_test_refuse()`
+      await admin`DELETE FROM attachments WHERE id = ${row.id}`
     }
   }, 15_000)
 
@@ -85,7 +111,7 @@ describe('runStorageGc (logical-tenant sweep)', () => {
       RETURNING id
     `
     try {
-      await runStorageGc(storage)
+      await runStorageGc()
       expect(storage.objs.has(freshKey)).toBe(true)
       expect(storage.objs.has(liveKey)).toBe(true)
       const [freshAfter] = await admin`SELECT 1 FROM attachments WHERE id = ${fresh.id}`
@@ -109,7 +135,7 @@ describe('runStorageGc (logical-tenant sweep)', () => {
       RETURNING id
     `
     try {
-      await runStorageGc(storage)
+      await runStorageGc()
       expect(storage.objs.has(key), 'the object is left for the purge outbox').toBe(true)
       const [after] = await admin`SELECT 1 FROM attachments WHERE id = ${row.id}`
       expect(after).toBeUndefined()
@@ -166,10 +192,11 @@ describe('runStorageGc + namespace isolation', () => {
     const storage = fakeStorage()
     await storage.putObject(sharedKey, new Uint8Array([9]), 'application/octet-stream')
 
-    await runStorageGc(storage)
+    await runStorageGc()
 
     // A public-only GC would delete this object: the stale public 'pending' row is over an hour old.
     expect(storage.objs.has(sharedKey)).toBe(true)
+    expect(await admin`SELECT 1 FROM storage_purge_outbox WHERE s3_key = ${sharedKey}`, 'nor queued').toHaveLength(0)
 
     // The tenant's confirmed row must survive.
     const [ownRow] = await admin.unsafe(`SELECT 1 FROM ${schema}.attachments WHERE s3_key = $1`, [sharedKey])
@@ -184,10 +211,8 @@ describe('runStorageGc + namespace isolation', () => {
 
   // The tests above only cover the public-side exclusion. These insert rows directly into
   // `ns_<tenant>.attachments`, so they fail if the per-tenant loop does not run.
-  it('reclaims a stale pending row only in ns_<tenant>.attachments, and its object', async () => {
+  it('reclaims a stale pending row only in ns_<tenant>.attachments, and queues its object', async () => {
     const ownKey = `${nsTenantId}/pages/${nsPageId}/own-stale-${tag}`
-    const storage = fakeStorage()
-    await storage.putObject(ownKey, new Uint8Array([1]), 'application/octet-stream')
     await admin.begin(async (tx) => {
       await tx.unsafe(`SELECT set_config('search_path', '${schema}, public', true)`)
       await tx`SELECT set_config('app.tenant_id', ${nsTenantId}, true)`
@@ -198,9 +223,9 @@ describe('runStorageGc + namespace isolation', () => {
       )
     })
 
-    await runStorageGc(storage)
+    await runStorageGc()
 
-    expect(storage.objs.has(ownKey)).toBe(false)
+    expect(await admin`SELECT 1 FROM storage_purge_outbox WHERE s3_key = ${ownKey}`).toHaveLength(1)
     const [row] = await admin.unsafe(`SELECT 1 FROM ${schema}.attachments WHERE s3_key = $1`, [ownKey])
     expect(row).toBeUndefined()
   }, 15_000)
@@ -219,7 +244,7 @@ describe('runStorageGc + namespace isolation', () => {
       )
     })
 
-    await runStorageGc(storage)
+    await runStorageGc()
 
     expect(storage.objs.has(ownKey), 'the object is left for the purge outbox').toBe(true)
     const [row] = await admin.unsafe(`SELECT 1 FROM ${schema}.attachments WHERE s3_key = $1`, [ownKey])

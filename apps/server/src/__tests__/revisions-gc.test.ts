@@ -105,6 +105,18 @@ describe('runRevisionGc', () => {
       await admin`DELETE FROM revisions WHERE ydoc_key = ${ORPHAN}`
     }
   }, 15_000)
+
+  it('keeps the mark and counts a failure when the object cannot be deleted', async () => {
+    const storage = fakeStorage()
+    await storage.putObject(ORPHAN, new Uint8Array([1]), 'application/octet-stream')
+    await storage.putObject(LIVE, new Uint8Array([2]), 'application/octet-stream')
+    await runRevisionGc(admin, storage, { graceSeconds: 3600 })
+    storage.deleteObject = async () => { throw new Error('storage down') }
+    const r = await runRevisionGc(admin, storage, { graceSeconds: 3600, now: Date.now() + 1e9 })
+    expect(r).toMatchObject({ deleted: 0, failed: 1 })
+    const [cand] = await admin`SELECT 1 FROM revision_gc_candidates WHERE ydoc_key = ${ORPHAN}`
+    expect(cand, 'still marked, so the next run retries').toBeTruthy()
+  }, 30_000)
 })
 
 // Namespace tenants keep revisions in their own `ns_<tenant>` schema. A public-only live-set read
