@@ -30,6 +30,7 @@ images, and restart the proxy at the end, as the guide says.
   guests and visitors to a public page can only list and download the files a published page uses.
 - **Paused seats.** A member whose seat is paused loses access at once, including in tabs that are
   already open. They can still export their data, delete their account or leave the workspace.
+- **Libraries.** `axios`, `parse5` and `es-toolkit` are updated to versions that fix known vulnerabilities.
 
 ### Fixed
 
