@@ -112,7 +112,7 @@ openssl rand -base64 24                                                        #
 
 Also set real values for `S3_ACCESS_KEY`/`S3_SECRET_KEY` (the compose file hands the same pair to
 the bundled SeaweedFS at startup, so changing them in `.env` is the whole move — and production
-refuses to boot on the published `wksadmin` fixture pair) and your IdP under the `OIDC_*` keys. `DATABASE_URL` is the restricted runtime role;
+refuses to boot on the published `wksadmin` fixture pair). `DATABASE_URL` is the restricted runtime role;
 `DATABASE_ADMIN_URL` is used only by the migration runner and the operator
 commands — keep it out of app processes. The two must be **different roles**:
 the server and collab refuse to start when `DATABASE_URL` is a superuser, has
@@ -293,7 +293,7 @@ policy (open / verified email domain / IdP groups / invite-only) is configured i
 the same place; email-domain enrollment requires a DNS-TXT ownership challenge.
 
 For development, the compose bootstrap also seeds a `dev` tenant wired to whatever IdP your
-`OIDC_*` env points at; the single-workspace apps profile does not use it (its workspace is the one
+`DEV_OIDC_ISSUER` and the `OIDC_*` env point at; the single-workspace apps profile does not use it (its workspace is the one
 `/setup` creates). Guests never touch the IdP —
 share links mint short-lived app-signed tokens (`GUEST_TOKEN_SECRET`).
 
@@ -625,6 +625,7 @@ source checkout with the same `.env`, run `pnpm --filter @wikistead/server <name
 | `storage:gc` | `dist/scripts/storage-gc.js` | Removes attachments whose upload never finished, and old soft-deleted attachments. |
 | `storage:purge-inventory` | `dist/scripts/storage-purge-inventory.js` | Finds stored objects left behind before deletions were queued. Dry run by default; `--execute` queues them for deletion. |
 | `attachment-orphan-count` | `dist/scripts/attachment-orphan-count.js` | Counts unreferenced attachments and old revisions. Deletes nothing. |
+| `page-parents:repair` | `dist/scripts/page-parents-repair.js` | Finds pages whose permission data does not match the page tree. Changes nothing by default; `--apply` repairs them. Run it once after upgrading to the release that adds it. |
 | `orphan:sweep` | `dist/scripts/orphan-claim-sweep.js` | Ends expired claims on orphaned drafts and removes their temporary grant. |
 | `fga:orphans` | `dist/scripts/orphan-tuple-count.js` | Counts permission tuples that point at deleted objects. |
 | `workspace-removal:sweep` | `dist/scripts/workspace-removal-sweep.js` | Removes workspaces whose thirty-day removal grace period has ended. The Helm chart runs it on a schedule. |

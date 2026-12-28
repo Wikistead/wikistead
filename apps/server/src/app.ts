@@ -10,7 +10,7 @@ import { pool } from './db/pool.js'
 import { checkReadiness } from './readiness.js'
 import type { TenantDb } from './db/index.js'
 import { fgaClient, isTenantMember, openAuthzScope, setAuthzRestriction, setAuthzApiKey, currentAuthzScope, registerAuthzDegradationSink } from '@wikistead/authz'
-import { makeMemberVerifier, looksLikeGuestToken, verifyGuestToken } from '@wikistead/auth'
+import { looksLikeGuestToken, verifyGuestToken } from '@wikistead/auth'
 import { verifyApiKey } from './api-key-auth.js'
 import { rewriteApiVersion, isApiV1, apiKeyExemptFromVersion } from './api-version.js'
 import { instrumentRequests } from './metrics.js'
@@ -350,10 +350,6 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
   await import('./email/plan-grant-builder.js')
   await import('./email/workspace-removal-builder.js')
 
-  const verifyMember = makeMemberVerifier({
-    issuer: process.env.OIDC_ISSUER!,
-    jwksUri: process.env.OIDC_JWKS_URI!,
-  })
   // Guest tokens use the collab signing secret and verifier, so HTTP and collab validate them alike.
   const guestCfg = { secret: process.env.GUEST_TOKEN_SECRET! }
 
@@ -420,7 +416,6 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
 
     // Every branch below resolves a principal and returns from this function, so the membership check
     // after it applies to all of them, including any provider added later.
-    let claimedTenant = ''
     // The sid of a session held on the account-deletion interstitial (see below the binding).
     let deletionHoldSid: string | null = null
     const resolvePrincipal = async (): Promise<void> => {
@@ -595,20 +590,9 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
         return
       }
 
-      // OIDC bearer path. Failure is a 401 with no API-key fallback.
-      try {
-        const m = await verifyMember(token)
-        // No row is created for bearer subjects, so reserved subjects must be refused here too.
-        const { externalSubViolation } = await import('./auth/reserved-subs.js')
-        if (externalSubViolation(m.sub)) throw new Error('reserved subject')
-        req.user = { sub: m.sub, groups: m.groups }
-        // Cross-checked below. The Host remains authoritative.
-        claimedTenant = m.tenantId
-        emit({ type: 'auth.success', tenantId: req.tenant.id, actorId: m.sub, method: 'oidc' })
-      } catch {
-        emit({ type: 'auth.failed', tenantId: req.tenant.id, method: 'oidc', reason: 'token verification failed' })
-        await problemFromLegacy(reply, 401, 'unauthorized')
-      }
+      // Nothing else is a credential, a token from an identity provider included.
+      emit({ type: 'auth.failed', tenantId: req.tenant.id, method: 'bearer', reason: 'token not accepted' })
+      await problemFromLegacy(reply, 401, 'unauthorized')
     }
     await resolvePrincipal()
     if (reply.sent || !req.user) return
@@ -616,11 +600,6 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
     // ── The tenant binding ─────────────────────────────────────────────────────
     // Membership is checked on every request for every principal. A login-time check is not enough:
     // under a shared IdP, a member of another tenant could otherwise use `user:*` grants here.
-    if (claimedTenant && claimedTenant !== req.tenant.id && claimedTenant !== req.tenant.slug) {
-      emit({ type: 'auth.failed', tenantId: req.tenant.id, method: 'oidc', reason: 'token tenant claim mismatch' })
-      await problemFromLegacy(reply, 401, 'unauthorized')
-      return
-    }
     if (!(await isTenantMember(fgaClient, req.user.sub, req.tenant.id))) {
       // A distinct audit reason, but the same response body, so membership of other tenants is not
       // revealed. The subject is omitted because this event reaches the tenant's webhooks.

@@ -60,12 +60,13 @@ import { subjectPrefixFor } from '../../apps/server/src/routes/admin-connections
     // Dev OIDC config with a placeholder issuer. The real IdP is configured per deployment.
     // client_secret is stored encrypted via the same helper the app uses.
     const clientSecret = process.env.OIDC_CLIENT_SECRET
+    const issuer = process.env.DEV_OIDC_ISSUER || 'https://auth.example.com/'
     // A tenant can have several connections, and the seed updates the first one (by sort, id).
     const [existingOidc] = await tx<{ id: string }[]>`
       SELECT id FROM tenant_oidc WHERE tenant_id = 'tenant_dev' ORDER BY sort, id LIMIT 1`
     if (existingOidc) {
       await tx`
-        UPDATE tenant_oidc SET issuer = ${process.env.OIDC_ISSUER!}, client_id = ${process.env.OIDC_CLIENT_ID!},
+        UPDATE tenant_oidc SET issuer = ${issuer}, client_id = ${process.env.OIDC_CLIENT_ID!},
           client_secret_enc = ${clientSecret ? encryptSecret(clientSecret) : null},
           redirect_uri = ${process.env.OIDC_REDIRECT_URI!}, updated_at = now()
         WHERE id = ${existingOidc.id}`
@@ -76,7 +77,7 @@ import { subjectPrefixFor } from '../../apps/server/src/routes/admin-connections
       const connId = randomUUID()
       await tx`
         INSERT INTO tenant_oidc (id, tenant_id, issuer, client_id, client_secret_enc, redirect_uri, trust_groups, subject_prefix)
-        VALUES (${connId}, 'tenant_dev', ${process.env.OIDC_ISSUER!}, ${process.env.OIDC_CLIENT_ID!},
+        VALUES (${connId}, 'tenant_dev', ${issuer}, ${process.env.OIDC_CLIENT_ID!},
                 ${clientSecret ? encryptSecret(clientSecret) : null}, ${process.env.OIDC_REDIRECT_URI!}, true,
                 ${subjectPrefixFor(connId)})`
       // The connection mints prefixed subs, but the seeded admin uses the raw sub 'dev-user'. Link the
