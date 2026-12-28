@@ -1,4 +1,5 @@
 import { ViewPlugin, type EditorView, type ViewUpdate } from "@codemirror/view";
+import { bandClearancePx } from "../band-clearance";
 
 // Places the block affordances (the ✎ chrome row, the raw-mode rich-edit pill, the remote-presence
 // box) so they never overlap. They have different offset parents, so CSS cannot do it. Runs in the
@@ -150,7 +151,12 @@ export function resolveAffordanceLayout(view: EditorView, focus: HTMLElement | n
     }
     return node;
   })();
-  const bounds = outerScroller.getBoundingClientRect();
+  // The page header lies over the top of the scroller, so what is under it is not visible either. Where
+  // the header scrolls away (phones), it still covers the top until it has scrolled past.
+  const box = outerScroller.getBoundingClientRect();
+  const headerH = parseFloat(getComputedStyle(outerScroller).getPropertyValue("--wks-band-h")) || 0;
+  const covered = Math.max(bandClearancePx(outerScroller), headerH - outerScroller.scrollTop);
+  const bounds = { top: box.top + covered, bottom: box.bottom, left: box.left, right: box.right };
   const placed: Placed[] = [];
   for (const { el, r } of candidates) {
     const cur: Placed = { el, top: r.top, bottom: r.bottom, left: r.left, right: r.right, dy: 0, dx: 0 };
