@@ -104,21 +104,21 @@ describe('a per-IP rate limit survives a rotating X-Forwarded-For', () => {
     if (keys.length) await app.valkey.del(...keys)
   }
 
-  it('returns 429 on the 31st request despite rotating forged IPs', async () => {
+  it('returns 429 on the 121st request despite rotating forged IPs', async () => {
     const app = await appWith(parseTrustProxy(undefined))
     await clear(app)
     const codes: number[] = []
-    for (let i = 0; i < 31; i++) codes.push((await exchange(app, `rl-proxy-a-${i}`, `9.9.9.${i}`)).statusCode)
+    for (let i = 0; i < 121; i++) codes.push((await exchange(app, `rl-proxy-a-${i}`, `9.9.9.${i}`)).statusCode)
     await clear(app)
-    expect(codes.slice(0, 30).every((c) => c === 404)).toBe(true)
-    expect(codes[30]).toBe(429)
+    expect(codes.slice(0, 120).every((c) => c === 404)).toBe(true)
+    expect(codes[120]).toBe(429)
   })
 
   it('never reaches the limit with trustProxy set to true', async () => {
     const app = await appWith(true)
     await clear(app)
     const codes: number[] = []
-    for (let i = 0; i < 31; i++) codes.push((await exchange(app, `rl-proxy-b-${i}`, `9.9.8.${i}`)).statusCode)
+    for (let i = 0; i < 121; i++) codes.push((await exchange(app, `rl-proxy-b-${i}`, `9.9.8.${i}`)).statusCode)
     await clear(app)
     expect(codes.includes(429), 'every request looked like a different client').toBe(false)
   })
