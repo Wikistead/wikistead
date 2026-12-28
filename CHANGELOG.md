@@ -69,6 +69,13 @@ images, and restart the proxy at the end, as the guide says.
 - The close button of a dialog no longer covers its title, callouts are readable in light and dark themes, code
   is readable when the system uses a dark theme, and avatar colours, the date under a title and the Vim cursor look right.
 - The browser tab icon can now be seen on a dark tab.
+- Comments show bold, italics, code and links as formatting, and a mention shows the person's full name.
+- Search results show a page's words as you read them, without Markdown marks, file references or hidden comments.
+- The share dialog no longer says a page is published after it was made private elsewhere, and on a phone it
+  shows full names.
+- Opening `/login` while signed in, or a mistyped settings address, now takes you to a page you can use.
+- The toolbar of a drawing or other block on the first line of a page is no longer cut off.
+- Counts read naturally in every language, and screen readers announce menu entries as menu items.
 - Exporting or printing a code block inside a list or a quote kept only its first line. The page itself
   was not affected.
 - The compose bundle ignored several documented settings when they were put in `.env`. It now passes
