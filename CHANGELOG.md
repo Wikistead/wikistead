@@ -177,7 +177,7 @@ images, and restart the proxy at the end, as the guide says.
   token. Signing in through your identity provider is not affected. `OIDC_ISSUER` and `OIDC_JWKS_URI`
   no longer do anything.
 - The compose bundle no longer lists `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` and `OIDC_REDIRECT_URI`,
-  which had no effect. Add an identity provider in the admin console, under "Sign-in connections".
+  which had no effect. Add an identity provider in the admin console, under "Sign-in methods".
   Keep `OIDC_SECRET_ENC_KEY`: it is still required.
 
 ### After you upgrade
