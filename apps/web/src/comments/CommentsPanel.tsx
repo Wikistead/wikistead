@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { memberLabel } from "../ui/principal-label";
-import { classifyMentionKey, nextMentionIndex, classifyComposerKey, insertMention } from "./mention-nav";
+import { classifyMentionKey, nextMentionIndex, classifyComposerKey, insertMention, toStoredMentions, withMentionNames, type PickedMention } from "./mention-nav";
 import { CommentBody } from "./CommentBody";
 import { relTime } from "../ui/relative-time";
 import { Button } from "../ui/Button";
@@ -39,7 +39,7 @@ function Composer({ pageId, token, onSubmit, placeholder, submitting = false }: 
   // Highlighted row. mention-nav.ts handles the keys.
   const [active, setActive] = useState(0);
   const suggestSeq = useRef(0);
-  const picked = useRef<Map<string, string>>(new Map()); // "@name" → sub
+  const picked = useRef<Map<string, PickedMention>>(new Map()); // keyed by "@Name" as shown
 
   const onChange = async (v: string) => {
     setText(v);
@@ -58,9 +58,9 @@ function Composer({ pageId, token, onSubmit, placeholder, submitting = false }: 
   const pick = (mn: Mentionable) => {
     // The full @token is used because a shortened id could collide between two unnamed members.
     // a mention token, mapped back to the sub on the next line
-    const name = (mn.displayName ?? mn.sub).replace(/\s/g, "");
+    const name = (mn.displayName ?? mn.sub).replace(/\s+/g, " ").trim();
     setText((t) => insertMention(t, name));
-    picked.current.set(`@${name}`, mn.sub);
+    picked.current.set(`@${name}`, { tag: `@${name.replace(/ /g, "")}`, sub: mn.sub });
     setSuggest([]);
     setActive(0);
   };
@@ -87,9 +87,8 @@ function Composer({ pageId, token, onSubmit, placeholder, submitting = false }: 
 
   // onSubmit resolves false on failure (already reported), and the draft is kept in that case.
   const submit = async () => {
-    const body = text.trim();
-    if (!body || submitting) return;
-    const mentions = [...picked.current.entries()].filter(([tag]) => body.includes(tag)).map(([, sub]) => sub);
+    if (!text.trim() || submitting) return;
+    const { body, mentions } = toStoredMentions(text.trim(), picked.current);
     const ok = await onSubmit(body, mentions);
     if (!ok) return; // the draft (and any picked mentions) stays exactly as typed
     setText("");
@@ -203,10 +202,10 @@ export function CommentsPanel({ pageId, canComment, anchorGetterRef, onClose, to
         <AuthorChip sub={c.authorSub} name={c.authorName} hasAvatar={c.authorHasAvatar} />
         <Stamp iso={c.createdAt} />
         {c.canModify && (
-          <button type="button" className="ml-auto cursor-pointer border-0 bg-transparent p-0 text-[0.8em] text-[var(--danger)] opacity-80 hover:underline hover:opacity-100" data-testid="comment-delete" onClick={() => setDeletingComment({ id: c.id, snippet: commentSnippet(c.body) })}>{tr("commentsPanel.delete")}</button>
+          <button type="button" className="ml-auto cursor-pointer border-0 bg-transparent p-0 text-[0.8em] text-[var(--danger)] opacity-80 hover:underline hover:opacity-100" data-testid="comment-delete" onClick={() => setDeletingComment({ id: c.id, snippet: commentSnippet(withMentionNames(c.body, c.mentionNames)) })}>{tr("commentsPanel.delete")}</button>
         )}
       </div>
-      <CommentBody body={c.body} />
+      <CommentBody body={c.body} mentionNames={c.mentionNames} />
     </div>
   );
 
@@ -240,7 +239,7 @@ export function CommentsPanel({ pageId, canComment, anchorGetterRef, onClose, to
                 )}
                 {tail.map((c) => <CommentRow key={c.id} c={c} />)}
                 {canComment && (
-                  <button type="button" className="self-start cursor-pointer border-0 bg-transparent p-0 text-[0.8em] text-[var(--accent)] opacity-90 hover:underline hover:opacity-100" data-testid="comment-reply" onClick={() => setReplyTo({ threadId: t.id, sub: cs[0]?.authorSub ?? "", body: cs[0]?.body ?? "" })}>
+                  <button type="button" className="self-start cursor-pointer border-0 bg-transparent p-0 text-[0.8em] text-[var(--accent)] opacity-90 hover:underline hover:opacity-100" data-testid="comment-reply" onClick={() => setReplyTo({ threadId: t.id, sub: cs[0]?.authorSub ?? "", body: withMentionNames(cs[0]?.body ?? "", cs[0]?.mentionNames) })}>
                     {tr("commentsPanel.reply")}
                   </button>
                 )}

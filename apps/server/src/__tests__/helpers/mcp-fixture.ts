@@ -63,7 +63,7 @@ export async function mcpFixture(slug: string, plan = 'pro'): Promise<McpFixture
   const f: McpFixture = {
     app, db, admin, valkey, tenant, grant,
     async member(name) {
-      const sub = `${name.toLowerCase()}-${randomUUID().slice(0, 8)}`
+      const sub = `${name.toLowerCase().replace(/\s+/g, '-')}-${randomUUID().slice(0, 8)}`
       await admin`INSERT INTO members (tenant_id, sub, email, display_name, role) VALUES (${tenant.id}, ${sub}, ${`${sub}@${slug}.test`}, ${name}, 'member')`
       await grant(memberTuples(tenant.id, [sub]))
       return sub

@@ -251,7 +251,22 @@ export interface CommentThread {
   id: string; kind: string; status: string; quotedText: string | null; anchorStart: string | null; anchorEnd: string | null
   createdBy: string; createdByName: string | null; createdByHasAvatar: boolean; createdAt: Date
   resolvedBy: string | null; resolvedAt: Date | null; lastActivity: Date
-  comments: { id: string; body: string; authorSub: string; authorName: string | null; authorHasAvatar: boolean; createdAt: Date; editedAt: Date | null }[]
+  comments: { id: string; body: string; authorSub: string; authorName: string | null; authorHasAvatar: boolean; createdAt: Date; editedAt: Date | null; mentionNames?: Record<string, string> }[]
+}
+
+// A body holds a mention as `@` + the name without its spaces. For a member reading the thread, this gives the
+// name as written for each such tag. A tag two different names share is left alone.
+async function mentionNamesFor(db: TenantDb, bodies: string[]): Promise<Map<string, string>> {
+  const tags = [...new Set(bodies.flatMap((b) => [...mentionTags(b)]))]
+  const names = new Map<string, string>()
+  if (tags.length === 0) return names
+  const rows = await db.sql<{ tag: string; names: string[] }[]>`
+    SELECT lower(regexp_replace(display_name, '\\s+', '', 'g')) AS tag, array_agg(DISTINCT display_name) AS names
+      FROM members
+     WHERE deactivated_at IS NULL AND lower(regexp_replace(display_name, '\\s+', '', 'g')) = ANY(${tags})
+     GROUP BY 1`
+  for (const r of rows) if (r.names.length === 1 && /\s/.test(r.names[0]!)) names.set(r.tag, r.names[0]!)
+  return names
 }
 
 /**
@@ -295,6 +310,12 @@ export async function listCommentThreads(
   // Author names are shown here, including to guests. Resolved on the caller's RLS handle, so
   // authors from another tenant resolve to null.
   const authorIds = await resolveAuthorIdentities(db, [...rows.map((c) => c.author_sub), ...page.map((t) => t.created_by)].filter((s): s is string => s != null))
+  // Members only: a guest reads the tag as stored.
+  const mentionNames = args.actor.memberSub ? await mentionNamesFor(db, rows.map((c) => c.body)) : new Map<string, string>()
+  const namesIn = (body: string): { mentionNames?: Record<string, string> } => {
+    const found = [...mentionTags(body)].flatMap((tag) => (mentionNames.has(tag) ? [[tag, mentionNames.get(tag)!] as const] : []))
+    return found.length ? { mentionNames: Object.fromEntries(found) } : {}
+  }
   return {
     threads: page.map((t) => {
       const tby = authorFields(authorIds, t.created_by)
@@ -306,7 +327,7 @@ export async function listCommentThreads(
         lastActivity: t.last_activity,
         comments: (byThread.get(t.id) ?? []).map((c) => {
           const cby = authorFields(authorIds, c.author_sub)
-          return { id: c.id, body: c.body, authorSub: c.author_sub, authorName: cby.name, authorHasAvatar: cby.hasAvatar, createdAt: c.created_at, editedAt: c.edited_at }
+          return { id: c.id, body: c.body, authorSub: c.author_sub, authorName: cby.name, authorHasAvatar: cby.hasAvatar, createdAt: c.created_at, editedAt: c.edited_at, ...namesIn(c.body) }
         }),
       }
     }),

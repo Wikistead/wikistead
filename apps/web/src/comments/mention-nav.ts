@@ -52,3 +52,35 @@ export function classifyComposerKey(e: {
 export function insertMention(text: string, name: string): string {
   return text.replace(/@([\p{L}\p{N}._-]*)$/u, () => `@${name} `);
 }
+
+const NAME_CHAR = /[\p{L}\p{N}._-]/u;
+
+/** A mention picked from the list: the name as shown in the composer maps to the stored tag and the member. */
+export type PickedMention = { tag: string; sub: string };
+
+/**
+ * The composer shows `@Bob Builder`; the stored body keeps the tag `@BobBuilder`, which is what the server reads.
+ * Longer names go first, so `@Bob` is not taken out of `@Bob Builder`.
+ */
+export function toStoredMentions(text: string, picked: ReadonlyMap<string, PickedMention>): { body: string; mentions: string[] } {
+  let body = text;
+  const mentions: string[] = [];
+  for (const [shown, { tag, sub }] of [...picked].sort(([a], [b]) => b.length - a.length)) {
+    const parts = body.split(shown);
+    let found = false;
+    body = parts.reduce((out, part) => {
+      const whole = !NAME_CHAR.test(part.charAt(0));
+      found ||= whole;
+      return out + (whole ? tag : shown) + part;
+    });
+    if (found) mentions.push(sub);
+  }
+  return { body, mentions };
+}
+
+/** A stored body with each `@tag` shown as the name it stands for. */
+export function withMentionNames(body: string, names: Record<string, string> | undefined): string {
+  if (!names) return body;
+  return body.replace(/(^|[\s([{<"'|,;:])@([\p{L}\p{N}._-]{1,64})/gu, (whole, before: string, tag: string) =>
+    names[tag.toLowerCase()] !== undefined ? `${before}@${names[tag.toLowerCase()]}` : whole);
+}

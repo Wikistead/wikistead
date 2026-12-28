@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { renderInlineMarkdownToDom } from "../editor/macros/md-render";
+import { withMentionNames } from "./mention-nav";
 
 // A comment's text with inline Markdown (emphasis, code, links) drawn. Each line goes through the page's
 // DOM renderer on its own, so block syntax (headings, lists, macros) stays the literal text typed.
@@ -25,7 +26,7 @@ function linkify(node: Text): void {
   node.replaceWith(...parts);
 }
 
-export function commentBodyDom(body: string): DocumentFragment {
+export function commentBodyDom(body: string, mentionNames?: Record<string, string>): DocumentFragment {
   const out = document.createDocumentFragment();
   body.split("\n").forEach((line, i) => {
     if (i) out.append("\n");
@@ -36,7 +37,11 @@ export function commentBodyDom(body: string): DocumentFragment {
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     if (!n.parentElement?.closest("a, code")) texts.push(n as Text);
   }
-  texts.forEach(linkify);
+  for (const text of texts) {
+    // In the text nodes, after parsing, so a name's own characters are never read as Markdown.
+    text.data = withMentionNames(text.data, mentionNames);
+    linkify(text);
+  }
   // A comment link opens beside the page, which would otherwise be left mid-reading.
   for (const a of Array.from(out.querySelectorAll("a"))) {
     a.target = "_blank";
@@ -45,8 +50,8 @@ export function commentBodyDom(body: string): DocumentFragment {
   return out;
 }
 
-export function CommentBody({ body }: { body: string }) {
+export function CommentBody({ body, mentionNames }: { body: string; mentionNames?: Record<string, string> }) {
   const ref = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => { ref.current?.replaceChildren(commentBodyDom(body)); }, [body]);
+  useLayoutEffect(() => { ref.current?.replaceChildren(commentBodyDom(body, mentionNames)); }, [body, mentionNames]);
   return <span ref={ref} className="whitespace-pre-wrap text-[0.92em] [overflow-wrap:anywhere]" data-testid="comment-body" />;
 }

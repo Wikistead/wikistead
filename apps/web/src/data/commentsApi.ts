@@ -11,6 +11,8 @@ export interface CommentItem {
   authorHasAvatar?: boolean;
   createdAt: string;
   editedAt: string | null;
+  // For each `@tag` in the body, the member's name as written. Sent to members only.
+  mentionNames?: Record<string, string>;
   canModify: boolean; // server-computed: author or admin may delete/edit
 }
 export interface CommentThread {
