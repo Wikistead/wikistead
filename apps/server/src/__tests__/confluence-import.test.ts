@@ -5,7 +5,7 @@ import postgres from 'postgres'
 import { pool } from '../db/pool.js'
 import { acquireTenantDb, type TenantDb } from '../db/tenant-db.js'
 import { fgaClient, writeTuples, deleteTuples } from '@wikistead/authz'
-import { importArchive } from '../import/index.js'
+import { importArchive, prepareImport, type ImportNode } from '../import/index.js'
 import { confluenceHtmlToMarkdown, looksLikeConfluenceExport } from '../import/confluence.js'
 import { LogicalSearchDriver } from '../search/index.js'
 import { LogicalStorageDriver } from '../storage/index.js'
@@ -285,6 +285,87 @@ describe('a Confluence emoji does not become a broken image', () => {
     const { markdown } = confluenceHtmlToMarkdown(
       '<html><body><img src="attachments/pic.png" alt="pic"/></body></html>', 'T')
     expect(markdown).toContain('![pic](attachments/pic.png)')
+  })
+})
+
+// ── The archive around the pages ────────────────────────────────────────────────────────────────
+// The markup below has the shape of a Confluence Cloud space export: every page in one folder, named
+// `Title_<id>.html` or just `<id>.html`, with its place and its real title inside the page.
+describe('what a Confluence export says about its pages', () => {
+  const page = (title: string, above: [file: string, name: string][], content: string, after = '') => strToU8(`<!DOCTYPE html><html>
+    <head><title>Team : ${title}</title></head><body><div id="page"><div id="main">
+      <div id="main-header"><div id="breadcrumb-section"><ol id="breadcrumbs">
+        <li class="first"><span><a href="index.html">Team</a></span></li>
+        ${above.map(([file, name]) => `<li><span><a href="${file}">${name}</a></span></li>`).join('')}
+      </ol></div><h1 id="title-heading" class="pagetitle"><span id="title-text"> Team : ${title} </span></h1></div>
+      <div id="content" class="view"><div class="page-metadata">Created by <span class="author">Sam</span></div>
+        <div id="main-content" class="wiki-content group">${content}</div>${after}</div>
+    </div></div></body></html>`)
+  const HOME: [string, string] = ['Home_100.html', 'Home']
+  const archive = () => zipSync({
+    'TEAM/index.html': strToU8('<html><body><div id="content"><ul><li><a href="Home_100.html">Home</a><ul>'
+      + '<li><a href="300.html">\u624b\u9806</a></li><li><a href="Plans_200.html">Plans</a><ul><li><a href="Q1--Q2_201.html">Q1</a></li></ul></li></ul></li></ul></div></body></html>'),
+    'TEAM/Home_100.html': page('Home', [], '<p>See <a href="Plans_200.html">the plans</a>, <a href="https://team.example/wiki/spaces/TEAM/pages/201/Q1">Q1</a> '
+      + 'and <a href="/wiki/spaces/OTHER/pages/9/Elsewhere">elsewhere</a>.</p>'),
+    'TEAM/Plans_200.html': page('Plans', [HOME], '<h2>Goals</h2><p>Ship.</p><p><img src="attachments/200/7001.png" alt="chart"> <a href="attachments/200/7002.pdf?api=v2">Budget.pdf</a></p>',
+      `<div class="pageSection group"><div class="pageSectionHeader"><h2 id="attachments" class="pageSectionTitle">Attachments:</h2></div><div class="greybox" align="left">
+        <img src="images/icons/bullet_blue.gif"/> <a href="attachments/200/7001.png">chart.png</a> (image/png)<br/>
+        <img src="images/icons/bullet_blue.gif"/> <a href="attachments/200/7002.pdf">Budget.pdf</a> (application/pdf)<br/></div></div>
+      <div class="pageSection group"><div class="pageSectionHeader"><h2 id="comments" class="pageSectionTitle">Comments:</h2></div>
+        <table><tr><td><a name="comment-1"></a><p>Looks good</p></td></tr><tr><td><a name="comment-2"></a><p>Agreed</p></td></tr></table></div>`),
+    'TEAM/Q1--Q2_201.html': page('Q1 & Q2'.replace('&', '&amp;'), [HOME, ['Plans_200.html', 'Plans']], '<p>Up: <a href="Plans_200.html#Plans-Goals">goals</a></p>'),
+    'TEAM/300.html': page('\u624b\u9806', [HOME], '<p>Body.</p>'),
+    'TEAM/attachments/200/7001.png': new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1]),
+    'TEAM/attachments/200/7002.pdf': strToU8('%PDF-1.4'),
+    'TEAM/styles/site.css': strToU8('body{}'),
+    'TEAM/images/icons/bullet_blue.gif': strToU8('GIF89a'),
+  })
+  const outline = (nodes: readonly ImportNode[]): unknown[] => nodes.map((n) => (n.children.length ? [n.title, outline(n.children)] : n.title))
+
+  it('keeps the page tree in the order of the export, with the real titles', () => {
+    expect(outline(prepareImport(archive()).ir.roots)).toEqual([['Home', ['\u624b\u9806', ['Plans', ['Q1 & Q2']]]]])
+  })
+
+  it('leaves the comments and the list of files out of the page, and counts the comments', () => {
+    const { ir, extraDegradations } = prepareImport(archive())
+    const plans = ir.roots[0]!.children[1]!
+    expect(plans.markdown).toBe('## Goals\n\nShip.\n\n![chart](attachments/200/7001.png) [Budget.pdf](attachments/200/7002.pdf)\n')
+    expect(extraDegradations).toContainEqual(expect.objectContaining({ node: 'Plans', code: 'confluenceCommentsDropped', params: { count: 2 } }))
+  })
+
+  it('gives each page its files under their own names, without the pictures of the export itself', () => {
+    const files = (nodes: readonly ImportNode[]): string[] => nodes.flatMap((n) => [...n.attachments.map((a) => `${n.title}: ${a.name}`), ...files(n.children)])
+    expect(files(prepareImport(archive()).ir.roots)).toEqual(['Plans: chart.png', 'Plans: Budget.pdf'])
+  })
+
+  it('links pages by file name and by page id, and names what it cannot reach', async () => {
+    await freshSpace()
+    const report = await importArchive(
+      { db, fga: fgaClient, storage: new LogicalStorageDriver(), driver: new LogicalSearchDriver() },
+      archive(), { tenantId: TENANT, spaceId: SPACE, userId: USER, plan: 'free' })
+    const rows = await db.sql<{ id: string; title: string; parent_id: string | null }[]>`SELECT id, title, parent_id FROM pages WHERE tenant_id = ${TENANT}`
+    const idOf = (title: string) => rows.find((r) => r.title === title)!.id
+    expect(rows.find((r) => r.title === 'Q1 & Q2')!.parent_id).toBe(idOf('Plans'))
+    expect(await bodyOfPage('Home')).toBe(`See [the plans](/p/${idOf('Plans')}), [Q1](/p/${idOf('Q1 & Q2')}) and elsewhere.\n`)
+    expect(await bodyOfPage('Q1 & Q2')).toBe(`Up: [goals](/p/${idOf('Plans')})\n`)
+    expect(await bodyOfPage('Plans')).toMatch(/!\[chart\]\(wks-attachment:[^)]+\) \[Budget\.pdf\]\(wks-attachment:[^)]+\)/)
+    expect(report.degraded.map((d) => `${d.node}: ${d.code}`).sort()).toEqual([
+      'Home: linkOutsideExport', 'Plans: confluenceCommentsDropped', 'Q1 & Q2: headingAnchorDropped'])
+  }, 300_000)
+
+  it('keeps every page of a tree that leads back to itself', () => {
+    const loop = zipSync({
+      'index.html': strToU8('<html><body></body></html>'),
+      'A_1.html': page('A', [['B_2.html', 'B']], '<p>a</p>'),
+      'B_2.html': page('B', [['A_1.html', 'A']], '<p>b</p>'),
+    })
+    expect(prepareImport(loop).nodeCount).toBe(2)
+  })
+
+  it('uses the emoji a Cloud export names, whose picture is called blue-star', () => {
+    const { markdown } = confluenceHtmlToMarkdown('<p><img class="emoticon emoticon-blue-star" data-emoji-id="1f4c5" data-emoji-shortname=":calendar:" '
+      + 'data-emoji-fallback="\\uD83D\\uDCC5" src="images/icons/emoticons/72/1f4c5.png" data-emoticon-name="blue-star" alt="(blue star)"/> Dates</p>', 'T')
+    expect(markdown).toBe('\ud83d\udcc5 Dates\n')
   })
 })
 

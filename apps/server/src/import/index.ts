@@ -836,8 +836,7 @@ export function prepareFiles(
     if (isExcalidrawNote(`${node.dir}.md`) || isExcalidrawNote(`${node.dir}/index.md`)) node.excalidrawNote = true
   }
 
-  // Links between Confluence pages are written with the page's `ref`.
-  if (confluence) for (const node of nodes) node.oldId = confluence.pages.get(node.dir)?.ref ?? null
+  if (confluence) ir.roots = confluenceTree(nodes, confluence, files)
 
   // Outline document ids only appear in links (`/doc/<slug>-<id>`). Match each link's slug, which is
   // also the file name, against the tree to learn each node's id.
@@ -937,6 +936,40 @@ export function prepareFiles(
     // Counted after the Notion branch, which can add a database root of its own.
     nodeCount: walkNodes(ir.roots).length,
   }
+}
+
+/**
+ * Give each Confluence page its title, its files and its place. The export writes every page in one
+ * folder, so the tree comes from the pages themselves. Returns the roots. Files given to a page are
+ * taken out of `files`, which leaves the ones no page owns.
+ */
+function confluenceTree(nodes: readonly ImportNode[], archive: ConfluenceArchive, files: Record<string, Uint8Array>): ImportNode[] {
+  const byDir = new Map(nodes.map((n) => [n.dir, n]))
+  const orderOf = (n: ImportNode) => archive.pages.get(n.dir)?.order ?? 0
+  const parentOf = (dir: string): ImportNode | undefined => byDir.get(archive.pages.get(dir)?.parent ?? '')
+  const roots: ImportNode[] = []
+  for (const node of nodes) node.children = []
+  for (const node of [...nodes].sort((a, b) => orderOf(a) - orderOf(b))) {
+    const page = archive.pages.get(node.dir)
+    if (page) {
+      node.title = page.title
+      node.oldId = page.ref
+      for (const f of page.files) {
+        const bytes = files[f.path]
+        if (!bytes) continue
+        node.attachments.push({ relPath: f.relPath, name: f.name, bytes, mime: mimeFromName(f.path) })
+        delete files[f.path]
+      }
+    }
+    // A page whose ancestors lead back to it has no place in the tree, so it stays at the top.
+    const seen = new Set([node.dir])
+    let above = parentOf(node.dir)
+    while (above && !seen.has(above.dir)) { seen.add(above.dir); above = parentOf(above.dir) }
+    const parent = above ? undefined : parentOf(node.dir)
+    if (parent) parent.children.push(node)
+    else roots.push(node)
+  }
+  return roots
 }
 
 /**
