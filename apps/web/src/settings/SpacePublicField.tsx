@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { copyText } from "../ui/clipboard";
 import { useTranslation } from "react-i18next";
 import { useWorkspacePublicSurface, useSpacePublic, useSetSpacePublic } from "../data/queries";
 import { useSession } from "../session/SessionProvider";
@@ -33,10 +34,7 @@ export function SpacePublicField({ spaceId }: { spaceId: string }) {
       else notifyProblem(err, t);
     },
   });
-  const copyPublicUrl = async () => {
-    try { await navigator.clipboard.writeText(publicUrl); notify.success(t("toast.copied")); }
-    catch { notify.error(t("toast.actionFailed")); }
-  };
+  const copyPublicUrl = () => copyText(publicUrl, { success: t("toast.copied") });
 
   return (
     <SettingsField label={t("spaceSettings.publicLabel")} fullWidth>

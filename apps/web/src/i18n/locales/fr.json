@@ -154,6 +154,7 @@
     "apiKeyRevoked": "Clé d'API révoquée",
     "copied": "Lien copié dans le presse-papiers",
     "memberLinkCopied": "Lien membre copié. Seuls les membres de cet espace de travail peuvent l'ouvrir.",
+    "copyFailed": "Impossible de copier dans le presse-papiers",
     "signOutFailed": "Impossible de se déconnecter. Vous êtes toujours connecté.",
     "actionFailed": "Une erreur s'est produite",
     "taskToggleDirty": "Publiez d'abord vos modifications de brouillon pour cocher cette case",

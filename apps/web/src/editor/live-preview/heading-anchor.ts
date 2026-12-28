@@ -2,7 +2,7 @@ import { EditorView, Decoration, ViewPlugin, WidgetType, type DecorationSet, typ
 import { RangeSetBuilder, type Extension } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import i18n from "../../i18n";
-import { notify } from "../../ui/toast";
+import { copyText } from "../../ui/clipboard";
 import { extractHeadings } from "../headings";
 
 // Hover icon on each heading that copies its anchor URL, slugified as in the TOC and public reader.
@@ -32,9 +32,7 @@ class HeadingAnchorWidget extends WidgetType {
     btn.addEventListener("mousedown", (e) => { e.stopPropagation(); e.preventDefault(); });
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      void navigator.clipboard?.writeText(headingAnchorUrl(this.slug))
-        .then(() => notify.success(i18n.t("toast.copied")))
-        .catch(() => { /* clipboard unavailable or denied */ });
+      void copyText(headingAnchorUrl(this.slug), { success: i18n.t("toast.copied") });
     });
     return btn;
   }

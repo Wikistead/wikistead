@@ -4,6 +4,7 @@ import { syntaxTree } from "@codemirror/language";
 import { linkAt as sharedLinkAt } from "./link-at";
 import { displayMode, linkPrompt } from "./decorations";
 import i18n from "../../i18n";
+import { copyText } from "../../ui/clipboard";
 import { INLINE_FORMATS, insertLink } from "./commands";
 import { linkifyPaste, linkCopyRange } from "./paste-linkify";
 import { diagramFenceAt, setDiagramAlign, imageAlignAt, setImageAlign, tableDirectiveAt, setTableAlign, innermostMacroAt, resolveNestedAnchor } from "./decorations";
@@ -71,35 +72,29 @@ function selectedText(view: EditorView): string {
 }
 // Menu copy/paste bypasses clipboard events, so it reuses the native paste helpers (safeHref stays the
 // only URL check). Copied links also get text/html.
-async function writeClipboard(plain: string, html?: string): Promise<void> {
-  try {
-    if (html && typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
-      await navigator.clipboard.write([new ClipboardItem({
-        "text/plain": new Blob([plain], { type: "text/plain" }),
-        "text/html": new Blob([html], { type: "text/html" }),
-      })]);
-      return;
-    }
-    await navigator.clipboard?.writeText(plain);
-  } catch { /* clipboard unavailable or denied */ }
-}
 function doCopy(view: EditorView): void {
   const { from, to } = view.state.selection.main;
   if (from !== to) {
     const copy = linkCopyRange(view.state, from, to); // widen to whole links so the source is complete
-    void writeClipboard(copy?.plain ?? view.state.doc.sliceString(from, to), copy?.html);
+    void copyText(copy?.plain ?? view.state.doc.sliceString(from, to), { html: copy?.html });
   }
   close(view);
 }
-function doCut(view: EditorView): void {
+// Cut removes text only after it reached the clipboard.
+export async function cutSelection(view: EditorView): Promise<void> {
   const { from, to } = view.state.selection.main;
-  if (from !== to) {
-    const copy = linkCopyRange(view.state, from, to);
-    void writeClipboard(copy?.plain ?? view.state.doc.sliceString(from, to), copy?.html);
-    // Remove the (possibly widened) range that was copied.
-    const cutFrom = copy?.from ?? from, cutTo = copy?.to ?? to;
-    view.dispatch({ changes: { from: cutFrom, to: cutTo, insert: "" }, selection: EditorSelection.cursor(cutFrom) });
-  }
+  if (from === to) return;
+  const copy = linkCopyRange(view.state, from, to);
+  // Remove the (possibly widened) range that was copied.
+  const cutFrom = copy?.from ?? from, cutTo = copy?.to ?? to;
+  const source = view.state.sliceDoc(cutFrom, cutTo);
+  if (!(await copyText(copy?.plain ?? view.state.sliceDoc(from, to), { html: copy?.html }))) return;
+  // Someone else may have edited there while the clipboard was written.
+  if (view.state.sliceDoc(cutFrom, Math.min(cutTo, view.state.doc.length)) !== source) return;
+  view.dispatch({ changes: { from: cutFrom, to: cutTo, insert: "" }, selection: EditorSelection.cursor(cutFrom) });
+}
+function doCut(view: EditorView): void {
+  void cutSelection(view);
   view.dispatch({ effects: closeMenu.of(null) });
   view.focus();
 }
@@ -201,7 +196,7 @@ function doCopyBlockRef(view: EditorView, target: BlockRef, selfPageId: string):
     view.dispatch({ changes: { from: target.lineTo, insert: ` ^${id}` } });
   }
   const ref = `${selfPageId}#^${id}`;
-  void navigator.clipboard?.writeText(ref).catch(() => { /* clipboard unavailable or denied */ });
+  void copyText(ref);
   close(view);
 }
 
@@ -209,7 +204,7 @@ function doCopyBlockRef(view: EditorView, target: BlockRef, selfPageId: string):
 function doCopyBlock(view: EditorView, b: { from: number; to: number }): void {
   const doc = view.state.doc;
   const text = view.state.sliceDoc(doc.lineAt(b.from).from, doc.lineAt(Math.min(b.to, doc.length)).to);
-  void navigator.clipboard?.writeText(text).catch(() => { /* clipboard unavailable or denied */ });
+  void copyText(text);
   close(view);
 }
 

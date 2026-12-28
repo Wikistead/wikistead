@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { copyText } from "./clipboard";
 import { useTranslation } from "react-i18next";
 import { LoadFailed } from "./LoadFailed";
 import { Link2 } from "lucide-react";
@@ -42,10 +43,7 @@ export function ShareDialog({ pageId, spaceId, onClose, initialSection, onOpenRe
   const { canonicalOrigin } = useSession();
   const origin = canonicalOrigin ?? location.origin;
   const memberUrl = pageId ? `${origin}/p/${pageId}` : spaceId ? `${origin}/spaces/${spaceId}` : "";
-  const copyMemberLink = async () => {
-    try { await navigator.clipboard.writeText(memberUrl); notify.success(t("toast.memberLinkCopied")); }
-    catch { notify.error(t("toast.actionFailed")); }
-  };
+  const copyMemberLink = () => copyText(memberUrl, { success: t("toast.memberLinkCopied") });
 
   const [commentsOpen, setCommentsOpen] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);

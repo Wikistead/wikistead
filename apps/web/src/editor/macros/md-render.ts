@@ -12,6 +12,7 @@ import { createMacroSdk, declaredCapabilities, effectiveOf, withCallerCapabiliti
 import { highlightInto } from "./code-highlight";
 import { codeLanguageName } from "./code-lang-names";
 import i18n from "../../i18n";
+import { copyText } from "../../ui/clipboard";
 import { parseFrontmatterRange, parseFmTags, type FmTag } from "../live-preview/frontmatter";
 
 // Tag chips for leading frontmatter. Author text: textContent only.
@@ -210,7 +211,8 @@ export function buildFenceHeader(args: { lang: string; title?: string; code: str
     btn.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
-      void navigator.clipboard?.writeText(args.code).then(() => {
+      void copyText(args.code).then((ok) => {
+        if (!ok) return;
         const copied = i18n.t("macro.copiedCode");
         btn.classList.add("cm-lp-code-copied");
         btn.innerHTML = FENCE_CHECK_ICON;
@@ -222,7 +224,7 @@ export function buildFenceHeader(args: { lang: string; title?: string; code: str
           btn.setAttribute("aria-label", copyLabel);
           btn.dataset.tip = copyLabel;
         }, 1400);
-      }).catch(() => { /* clipboard denied */ });
+      });
     });
     row.appendChild(btn);
   }

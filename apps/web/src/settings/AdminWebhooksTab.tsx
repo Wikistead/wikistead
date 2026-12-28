@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { CopyButton } from "../ui/CopyButton";
 import { ListRow, ListBox } from "../ui/list-rows";
 import { useTranslation } from "react-i18next";
 import { ListState } from "../ui/ListState";
-import { Copy, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useWebhooks, useCreateWebhook, useDeleteWebhook, useSetWebhookActive, useEntitlements, type WebhookCreated, type WebhookSummary } from "../data/queries";
 import { UpgradeNotice } from "../ui/UpgradeNotice";
 import { LoadFailed } from "../ui/LoadFailed";
@@ -77,9 +78,7 @@ export function AdminWebhooksTab() {
             <p className="text-xs text-fg-dim">{t("adminWebhooks.secretOnce")}</p>
             <div className="flex items-center gap-2">
               <code className="flex-1 font-mono text-xs [overflow-wrap:anywhere]">{created.secret}</code>
-              <IconButton aria-label={t("adminWebhooks.copy")} data-tip={t("adminWebhooks.copy")} onClick={() => { navigator.clipboard?.writeText(created.secret); notify.success(t("toast.copiedText")); }}>
-                <Copy size={14} />
-              </IconButton>
+              <CopyButton value={created.secret} label={t("adminWebhooks.copy")} />
             </div>
           </div>
         )}

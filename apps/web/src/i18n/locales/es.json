@@ -154,6 +154,7 @@
     "apiKeyRevoked": "Clave de API revocada",
     "copied": "Enlace copiado al portapapeles",
     "memberLinkCopied": "Enlace para miembros copiado. Solo los miembros de este espacio de trabajo pueden abrirlo.",
+    "copyFailed": "No se pudo copiar al portapapeles",
     "signOutFailed": "No se pudo cerrar la sesión. Tu sesión sigue abierta.",
     "actionFailed": "Ocurrió un error",
     "taskToggleDirty": "Publique primero sus cambios en borrador para marcar esto",

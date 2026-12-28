@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { contextMenu, pasteFromClipboard } from "./context-menu";
+import { contextMenu, cutSelection, pasteFromClipboard } from "./context-menu";
 import type { ImageUploader } from "./commands";
 
 function clipboardItem(entries: Record<string, Blob>): ClipboardItem {
@@ -114,6 +114,29 @@ describe("context-menu image paste", () => {
     await pasteFromClipboard(view);
 
     expect(view.state.doc.toString()).toBe("important text");
+    view.destroy();
+  });
+});
+
+describe("context-menu cut", () => {
+  const select = (view: EditorView) => view.dispatch({ changes: { from: 0, insert: "keep me" }, selection: { anchor: 0, head: 7 } });
+
+  it("keeps the text when it could not be copied", async () => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) } });
+    Object.defineProperty(document, "execCommand", { configurable: true, value: () => false });
+    const view = editor();
+    select(view);
+    await cutSelection(view);
+    expect(view.state.doc.toString()).toBe("keep me");
+    view.destroy();
+  });
+
+  it("removes the text once it was copied", async () => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockResolvedValue(undefined) } });
+    const view = editor();
+    select(view);
+    await cutSelection(view);
+    expect(view.state.doc.toString()).toBe("");
     view.destroy();
   });
 });

@@ -154,6 +154,7 @@
     "apiKeyRevoked": "API 密钥已撤销",
     "copied": "链接已复制到剪贴板",
     "memberLinkCopied": "已复制成员链接。只有此工作区的成员可以打开。",
+    "copyFailed": "无法复制到剪贴板",
     "signOutFailed": "无法退出登录。您仍处于登录状态。",
     "actionFailed": "发生错误",
     "taskToggleDirty": "请先发布您的草稿更改再勾选此项",
