@@ -167,7 +167,8 @@ function flushBr(st: WalkState): void {
   st.sink.leaf("br");
 }
 
-function walkInlineChildren(st: WalkState, parent: MdNode): void {
+// `keep` names a mark that is prose here, so its source is emitted.
+function walkInlineChildren(st: WalkState, parent: MdNode, keep?: "LinkMark"): void {
   st.pendingBr = false; // a break never crosses a block boundary
   let pos = parent.from;
   let first = true; // trim the space after an opening mark ("# ", "- ", "> ")
@@ -202,6 +203,7 @@ function walkInlineChildren(st: WalkState, parent: MdNode): void {
     }
   };
   for (let c = parent.firstChild; c; c = c.nextSibling) {
+    if (c.name === keep) continue; // a kept mark goes out with the prose around it
     if (c.from > pos) flushTo(c.from);
     if (spanAt(c.from)) { pos = Math.max(pos, c.to); continue }
     if (!MARKS.has(c.name)) { walkInlineNode(st, c); first = false; }
@@ -222,6 +224,12 @@ function walkInlineNode(st: WalkState, node: MdNode): void {
     }
     case "InlineCode": st.sink.leaf("inlineCode", { text: stripMarks(node, st.src, "CodeMark") }); return;
     case "Link": {
+      // The parser calls any `[text]` a link, but without `(…)` it is literal text. Reference
+      // definitions are not resolved, so `[text][ref]` is literal too.
+      if (!node.getChildren("LinkMark").some((mark) => txt(st.src, mark) === "(")) {
+        walkInlineChildren(st, node, "LinkMark");
+        return;
+      }
       const urlNode = node.getChild("URL");
       const rawHref = urlNode ? txt(st.src, urlNode) : "";
       // `wks-attachment:` is an internal scheme and must never be emitted as an anchor.
