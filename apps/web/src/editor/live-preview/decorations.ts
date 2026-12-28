@@ -13,7 +13,7 @@ import {
 import { findFenceMacro, findDirectiveMacro, isDiagramFence, editModeOf, hasEditUI, asMacroSource, type FenceMacro, type MacroTheme, type MacroSource, type MacroTier, type EditUI, type EditUIController } from "../macros/registry";
 import { autoDemote } from "../macros/tier-cap";
 import { fenceLang, fenceBody, macroFenceAt, directiveMacroAt, directiveChainAt, tableBlockAt } from "../macros/fence";
-import { splitPipeRow, toHtml, toPipe, representableAsPipe, tableFence, tableAlignOf, type TableAlign } from "../macros/table-model";
+import { splitPipeRow, delimiterAligns, toHtml, toPipe, representableAsPipe, tableFence, tableAlignOf, type TableAlign } from "../macros/table-model";
 import { currentMacroTheme } from "../macros/theme";
 import { parseDirectiveOpen, resolveDirectiveRanges, serializeDirectiveAttrs } from "../macros/directive-parser";
 import { parseFrontmatterRange, FrontmatterWidget } from "./frontmatter";
@@ -1372,8 +1372,6 @@ class StandaloneImageWidget extends WidgetType {
   ignoreEvent() { return false; }
 }
 
-const isDelimiterRow = (cells: string[]) => cells.length > 0 && cells.every((c) => /^:?-+:?$/.test(c));
-
 // Destination of `[text](dest "title")`. Only http(s), mailto and relative URLs pass, so a link can
 // never run script.
 export function linkHref(src: string): string | null {
@@ -1422,10 +1420,12 @@ class TableWidget extends WidgetType {
     const thead = document.createElement("thead");
     const tbody = document.createElement("tbody");
     let inBody = false;
+    let aligns: ReturnType<typeof delimiterAligns> = null;
     for (const line of this.source.split("\n")) {
       if (!line.trim()) continue;
       const cells = splitPipeRow(line);
-      if (isDelimiterRow(cells)) { inBody = true; continue; } // the |---|---| separator
+      const delim = delimiterAligns(cells);
+      if (delim) { inBody = true; aligns ??= delim; continue; } // the |---|---| separator
       const tr = document.createElement("tr");
       for (const c of cells) {
         const cell = document.createElement(inBody ? "td" : "th");
@@ -1434,6 +1434,10 @@ class TableWidget extends WidgetType {
         tr.appendChild(cell);
       }
       (inBody ? tbody : thead).appendChild(tr);
+    }
+    // As in the table editor.
+    for (const tr of [...Array.from(thead.children), ...Array.from(tbody.children)]) {
+      Array.from(tr.children).forEach((cell, i) => { const a = aligns?.[i]; if (a) (cell as HTMLElement).style.textAlign = a; });
     }
     if (thead.childNodes.length) table.appendChild(thead);
     if (tbody.childNodes.length) table.appendChild(tbody);
@@ -2093,7 +2097,8 @@ function mountNestedEditIsland(view: EditorView, slot: HTMLElement, sel: NestedS
   const clearAndRender = () => { view.dispatch({ effects: setNestedEditActive.of(null) }); view.focus(); };
   if (m.kind === "directive") {
     const macro = findDirectiveMacro(m.name) ?? noteCalloutMacro;
-    if (macro.richEditUI?.present === "inline") { // :::table → in-editor WYSIWYG grid
+    // :::table → in-editor WYSIWYG grid
+    if (macro.richEditUI?.present === "inline") {
       const hostApi = makeInnerEditHost(view, m.from, to, tableTier);
       const ctrl = tableInlineEditor.mount(host, hostApi);
       host.querySelector('[data-testid="table-done"]')?.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); ctrl.destroy(); clearAndRender(); });
