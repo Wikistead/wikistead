@@ -70,11 +70,20 @@ export function sliceSectionBySlug(md: string, slug: string): string | null {
 // `resolveDirectiveRanges` reads lines, so a `:::` shown inside a code block looks like a fence to it.
 // Blank the code out first, character for character, so every offset still points at the same place in `md`.
 export function maskCodeBlocks(md: string): string {
+  return maskNodes(md, ["FencedCode", "CodeBlock"]);
+}
+
+// The same, with code spans blanked as well: for rewrites that must leave all code as written.
+export function maskCode(md: string): string {
+  return maskNodes(md, ["FencedCode", "CodeBlock", "InlineCode"]);
+}
+
+function maskNodes(md: string, names: readonly string[]): string {
   let out = "";
   let at = 0;
   mdParser.parse(md).iterate({
     enter: (node) => {
-      if (node.name !== "FencedCode" && node.name !== "CodeBlock") return;
+      if (!names.includes(node.name)) return;
       out += md.slice(at, node.from) + md.slice(node.from, node.to).replace(/[^\n]/g, " ");
       at = node.to;
       return false;

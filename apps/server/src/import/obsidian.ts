@@ -1,8 +1,8 @@
 // The Obsidian dialect: pure transforms over the IR the shared importer builds. A vault is a folder of
 // Markdown, so traversal and materialisation are shared and these functions only rewrite bodies.
 //
-//   [[Note]] / [[Note|label]]  → link to the imported note, matched by name case-insensitively.
-//                                Unresolved links stay as text and are counted.
+//   [[Note]] / [[Note|label]]  → link to the imported note, matched by path or name as Obsidian
+//                                writes them. Unresolved links stay as text and are counted.
 //   [[Note#heading]]           → link resolves, but the anchor is dropped and reported (anchors derive
 //                                from headings, so a guessed one could be wrong).
 //   ![[image.png]]             → the attachment.
@@ -10,6 +10,7 @@
 //   YAML frontmatter           → passed through, since `tags:` already matches our tag notation.
 //   .canvas / dataview / %%…%% → reported as degradations. Dataview fences keep their source.
 import type { ImportDegradation, ImportNode } from './index.js'
+import { replaceOutsideCode, resolveVaultPath } from './shared.js'
 
 /** A vault note's own name, which `[[…]]` refers to. Obsidian matches on the basename, ignoring case. */
 export function noteNameOf(dir: string): string {
@@ -17,12 +18,13 @@ export function noteNameOf(dir: string): string {
   return base
 }
 
-const WIKILINK = /(!?)\[\[([^\]|#]+)(#[^\]|]+)?(?:\|([^\]]*))?\]\]/g
+// Inside a table Obsidian writes the label's pipe as `\|`.
+const WIKILINK = /(!?)\[\[([^\]|#\\\n]+)(#[^\]|\\\n]+)?(?:\\?\|([^\]\n]*))?\]\]/g
 
 export interface WikilinkResolution {
-  /** note name (lower-cased) → the value to put in the link target, already rewritten. */
+  /** note path (see `linkKey`) → the value to put in the link target, already rewritten. */
   hrefByName: Map<string, string>
-  /** attachment file name (lower-cased) → the markdown to inline, e.g. `![alt](wks-attachment:id)`. */
+  /** attachment path (see `linkKey`) → the markdown to inline, e.g. `![alt](wks-attachment:id)`. */
   embedByName: Map<string, string>
 }
 
@@ -32,19 +34,20 @@ export interface WikilinkResolution {
  */
 export function rewriteWikilinks(
   markdown: string,
-  node: { title: string },
+  node: { title: string; dir?: string },
   resolve: WikilinkResolution,
 ): { markdown: string; degraded: ImportDegradation[]; deadLinks: number } {
   const degraded: ImportDegradation[] = []
   let deadLinks = 0
-  const out = markdown.replace(WIKILINK, (whole, bang: string, rawTarget: string, anchor: string | undefined, label: string | undefined) => {
+  const out = replaceOutsideCode(markdown, WIKILINK, (match) => {
+    const [whole, bang, rawTarget = '', anchor, label] = match
     const target = rawTarget.trim()
-    const key = target.toLowerCase()
+    const find = <T>(map: ReadonlyMap<string, T>): T | undefined => resolveVaultPath(map, target, node.dir ?? '')
     const isEmbed = bang === '!'
 
     if (isEmbed) {
       // An embed of a file is an attachment. An embed of a note degrades to a link.
-      const inline = resolve.embedByName.get(key)
+      const inline = find(resolve.embedByName)
       if (inline) {
         // `![[pic.png|300]]` carries an Obsidian-only display size or caption. The image is kept and
         // the dropped size is reported.
@@ -52,7 +55,7 @@ export function rewriteWikilinks(
           what: 'embed display size or caption dropped', detail: `${target}|${label}`, params: { target, label } })
         return inline
       }
-      const href = resolve.hrefByName.get(key)
+      const href = find(resolve.hrefByName)
       if (href) {
         // Report the section too: `![[Runbook#Rollback]]` becomes a link to the whole page.
         degraded.push({ node: node.title, code: 'noteEmbedBecameLink',
@@ -64,8 +67,14 @@ export function rewriteWikilinks(
       return whole // neither a known note nor a known file: leave it verbatim and count it
     }
 
-    const href = resolve.hrefByName.get(key)
-    if (!href) { deadLinks++; return whole }
+    const href = find(resolve.hrefByName)
+    if (!href) {
+      // A link to a file rather than a note.
+      const file = find(resolve.embedByName)
+      if (file) return `[${label || target}](${file.slice(file.lastIndexOf('](') + 2, -1)})`
+      deadLinks++
+      return whole
+    }
     if (anchor) {
       // `#^id` is a block reference, which has no equivalent here, so it gets its own code.
       const isBlockRef = anchor.startsWith('#^')

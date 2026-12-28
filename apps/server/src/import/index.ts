@@ -17,6 +17,7 @@ import { createPage, publishPage, deletePage, ancestorDepth, MAX_PAGE_DEPTH } fr
 import { noteNameOf, rewriteWikilinks, detectVaultDegradations, canvasDegradations, walkNodes, vaultAttachments, isIgnoredPath, convertVaultCallouts, isExcalidrawNote, convertExcalidrawNote } from './obsidian.js'
 import { looksLikeNotionExport, splitNotionName, notionFolderName, parseCsv, csvToMarkdownTable, databaseDegradation, rewriteNotionLinks } from './notion.js'
 import { looksLikeConfluenceExport, confluenceHtmlToMarkdown } from './confluence.js'
+import { linkKey } from './shared.js'
 import { looksLikeDocmostExport, parseDocmostManifest, collapseEmptySegments, splitDocmostTitle, rewriteDocmostLinks, absolutizeAttachmentRefs, docmostKey, iconDegradation, DOCMOST_MANIFEST } from './docmost.js'
 import type { DocmostLinkMaps } from './docmost.js'
 import { looksLikeOutlineExport, rewriteOutlineLinks, outlineKey, outlineDocIdOf, outlineLinkTargets, safeDecodeOnce } from './outline.js'
@@ -97,6 +98,8 @@ export interface ImportNode {
   excalidrawNote?: boolean
   /** The `slugId` a Docmost manifest gives this page, which its full-URL links point at. */
   docmostSlug?: string | null
+  /** True when the source had no file for this page. Links do not resolve to it. */
+  synthetic?: boolean
   /** An empty page standing for a folder of the source. Published only when a page under it is. */
   folder?: boolean
   /** The Outline document id this node came from, for links written as `/doc/<slug>-<id>`. */
@@ -184,7 +187,7 @@ function addFolderPages(
     }
     nodeByDir.set(folder, {
       dir: folder, title: folderNameOf ? baseName(folder).replace(PARTIAL_ID, '') : baseName(folder),
-      markdown: '', published: false, oldId: null, attachments: [], children: [], folder: true,
+      markdown: '', published: false, oldId: null, attachments: [], children: [], folder: true, synthetic: true,
     })
     pageDirs.push(folder)
   }
@@ -498,7 +501,7 @@ function reportSourcePageLinks(
     if (m[1]) continue // an image: not a page link, and the attachment passes own it
     const url = m[3]!
     if (/^(https?:|mailto:|#|\/p\/|wks-attachment:)/i.test(url)) continue
-    const known = OUTLINE_DOC_LINK.test(url) || wiki.hrefByName.has(pageKeyOf(url, wiki.node.dir))
+    const known = OUTLINE_DOC_LINK.test(url) || wiki.hrefByName.has(linkKey(pageKeyOf(url, wiki.node.dir)))
     if (!known || seen.has(url)) continue
     seen.add(url)
     report.degraded.push({
@@ -603,16 +606,18 @@ export async function materializeImport(
     const rootDepth = args.parentPageId ? (await ancestorDepth(db.sql, args.parentPageId)) + 1 : 0
     for (const root of ir.roots) await createNode(root, args.parentPageId ?? null, rootDepth)
 
-    // Wikilink maps. Note names match case-insensitively, as in Obsidian. Applied to every source.
-    // Archives without wikilinks are unaffected.
+    // Wikilink maps, keyed by path: `resolveVaultPath` matches names and partial paths against them.
+    // Applied to every source. Archives without wikilinks are unaffected.
     const hrefByName = new Map<string, string>()
     for (const c of created) {
-      // Register both `[[Roadmap]]` and `[[Projects/Roadmap]]` forms. The basename goes first so a
-      // name collision keeps the shallower note, as Obsidian does.
-      const full = c.node.dir.toLowerCase()
-      const base = (c.node.sourceRef ?? noteNameOf(c.node.dir)).toLowerCase()
-      if (base && !hrefByName.has(base)) hrefByName.set(base, `/p/${c.newId}`)
-      if (full && !hrefByName.has(full)) hrefByName.set(full, `/p/${c.newId}`)
+      if (c.node.synthetic) continue
+      const full = linkKey(c.node.dir)
+      if (full) hrefByName.set(full, `/p/${c.newId}`)
+    }
+    // Some dialects give a page a second key its links use.
+    for (const c of created) {
+      const ref = c.node.synthetic ? '' : linkKey(c.node.sourceRef ?? '')
+      if (ref && ref !== linkKey(noteNameOf(c.node.dir)) && !hrefByName.has(ref)) hrefByName.set(ref, `/p/${c.newId}`)
     }
     // Vaults keep attachments in one shared folder, so the embed map spans every node's attachments.
     const embedByName = new Map<string, string>()
@@ -621,7 +626,9 @@ export async function materializeImport(
     for (const c of created) {
       for (const [rel, attId] of c.attByRel) {
         const fileName = rel.slice(rel.lastIndexOf('/') + 1).toLowerCase()
-        if (fileName && !embedByName.has(fileName)) embedByName.set(fileName, `![${fileName}](wks-attachment:${attId})`)
+        // A page's own files are named relative to its folder, shared ones from the root.
+        const path = c.node.dir && rel.startsWith('images/') ? `${c.node.dir}/${rel}` : rel
+        if (fileName) embedByName.set(linkKey(path), `![${fileName}](wks-attachment:${attId})`)
         if (fileName && !attByName.has(fileName)) attByName.set(fileName, attId)
       }
     }

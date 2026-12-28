@@ -22,7 +22,7 @@ let TENANT: string
 
 interface Imported { id: string; title: string; parent: string | null; published: boolean; body: string }
 
-async function importZip(zip: Uint8Array): Promise<{ report: ImportReport; page: (title: string, parent?: string) => Imported; pages: Imported[] }> {
+async function importZip(zip: Uint8Array): Promise<{ report: ImportReport; page: (title: string, parent?: string | null) => Imported; pages: Imported[] }> {
   const [space] = await db.sql<{ id: string }[]>`
     INSERT INTO spaces (id, tenant_id, name) VALUES (gen_random_uuid()::text, ${TENANT}, 'Sample') RETURNING id`
   await writeTuples(fgaClient, [
@@ -41,7 +41,7 @@ async function importZip(zip: Uint8Array): Promise<{ report: ImportReport; page:
     if (r.ydoc) Y.applyUpdate(doc, new Uint8Array(r.ydoc))
     return { ...r, body: doc.getText('content').toString() }
   })
-  const page = (title: string, parent?: string): Imported => {
+  const page = (title: string, parent?: string | null): Imported => {
     const hit = pages.filter((p) => p.title === title && (parent === undefined || p.parent === parent))
     expect(hit, `one page "${title}" under ${parent ?? 'anything'}`).toHaveLength(1)
     return hit[0]!
@@ -72,6 +72,24 @@ describe('the sample vault', () => {
     expect(vault.page('Garden').parent).toBe('Projects')
     expect(vault.page('Projects').published).toBe(true)
     expect(vault.page('Recipes').published).toBe(true)
+  })
+
+  it('resolves links written as a full path, a partial path or a name, and leaves code alone', () => {
+    const home = vault.page('Home', null).body
+    const link = (p: Imported) => `/p/${p.id}`
+    const bread = vault.page('Bread recipe')
+    const plan = vault.page('Garden plan')
+    expect(home).toContain(`[Bread recipe](${link(bread)}), [the loaf](${link(bread)})`)
+    expect(home).toContain(`[Projects/Garden/Garden plan](${link(plan)}).`)
+    expect(home).toContain(`[the beds](${link(plan)})`)
+    expect(home).toContain(`[Projects/Garden/Home](${link(vault.page('Home', 'Garden'))})`)
+    expect(home).toContain(`| [plan](${link(plan)}) | garden |`)
+    expect(home).toContain('[[Not written yet]]')
+    expect(home).toContain('`[[Bread recipe]]`')
+    expect(home).toContain('[[Projects/Garden/Garden plan]] %% not a comment %%')
+    expect(home).toMatch(/!\[kitchen\.png\]\(wks-attachment:/)
+    expect(plan.body).toContain(`[Home](${link(vault.page('Home', null))})`)
+    expect(plan.body).toMatch(/\[The manual\]\(wks-attachment:/)
   })
 })
 
