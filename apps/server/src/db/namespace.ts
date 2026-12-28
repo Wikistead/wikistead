@@ -1,6 +1,6 @@
 import postgres, { type Sql } from 'postgres'
 import type { Tenant } from '@wikistead/types'
-import { pool, reserveTracked } from './pool.js'
+import { pool, releaseOnce, reserveTracked } from './pool.js'
 import type { TenantDb } from './tenant-db.js'
 import { requireAdminUrl } from './admin-url.js'
 
@@ -40,14 +40,10 @@ export async function acquireNamespace(tenant: Tenant): Promise<TenantDb> {
         return fn(txSql as unknown as Sql)
       }) as Promise<T>
     },
-    async release() {
-      try {
-        await reserved`SELECT set_config('search_path', 'public', false)`
-        await reserved`SELECT set_config('app.tenant_id', '', false)`
-      } finally {
-        reserved.release()
-      }
-    },
+    release: releaseOnce(reserved, async () => {
+      await reserved`SELECT set_config('search_path', 'public', false)`
+      await reserved`SELECT set_config('app.tenant_id', '', false)`
+    }),
   }
 }
 
