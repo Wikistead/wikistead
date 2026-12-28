@@ -174,6 +174,18 @@ describe('DOCX', () => {
     expect(p.extraDegradations.filter((d) => /x-emf/.test(d.detail ?? ''))).toHaveLength(1)
   })
 
+  it('names comments, page headers and page footers, which are not part of the text', async () => {
+    const part = (tag: string, inner: string) => strToU8(`<w:${tag} xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${inner}</w:${tag}>`)
+    const kinds = async (rawParts: Record<string, Uint8Array>) =>
+      (await prepareAnyImport(buildDocx({ body: para(run('x')), rawParts }), 'a.docx')).extraDegradations.map((d) => d.params?.kind)
+    expect(await kinds({
+      'word/comments.xml': part('comments', `<w:comment w:id="0">${para(run('Is this right?'))}</w:comment>`),
+      'word/header1.xml': part('hdr', para(run('Confidential'))),
+      'word/footer1.xml': part('ftr', para(run('ACME Ltd'))),
+    })).toEqual(['comments', 'page header', 'page footer'])
+    expect(await kinds({ 'word/comments.xml': part('comments', ''), 'word/footer1.xml': part('ftr', para(run('2'))) })).toEqual([])
+  })
+
   it('uses the file name when there is no dc:title', async () => {
     const p = await prepareAnyImport(buildDocx({ body: para(run('x')) }), 'Minutes-3.docx')
     expect(p.ir.roots[0]!.title).toBe('Minutes-3')

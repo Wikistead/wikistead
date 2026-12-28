@@ -226,7 +226,7 @@ function droppedKind(message: string): string {
 }
 
 async function docxPage(bytes: Uint8Array, stem: string): Promise<ConvertedPage> {
-  // Enforce the unzip caps before mammoth sees anything. The inflated entries are used only for the title.
+  // Enforce the unzip caps before mammoth sees anything. The inflated entries give the title and what mammoth leaves out.
   let entries: Record<string, Uint8Array>
   try {
     entries = streamingUnzip(bytes)
@@ -265,7 +265,22 @@ async function docxPage(bytes: Uint8Array, stem: string): Promise<ConvertedPage>
     page.degraded.push({ node: title, code: 'docxContentDropped',
       what: 'Word content not carried over', detail: m.message, params: { kind } })
   }
+  for (const kind of undrawnParts(entries)) {
+    page.degraded.push({ node: title, code: 'docxContentDropped', what: 'Word content not carried over', detail: kind, params: { kind } })
+  }
   return page
+}
+
+/** Parts of a Word file mammoth leaves out without a message. */
+function undrawnParts(entries: Record<string, Uint8Array>): string[] {
+  const has = (part: RegExp, content: RegExp) =>
+    Object.entries(entries).some(([path, bytes]) => part.test(path) && content.test(strFromU8(bytes)))
+  const words = /<w:t(?: [^>]*)?>[^<]*\p{L}/u
+  return [
+    ...(has(/^word\/comments\.xml$/, /<w:comment[ >]/) ? ['comments'] : []),
+    ...(has(/^word\/header\d*\.xml$/, words) ? ['page header'] : []),
+    ...(has(/^word\/footer\d*\.xml$/, words) ? ['page footer'] : []),
+  ]
 }
 
 /** Map an import failure to the stable code stored on the job row. */
