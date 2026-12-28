@@ -1,6 +1,6 @@
 import { useMail } from "../data/mail-delivery";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { LoadFailed } from "../ui/LoadFailed";
 import { IdCard, SquarePen, Palette, HardDriveDownload, Loader2, Bell, KeyRound, ShieldCheck, Zap, Code, MonitorSmartphone, Upload, Trash2 } from "lucide-react";
@@ -44,6 +44,7 @@ import { useAdminSurfaces } from "../data/queries";
 import { FullPageLoader } from "../ui/FullPageLoader";
 import { notifyProblem, problemToast } from "../data/problem-message";
 import { prepareAvatar } from "./avatar-file";
+import { SettingsRoutes } from "./settings-routes";
 import { Skeleton } from "../ui/Skeleton";
 
 // Personal account settings. The server scopes every read and write to the authenticated member
@@ -699,20 +700,16 @@ function AccountLayout() {
   );
 }
 
-// Nested <Routes> (relative to /settings/account/*) so the module can be lazy-loaded.
+// Routes relative to /settings/account/*, nested here so the module can be lazy-loaded.
 export function AccountRoot() {
   return (
-    <Routes>
-      <Route element={<AccountLayout />}>
-        <Route index element={<ProfileTab />} />
-        <Route path="editor" element={<EditorTab />} />
-        <Route path="theme" element={<ThemeTab />} />
-        <Route path="notifications" element={<NotificationsTab />} />
-        <Route path="api-keys" element={<ApiKeysTab />} />
-        <Route path="security" element={<SecurityTab />} />
-        <Route path="data" element={<DataTab />} />
-        <Route path="*" element={<Navigate to="/settings/account" replace />} />
-      </Route>
-    </Routes>
+    <SettingsRoutes layout={<AccountLayout />} index={<ProfileTab />}>
+      <Route path="editor" element={<EditorTab />} />
+      <Route path="theme" element={<ThemeTab />} />
+      <Route path="notifications" element={<NotificationsTab />} />
+      <Route path="api-keys" element={<ApiKeysTab />} />
+      <Route path="security" element={<SecurityTab />} />
+      <Route path="data" element={<DataTab />} />
+    </SettingsRoutes>
   );
 }

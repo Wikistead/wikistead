@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Building2, ChartColumn, CreditCard, Flag, Gauge, Globe, History as HistoryIcon, KeyRound, Library, Link2, LogIn, Network,
@@ -28,6 +28,7 @@ import { AdminExtensionsTab } from "./AdminExtensionsTab";
 import { AdminModerationTab } from "./AdminModerationTab";
 import { AdminWorkspaceTab } from "./AdminWorkspaceTab";
 import { SettingsShell, SettingsDenied, landingTab, type SettingsTab } from "./SettingsShell";
+import { SettingsRoutes } from "./settings-routes";
 import { useAdminSurfaces, useBranding } from "../data/queries";
 import { FullPageLoader } from "../ui/FullPageLoader";
 import { LoadFailed } from "../ui/LoadFailed";
@@ -187,36 +188,33 @@ function AdminIndexRedirect() {
   return <Navigate to={first.to.replace(/^\/admin\//, "")} replace />;
 }
 
-// AdminRoot renders its own <Routes> (relative to /admin/*) so the console can be lazy-loaded.
+// AdminRoot holds its own routes (relative to /admin/*) so the console can be lazy-loaded.
 export function AdminRoot() {
   return (
-    <Routes>
-      <Route element={<AdminLayout />}>
-        <Route index element={<AdminIndexRedirect />} />
-        <Route path="members" element={<Surface name="members"><MembersPage /></Surface>} />
-        <Route path="spaces" element={<Surface name="spaces"><AdminSpacesTab /></Surface>} />
-        <Route path="branding" element={<Surface name="branding"><TenantBrandingTab /></Surface>} />
-        <Route path="auth" element={<Surface name="auth"><AdminAuthTab /></Surface>} />
-        {/* Where a test sign-in lands, inside the sign-in methods tab it belongs to. */}
-        <Route path="auth/test-result/:resultId" element={<Surface name="auth"><AdminSignInTestResult /></Surface>} />
-        <Route path="api" element={<Surface name="api"><AdminApiTab /></Surface>} />
-        <Route path="webhooks" element={<Surface name="webhooks"><AdminWebhooksTab /></Surface>} />
-        <Route path="audit" element={<Surface name="audit"><AdminAuditTab /></Surface>} />
-        <Route path="analytics" element={<Surface name="analytics"><AdminAnalyticsTab /></Surface>} />
-        <Route path="scim" element={<Surface name="scim"><AdminScimTab /></Surface>} />
-        <Route path="domains" element={<Surface name="domains"><AdminDomainsTab /></Surface>} />
-        <Route path="workspace" element={<Surface name="workspace"><AdminWorkspaceTab /></Surface>} />
-        <Route path="roles" element={<Surface name="roles"><AdminRolesTab /></Surface>} />
-        {/* The embed allowlist is part of the Web publishing & embeds tab, so old links redirect there. */}
-        <Route path="embeds" element={<Navigate to="/admin/public" replace />} />
-        <Route path="public" element={<Surface name="public"><AdminPublicTab /></Surface>} />
-        <Route path="moderation" element={<Surface name="moderation"><AdminModerationTab /></Surface>} />
-        <Route path="billing" element={<Surface name={["usage", "billing"]}><AdminBillingTab /></Surface>} />
-        <Route path="orphan-drafts" element={<Surface name="orphans"><AdminOrphanDraftsTab /></Surface>} />
-        <Route path="ai" element={<Surface name="ai"><AdminAiTab /></Surface>} />
-        <Route path="retention" element={<Surface name="retention"><AdminRetentionTab /></Surface>} />
-        <Route path="extensions" element={<Surface name="extensions"><AdminExtensionsTab /></Surface>} />
-      </Route>
-    </Routes>
+    <SettingsRoutes layout={<AdminLayout />} index={<AdminIndexRedirect />}>
+      <Route path="members" element={<Surface name="members"><MembersPage /></Surface>} />
+      <Route path="spaces" element={<Surface name="spaces"><AdminSpacesTab /></Surface>} />
+      <Route path="branding" element={<Surface name="branding"><TenantBrandingTab /></Surface>} />
+      <Route path="auth" element={<Surface name="auth"><AdminAuthTab /></Surface>} />
+      {/* Where a test sign-in lands, inside the sign-in methods tab it belongs to. */}
+      <Route path="auth/test-result/:resultId" element={<Surface name="auth"><AdminSignInTestResult /></Surface>} />
+      <Route path="api" element={<Surface name="api"><AdminApiTab /></Surface>} />
+      <Route path="webhooks" element={<Surface name="webhooks"><AdminWebhooksTab /></Surface>} />
+      <Route path="audit" element={<Surface name="audit"><AdminAuditTab /></Surface>} />
+      <Route path="analytics" element={<Surface name="analytics"><AdminAnalyticsTab /></Surface>} />
+      <Route path="scim" element={<Surface name="scim"><AdminScimTab /></Surface>} />
+      <Route path="domains" element={<Surface name="domains"><AdminDomainsTab /></Surface>} />
+      <Route path="workspace" element={<Surface name="workspace"><AdminWorkspaceTab /></Surface>} />
+      <Route path="roles" element={<Surface name="roles"><AdminRolesTab /></Surface>} />
+      {/* The embed allowlist is part of the Web publishing & embeds tab, so old links redirect there. */}
+      <Route path="embeds" element={<Navigate to="/admin/public" replace />} />
+      <Route path="public" element={<Surface name="public"><AdminPublicTab /></Surface>} />
+      <Route path="moderation" element={<Surface name="moderation"><AdminModerationTab /></Surface>} />
+      <Route path="billing" element={<Surface name={["usage", "billing"]}><AdminBillingTab /></Surface>} />
+      <Route path="orphan-drafts" element={<Surface name="orphans"><AdminOrphanDraftsTab /></Surface>} />
+      <Route path="ai" element={<Surface name="ai"><AdminAiTab /></Surface>} />
+      <Route path="retention" element={<Surface name="retention"><AdminRetentionTab /></Surface>} />
+      <Route path="extensions" element={<Surface name="extensions"><AdminExtensionsTab /></Surface>} />
+    </SettingsRoutes>
   );
 }

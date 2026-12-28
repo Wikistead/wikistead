@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Navigate, Outlet, Route, useLocation, useNavigate, useOutletContext, useParams, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { BarChart3, FileInput, FileText, Flag, Settings2, Trash2, Upload, Users } from "lucide-react";
 import { AppShell } from "../app/AppShell";
@@ -26,6 +26,7 @@ import { SpaceAnalyticsTab } from "./SpaceAnalyticsTab";
 import { SpacePublicField } from "./SpacePublicField";
 import { SpaceAccessLadder, SpaceWidestRung } from "./SpaceAccessLadder";
 import { SpaceExportSection } from "./SpaceExportSection";
+import { SettingsRoutes } from "./settings-routes";
 import { FullPageLoader } from "../ui/FullPageLoader";
 import { SettingsSection } from "../ui/SettingsSection";
 import { SettingsField } from "../ui/SettingsField";
@@ -301,12 +302,10 @@ function SpaceGeneralTab() {
   );
 }
 
-// Own <Routes> (relative to /spaces/:spaceId/settings/*) so this module can be lazy-loaded.
+// Own routes (relative to /spaces/:spaceId/settings/*), so this module can be lazy-loaded.
 export function SpaceSettingsRoot() {
   return (
-    <Routes>
-      <Route element={<SpaceSettingsLayout />}>
-      <Route index element={<SpaceSettingsIndex />} />
+    <SettingsRoutes layout={<SpaceSettingsLayout />} index={<SpaceSettingsIndex />}>
       <Route path="general" element={<SpaceGeneralTab />} />
       <Route path="members" element={<SpaceMembersTab />} />
       <Route path="pages" element={<SpacePagesTab />} />
@@ -314,7 +313,6 @@ export function SpaceSettingsRoot() {
       <Route path="analytics" element={<SpaceAnalyticsTab />} />
       <Route path="trash" element={<SpaceTrashTab />} />
       <Route path="moderation" element={<SpaceModerationTab />} />
-    </Route>
-    </Routes>
+    </SettingsRoutes>
   );
 }
