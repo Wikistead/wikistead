@@ -224,7 +224,7 @@
   --callout-note: #9198a1;
   --callout-tip: #3fb950;
   --callout-warning: #e3b341;
-  --callout-danger: var(--danger);
+  --callout-danger: var(--state-danger-fg); /* --danger reads 4.44:1 on its own tint */
   /* Everforest dark (medium) hues. */
   --hl-keyword: #e67e80;   /* red */
   --hl-string: #a7c080;    /* green */
@@ -283,6 +283,21 @@
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.45);
     --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+    /* Callout and code highlight hues: the same values as the explicit dark block. */
+    --callout-info: #4493f8;
+    --callout-note: #9198a1;
+    --callout-tip: #3fb950;
+    --callout-warning: #e3b341;
+    --callout-danger: var(--state-danger-fg); /* --danger reads 4.44:1 on its own tint */
+    --hl-keyword: #e67e80;
+    --hl-string: #a7c080;
+    --hl-comment: #859289;
+    --hl-number: #d699b6;
+    --hl-function: #7fbbb3;
+    --hl-type: #dbbc7f;
+    --hl-variable: #d3c6aa;
+    --hl-operator: #e69875;
+    --hl-meta: #83c092;
   }
 }
 
