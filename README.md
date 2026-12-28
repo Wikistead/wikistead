@@ -39,10 +39,12 @@ not a separate editor.
 - **Real vim mode** — a keymap toggle, with ex commands and blockwise visual selection.
 - **Rich blocks that stay Markdown**: Mermaid, Excalidraw, PlantUML (rendered by a service you run, off by default), KaTeX math, tables, callouts, columns, tabs, details, task lists, page transclusion and embeds.
 - **Permissions with real depth** — space-to-page inheritance, per-page overrides, groups and roles, backed by OpenFGA.
+- **Sign-in your way** — password, OIDC single sign-on and passkeys, with two-factor authentication.
 - **Search that can't leak** — hits are filtered by what the viewer may see and confirmed again before they are shown.
 - **History** — revisions, diffs and restore.
 - **Publishing** — pages and spaces can be made public, off by default for the whole tenant.
 - **Comments, mentions, watches and notifications.**
+- **Bring what you have** — import from Confluence, Notion, Obsidian, Docmost, Outline and Word.
 - **Nothing is trapped inside** — export a page as Markdown or HTML, or a whole space as an archive you can import back.
 - **An API and an MCP endpoint** — scoped API keys, and assistants that read and write pages under the same permission checks a person gets.
 - **Multi-tenant** — one deployment serves many tenants, isolated at the database.
