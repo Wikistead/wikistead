@@ -17,7 +17,7 @@ import { resolveRevisionRetention } from '../revision-retention.js'
 import { requireAdminUrl } from '../db/admin-url.js'
 import { exitUnlessPrimary } from '../site-gate.js'
 import { resolveTenantPlan, TENANT_PLAN_COLUMNS, type TenantPlanRow } from '../plan.js'
-import { bootErrorTracking } from '@wikistead/hooks'
+import { bootErrorTracking, captureError } from '@wikistead/hooks'
 
 const DEFAULT_GRACE_SECONDS = 24 * 60 * 60
 const REVISION_PREFIX = 'revisions/'
@@ -58,7 +58,7 @@ export async function runRevisionGc(
   sql: postgres.Sql,
   storage: StorageDriver,
   opts: { graceSeconds?: number; now?: number } = {},
-): Promise<{ marked: number; deleted: number }> {
+): Promise<{ marked: number; deleted: number; failed: number }> {
   const grace = opts.graceSeconds ?? DEFAULT_GRACE_SECONDS
   const now = opts.now ?? Date.now()
 
@@ -82,6 +82,7 @@ export async function runRevisionGc(
   // Stage 2: resolve each existing candidate.
   const candidates = await sql<{ ydoc_key: string; first_seen: Date }[]>`SELECT ydoc_key, first_seen FROM revision_gc_candidates`
   let deleted = 0
+  let failed = 0
   for (const c of candidates) {
     if (!orphanNow.has(c.ydoc_key)) {
       // Live again, or already gone: un-mark.
@@ -90,12 +91,19 @@ export async function runRevisionGc(
     }
     // Still orphaned: delete once past the grace window.
     if (c.first_seen.getTime() <= now - grace * 1000) {
-      await storage.deleteObject(c.ydoc_key).catch(() => {}) // idempotent
+      try {
+        await storage.deleteObject(c.ydoc_key) // idempotent
+      } catch (err) {
+        captureError(err, { worker: 'revisions-gc', level: 'warning' }) // the mark stays, so it is retried
+        console.error(`revisions:gc: failed to delete ${c.ydoc_key}, will retry next run`)
+        failed++
+        continue
+      }
       await sql`DELETE FROM revision_gc_candidates WHERE ydoc_key = ${c.ydoc_key}`
       deleted++
     }
   }
-  return { marked: orphanNow.size, deleted }
+  return { marked: orphanNow.size, deleted, failed }
 }
 
 // Retention by age: for tenants with a days cutoff, delete revisions older than `effectiveDays + 30` days
@@ -170,8 +178,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.log(`revisions:gc — retention: ${r.tenantsScanned} tenant(s) scanned, ${r.deletedRows} revision row(s) deleted, ${r.failedTenantIds.length} tenant(s) failed${r.failedTenantIds.length ? ': ' + r.failedTenantIds.join(', ') : ''}`)
       if (r.failedTenantIds.length) process.exitCode = 1
     }
-    const { marked, deleted } = await runRevisionGc(adminPool, new LogicalStorageDriver())
-    console.log(`revisions:gc — ${marked} orphan candidate(s) seen, ${deleted} deleted`)
+    const { marked, deleted, failed } = await runRevisionGc(adminPool, new LogicalStorageDriver())
+    console.log(`revisions:gc — ${marked} orphan candidate(s) seen, ${deleted} deleted, ${failed} failed`)
+    if (failed) process.exitCode = 1
   } finally {
     await adminPool.end()
     // The registry read uses the app-role pool, which must be ended too or the process lingers.
