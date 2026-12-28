@@ -2067,7 +2067,7 @@
     "stateNoHost": "niet getoond op dit oppervlak",
     "stateHidden": "kan niet worden getoond",
     "stateInvalid": "de bron is ongeldig",
-    "stateUnreachable": "kon de rendering-engine niet bereiken",
+    "stateUnreachable": "kon niet worden geladen",
     "stateDisabled": "uitgeschakeld in deze werkruimte",
     "name": {
       "embed": "insluiting",

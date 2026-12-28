@@ -1,4 +1,5 @@
 import i18n from "../../i18n";
+import { isChunkLoadError } from "../../lib/chunk-error";
 import { clearLoading, failedNotice, recallSize, showLoading, type LoadingShape } from "../../ui/loading-block";
 import { findDirectiveMacro, findFenceMacro, type Macro } from "./registry";
 
@@ -15,7 +16,7 @@ export type MacroPlaceholderState =
   | "hidden"
   /** Source doesn't parse. */
   | "invalid"
-  /** Renderer unreachable. */
+  /** It could not be fetched or rendered this time. */
   | "unreachable"
   /** Extension switched off, so its source is shown. */
   | "disabled";
@@ -90,13 +91,19 @@ export function showMacroLoading(el: HTMLElement, macro: Macro | string, key?: s
   showLoading(el, { shape: macroLoadingShape(macro), label: macroPlaceholder(macro, "loading"), height: key === undefined ? undefined : recallSize(key)?.height });
 }
 
-/** "Could not be shown", with a retry, named for `macro`. */
-export function macroFailed(macro: Macro | string, retry?: () => void): HTMLElement {
-  return failedNotice(macroPlaceholder(macro, "unreachable"), retry && { label: i18n.t("common.loadRetry"), run: retry });
+/**
+ * "Could not be loaded", with a retry, named for `macro`. When what failed is the app's own code, the
+ * button reloads the page instead: the browser will not fetch it again.
+ */
+export function macroFailed(macro: Macro | string, retry?: () => void, cause?: unknown): HTMLElement {
+  const action = isChunkLoadError(cause)
+    ? { label: i18n.t("errorBoundary.reload"), run: () => window.location.reload() }
+    : retry && { label: i18n.t("common.loadRetry"), run: retry };
+  return failedNotice(macroPlaceholder(macro, "unreachable"), action);
 }
 
-export function showMacroFailed(el: Element, macro: Macro | string, retry: () => void): void {
-  el.replaceChildren(macroFailed(macro, retry));
+export function showMacroFailed(el: Element, macro: Macro | string, retry: () => void, cause?: unknown): void {
+  el.replaceChildren(macroFailed(macro, retry, cause));
   el.setAttribute(PLACEHOLDER_ATTR, "unreachable");
 }
 export { clearLoading };

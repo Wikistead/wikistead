@@ -2053,7 +2053,7 @@
     "stateNoHost": "此界面不显示此内容",
     "stateHidden": "无法显示",
     "stateInvalid": "来源无效",
-    "stateUnreachable": "无法访问渲染引擎",
+    "stateUnreachable": "无法加载",
     "stateDisabled": "已在此工作区中关闭",
     "name": {
       "embed": "嵌入内容",

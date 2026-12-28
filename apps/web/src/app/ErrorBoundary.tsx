@@ -1,15 +1,10 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../ui/Button";
+import { isChunkLoadError } from "../lib/chunk-error";
 
 // Catches render errors, most often a lazy chunk that is gone after a new release while the tab stayed
 // open. Without it the page goes blank. Used at the root (main.tsx) and around the lazy routes.
-// Chunk-load failures are recognised by message, since browsers throw plain Errors with their own wording.
-function isChunkLoadError(error: unknown): boolean {
-  // raw-error-ok: matched against the browsers' chunk-failure wording, never shown to the user
-  const text = error instanceof Error ? `${error.name} ${error.message}` : String(error);
-  return /dynamically imported module|failed to fetch dynamically|loading chunk|importing a module script failed|chunkloaderror/i.test(text);
-}
 
 export const ROOT_TEST_ID = "app-error-boundary";
 

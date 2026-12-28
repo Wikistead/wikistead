@@ -2067,7 +2067,7 @@
     "stateNoHost": "no se muestra en esta superficie",
     "stateHidden": "no se puede mostrar",
     "stateInvalid": "la fuente no es válida",
-    "stateUnreachable": "no se pudo alcanzar el motor de renderizado",
+    "stateUnreachable": "no se pudo cargar",
     "stateDisabled": "desactivado en este espacio de trabajo",
     "name": {
       "embed": "incrustación",

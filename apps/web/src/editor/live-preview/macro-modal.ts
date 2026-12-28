@@ -133,9 +133,9 @@ export function openMacroModal(
       pending.remove();
       getBody = () => c.getBody();
       frame.onMounted(() => { presence?.set(null); c.destroy(); session?.destroy(); });
-    }, () => {
+    }, (err) => {
       pending.remove();
-      frame.content.appendChild(macroFailed(macro, mountEditor));
+      frame.content.appendChild(macroFailed(macro, mountEditor, err));
       // Closing from the failed state still releases the room.
       frame.onMounted(() => { presence?.set(null); session?.destroy(); });
     });

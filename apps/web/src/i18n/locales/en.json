@@ -2067,7 +2067,7 @@
     "stateNoHost": "not shown on this surface",
     "stateHidden": "cannot be shown",
     "stateInvalid": "the source is not valid",
-    "stateUnreachable": "could not reach the renderer",
+    "stateUnreachable": "could not be loaded",
     "stateDisabled": "turned off in this workspace",
     "name": {
       "embed": "embed",

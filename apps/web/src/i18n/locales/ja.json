@@ -2034,7 +2034,7 @@
     "stateNoHost": "この画面では表示されません",
     "stateHidden": "表示できません",
     "stateInvalid": "書き方に誤りがあります",
-    "stateUnreachable": "描画サービスに接続できませんでした",
+    "stateUnreachable": "読み込めませんでした",
     "stateDisabled": "このワークスペースではオフになっています",
     "name": {
       "embed": "埋め込み",
