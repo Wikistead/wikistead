@@ -6,6 +6,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { deprecatedAlias } from '../api-version.js'
 import type { OpenFgaClient } from '@openfga/sdk'
 import { check, checkRelation, checkMemberAccess, filterAuthorized, writeTuples, deleteTuples, deleteObjectTuples, readObjectTuples, readObjectTuplesPage, readUserTuplesByType, requireTenantAdmin, isAlreadyConverged, runInAuthzScope, SYSTEM_SCOPE, currentAuthzScope } from '@wikistead/authz'
+import { addGrants, removeGrants } from '../remove-grant.js'
 import { emit } from '@wikistead/events'
 import { getCachedTitleDict, setCachedTitleDict, titleDictGeneration, beginTitleDictFill, endTitleDictFill } from '../title-dict-cache.js'
 import { getTreeConfirm, setTreeConfirm, getCachedBadge, setCachedBadge, invalidatePageBadge } from '../tree-confirm-cache.js'
@@ -1272,9 +1273,8 @@ export async function unsetPagePrivate(
     }
     const os: string[] = []
     for (const id of subtree) os.push(await enqueueOutbox(tx, { tenantId: args.tenantId, pageId: id, operation: 'upsert' }))
-    // Delete each marker separately: a legacy page has only user:*, and a batch delete with a missing
-    // tuple fails entirely.
-    await Promise.all(PRIVATE_MARKERS(args.pageId).map((m) => deleteTuples(fga, [m]).catch(() => {})))
+    // A failure rolls back the audit row and outbox entries. A legacy page has only user:*.
+    await removeGrants(fga, PRIVATE_MARKERS(args.pageId))
     return os
   })
   subtree.forEach((id, i) => processOutboxAsync(driver, oids[i]!, { tenantId: args.tenantId, pageId: id, operation: 'upsert' }))
@@ -1320,11 +1320,11 @@ export async function setPageFrozen(
     if (args.plan !== undefined) {
       await auditIfEntitled(tx, { id: args.tenantId, plan: args.plan }, { actor: `user:${args.userId}`, action: 'page.frozen', target: `page:${args.pageId}` })
     }
-    // Write the new level before clearing the other: if the deletes fail, both levels resolve to the
-    // stricter full lock.
-    await writeTuples(fga, args.level === 'full' ? FROZEN_MARKERS(args.pageId) : FROZEN_GUESTS_MARKERS(args.pageId))
+    // Write the new level before clearing the other: if a delete fails, the request fails with the page
+    // at least as locked as asked. The write tolerates markers an earlier failed attempt left.
+    await addGrants(fga, args.level === 'full' ? FROZEN_MARKERS(args.pageId) : FROZEN_GUESTS_MARKERS(args.pageId))
     const other = args.level === 'full' ? FROZEN_GUESTS_MARKERS(args.pageId) : FROZEN_MARKERS(args.pageId)
-    await Promise.all(other.map((m) => deleteTuples(fga, [m]).catch(() => {})))
+    await removeGrants(fga, other)
   })
   invalidatePageBadge(args.tenantId, args.pageId)
   emit({ type: 'page.frozen', tenantId: args.tenantId, pageId: args.pageId, level: args.level, actorId: args.userId })
@@ -1340,10 +1340,7 @@ export async function unsetPageFrozen(
     if (args.plan !== undefined) {
       await auditIfEntitled(tx, { id: args.tenantId, plan: args.plan }, { actor: `user:${args.userId}`, action: 'page.unfrozen', target: `page:${args.pageId}` })
     }
-    // Separately, as in unsetPagePrivate.
-    await Promise.all(
-      [...FROZEN_MARKERS(args.pageId), ...FROZEN_GUESTS_MARKERS(args.pageId)].map((m) => deleteTuples(fga, [m]).catch(() => {})),
-    )
+    await removeGrants(fga, [...FROZEN_MARKERS(args.pageId), ...FROZEN_GUESTS_MARKERS(args.pageId)])
   })
   invalidatePageBadge(args.tenantId, args.pageId)
   emit({ type: 'page.unfrozen', tenantId: args.tenantId, pageId: args.pageId, actorId: args.userId })
@@ -1380,7 +1377,7 @@ export async function setPagePublic(
   // and if so remove the grant so private always wins.
   if (await isEffectivelyPrivate(fga, args.pageId)) {
     // A failed delete leaves the private page world-readable, so it propagates instead of the 409.
-    await deleteTuples(fga, [PUBLIC_GRANT(args.pageId)]).catch((e) => { if (!isAlreadyConverged(e)) throw e })
+    await removeGrants(fga, [PUBLIC_GRANT(args.pageId)])
     throw Object.assign(new Error('a private page cannot be made public'), { statusCode: 409 })
   }
   processOutboxAsync(driver, oid, { tenantId: args.tenantId, pageId: args.pageId, operation: 'upsert' })
@@ -1405,7 +1402,7 @@ export async function unsetPagePublic(
     await fanOutFeedEvent(tx, { tenantId: args.tenantId, eventType: 'page.made_non_public', pageId: args.pageId, spaceId: pg?.space_id ?? null, actor: `user:${args.userId}`, publishedAt: pg?.published_at ?? null })
     // Only "already absent" is ignored. Any other failure leaves the page public, so it propagates
     // and rolls back the audit row and outbox entry.
-    await deleteTuples(fga, [PUBLIC_GRANT(args.pageId)]).catch((e) => { if (!isAlreadyConverged(e)) throw e })
+    await removeGrants(fga, [PUBLIC_GRANT(args.pageId)])
     return o
   })
   processOutboxAsync(driver, oid, { tenantId: args.tenantId, pageId: args.pageId, operation: 'upsert' })
@@ -2782,13 +2779,9 @@ export async function trashPage(
     SELECT id FROM pages WHERE id = ANY(${subtree}) AND deleted_root_id IS NULL
   `).map((r) => r.id)
   if (fresh.length === 0) return
-  for (const id of fresh) {
-    await writeTuples(fga, TRASHED_MARKERS(id)).catch((e) => {
-      // Only an existing tuple is tolerated. Not the generic invalid-input code, which a model
-      // mismatch also returns. Ignoring that would trash the row without revoking access.
-      if (!isAlreadyConverged(e)) throw e
-    })
-  }
+  // Only an existing tuple is tolerated. Not the generic invalid-input code, which a model mismatch
+  // also returns. Ignoring that would trash the row without revoking access.
+  for (const id of fresh) await addGrants(fga, TRASHED_MARKERS(id))
   try {
     const outboxIds: { id: string; pageId: string }[] = []
     await db.tx(async (tx) => {
@@ -2802,8 +2795,11 @@ export async function trashPage(
     })
     for (const o of outboxIds) processOutboxAsync(driver, o.id, { tenantId: meta.tenant_id, pageId: o.pageId, operation: 'delete' })
   } catch (e) {
-    // Best-effort compensation. The operation stays retryable either way.
-    for (const id of fresh) await deleteTuples(fga, TRASHED_MARKERS(id)).catch(() => {})
+    // Best-effort compensation. The request fails either way. A marker left behind is logged, since the
+    // page stays hidden until the trash request is repeated.
+    await removeGrants(fga, fresh.flatMap(TRASHED_MARKERS)).catch((err) => {
+      console.error('[trashPage] the page is hidden but not in the trash: its markers could not be removed', { pageId: args.pageId, err })
+    })
     throw e
   }
   emit({ type: 'page.trashed', tenantId: meta.tenant_id, pageId: args.pageId, actorId: args.userId })
@@ -2848,11 +2844,8 @@ export async function restorePage(
       if (!r.published_at) continue
       outboxIds.push({ id: await enqueueOutbox(tx, { tenantId: tenant.id, pageId: r.id, operation: 'upsert' }), pageId: r.id })
     }
-    for (const r of rows) {
-      // Already gone is fine. Anything else aborts, or the page would leave the trash listing while
-      // still invisible.
-      await deleteTuples(fga, TRASHED_MARKERS(r.id)).catch((e) => { if (!isAlreadyConverged(e)) throw e })
-    }
+    // A failure aborts, or the page would leave the trash listing while still invisible.
+    await removeGrants(fga, rows.flatMap((r) => TRASHED_MARKERS(r.id)))
     return { reparented, outboxIds }
   })
   for (const o of outboxIds) processOutboxAsync(driver, o.id, { tenantId: tenant.id, pageId: o.pageId, operation: 'upsert' })
