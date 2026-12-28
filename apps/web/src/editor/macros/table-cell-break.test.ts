@@ -43,7 +43,7 @@ const shown = (el: HTMLElement): string => {
   return el.textContent!.replace(/\u200b/g, "");
 };
 
-describe.each(Object.entries(surfaces))("<br> in a table cell: %s", (_name, render) => {
+describe.each(Object.entries(surfaces))("<br> in a table cell: %s", (name, render) => {
   it.each([
     ["a<br>b", "a⏎b"],
     ["a<br/>b<br />c<BR>d", "a⏎b⏎c⏎d"],
@@ -51,7 +51,7 @@ describe.each(Object.entries(surfaces))("<br> in a table cell: %s", (_name, rend
     ["- a<br>- b", "- a⏎- b"],
     ["**a<br>b**", "a⏎b"],
     ["`a<br>b`", "a<br>b"],
-    ["\\<br>", "\\<br>"],
+    ["\\<br>", name === "cell editor" ? "\\<br>" : "<br>"],
     ["<br onclick=alert(1)>", "<br onclick=alert(1)>"],
     ["<b>x</b><img src=x onerror=alert(1)>", "<b>x</b><img src=x onerror=alert(1)>"],
   ])("%s", (cell, want) => {

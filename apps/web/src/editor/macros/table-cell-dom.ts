@@ -23,7 +23,7 @@ const sources = new WeakMap<HTMLElement, CellSource>();
 // Everything not listed here is an atom, including whatever the renderer learns to draw later.
 const EDITABLE_ROLES = new Set<string>(["em", "strong", "s", "mark", "link", "inlineCode"]);
 
-// The text of a cell. `editing` locks the atoms, so the caret steps over them.
+// The text of a cell. `editing` locks the atoms, so the caret steps over them, and keeps backslashes.
 export function renderCellFragment(text: string, editing = false): DocumentFragment {
   const drawn: HTMLElement[] = [];
   const frag = renderCellMarkdownToDom(text, (el, source, role, data) => {
@@ -32,7 +32,7 @@ export function renderCellFragment(text: string, editing = false): DocumentFragm
     if (editing && !editable) el.setAttribute("contenteditable", "false");
     sources.set(el, { ...source, editable, inner: "" });
     drawn.push(el);
-  });
+  }, editing);
   // Children first, since a parent's content includes their source.
   for (const el of drawn.reverse()) sources.get(el)!.inner = cellElToText(el);
   if (editing) {
