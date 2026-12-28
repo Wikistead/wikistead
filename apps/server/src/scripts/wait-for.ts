@@ -10,6 +10,7 @@
 //   model       the API server has created the OpenFGA store and written its model
 //
 // It exits 1 with the last error once the timeout (default 300 seconds, for all conditions together) is over.
+import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import postgres from 'postgres'
 import { bootErrorTracking } from '@wikistead/hooks'
@@ -106,7 +107,7 @@ export async function waitFor(
 }
 
 // CLI entry, which stays inert when a test imports the module.
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
   await bootErrorTracking('job:wait-for')
   const args = process.argv.slice(2)
   const timeout = args.find((a) => a.startsWith('--timeout='))
