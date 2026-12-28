@@ -26,6 +26,8 @@ images, and restart the proxy at the end, as the guide says.
   deleted, stays private. A page under a private page can no longer be published to the web.
 - **Unpublished drafts.** The real-time editing server now only admits people who can edit the page.
   Readers see the published version, as before.
+- **Word files.** A specially made Word file could get past the import size limits and make the server run
+  out of memory. Only the parts that passed the limits are converted now.
 - **Files in a draft.** A file attached while editing stays as private as the draft. Readers, share-link
   guests and visitors to a public page can only list and download the files a published page uses.
 - **Paused seats.** A member whose seat is paused loses access at once, including in tabs that are

@@ -4,10 +4,10 @@
 //   Markdown -> `<stem>.md` verbatim.
 //   HTML     -> sanitized, converted to Markdown as `<stem>/index.md`, plus `<stem>/images/<n>.<ext>`
 //               for embedded `data:` raster images.
-//   DOCX     -> size-checked by `streamingUnzip`, converted by mammoth in a worker (./docx.ts), then
-//               the HTML path.
+//   DOCX     -> unpacked by `streamingUnzip` under the size limits, packed again, converted by mammoth
+//               in a worker (./docx.ts), then the HTML path.
 // The type is decided by content. The file name only breaks ties.
-import { unzipSync, strFromU8, strToU8 } from 'fflate'
+import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate'
 import { sanitizeExportHtml } from '../render/sanitize.js'
 import { htmlToMarkdown, parseHtml, genericHtmlDialect, embeddedDegradation, EMBEDDED_TAGS } from './html-to-markdown.js'
 import { escapeText, linkTarget } from './html-inline.js'
@@ -226,18 +226,23 @@ function droppedKind(message: string): string {
 }
 
 async function docxPage(bytes: Uint8Array, stem: string): Promise<ConvertedPage> {
-  // Enforce the unzip caps before mammoth sees anything. The inflated entries give the title and what mammoth leaves out.
-  let entries: Record<string, Uint8Array>
+  // A ZIP can be built so that two readers find different content in it. mammoth therefore never gets the
+  // uploaded bytes, only a new archive of the parts that were unpacked here under the size limits.
+  let title = stem
+  let undrawn: string[]
+  let checked: Uint8Array
   try {
-    entries = streamingUnzip(bytes)
+    const entries = streamingUnzip(bytes)
+    title = docxTitle(entries) ?? stem
+    undrawn = undrawnParts(entries)
+    checked = zipSync(entries, { level: 0 })
   } catch (e) {
     if (e instanceof ImportTooLargeError) throw e
     throw new ImportFileError('docx_unreadable', `the Word file could not be read: ${e instanceof Error ? e.message : String(e)}`)
   }
-  const title = docxTitle(entries) ?? stem
   let converted
   try {
-    converted = await convertDocxInWorker(bytes)
+    converted = await convertDocxInWorker(checked)
   } catch (e) {
     if (e instanceof DocxConversionError) {
       throw e.failure === 'timed_out'
@@ -265,7 +270,7 @@ async function docxPage(bytes: Uint8Array, stem: string): Promise<ConvertedPage>
     page.degraded.push({ node: title, code: 'docxContentDropped',
       what: 'Word content not carried over', detail: m.message, params: { kind } })
   }
-  for (const kind of undrawnParts(entries)) {
+  for (const kind of undrawn) {
     page.degraded.push({ node: title, code: 'docxContentDropped', what: 'Word content not carried over', detail: kind, params: { kind } })
   }
   return page
