@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { colorFromString, initials } from "./avatar";
+import { colorFromString, colorHexFromString, initials } from "./avatar";
 
 describe("colorFromString", () => {
   it("is deterministic, giving the same seed the same colour", () => {
@@ -10,6 +10,10 @@ describe("colorFromString", () => {
   });
   it("always yields a parseable hsl() with readable lightness", () => {
     expect(colorFromString("anything")).toMatch(/^hsl\(\d{1,3} 58% 45%\)$/);
+  });
+  it("gives a member one colour whether held as the bare sub or as user:<sub>", () => {
+    expect(colorFromString("user:wlocal_42")).toBe(colorFromString("wlocal_42"));
+    expect(colorHexFromString("user:wlocal_42")).toBe(colorHexFromString("wlocal_42"));
   });
   it("never throws on empty input", () => {
     expect(colorFromString("")).toMatch(/^hsl\(/);
