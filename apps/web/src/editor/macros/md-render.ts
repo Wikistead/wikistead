@@ -493,7 +493,7 @@ class DomSink implements MdSink {
       key: `img:${args.id}`,
       label: macroPlaceholder(name, "loading"),
       sibling: true,
-      failure: { message: macroPlaceholder(name, "unreachable"), retry: { label: i18n.t("common.loadRetry"), run: load } },
+      failure: { sentence: macroPlaceholder(name, "unreachable"), retry: { label: i18n.t("common.loadRetry"), run: load } },
     });
     img.addEventListener("error", () => loading.failed());
     load();
