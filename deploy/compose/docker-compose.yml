@@ -213,6 +213,19 @@ services:
       EXTENSION_TRUSTED_KEYS:
       EXTENSION_FRAME_ORIGIN:
       EXTENSION_MAX_PACKAGE_BYTES:
+      # An identity provider on a private address.
+      OIDC_ALLOW_PRIVATE_ISSUER:
+      AI_ALLOW_CUSTOM_ENDPOINT:
+      WKS_SINGLE_TENANT_SLUG:
+      # Monitoring. Metrics are served on their own port, which this file does not publish.
+      METRICS_TOKEN:
+      METRICS_PORT:
+      OTEL_EXPORTER_OTLP_ENDPOINT:
+      OTEL_EXPORTER_OTLP_HEADERS:
+      OTEL_SERVICE_NAME:
+      SENTRY_DSN:
+      SENTRY_ENVIRONMENT:
+      GIT_SHA:
     volumes:
       - web-shell:/shell:ro
     healthcheck:
@@ -251,6 +264,9 @@ services:
       OPENFGA_API_URL: http://openfga:8080
       OPENFGA_STORE_ID: ${OPENFGA_STORE_ID:-}
       GUEST_TOKEN_SECRET: ${GUEST_TOKEN_SECRET}
+      SENTRY_DSN:
+      SENTRY_ENVIRONMENT:
+      GIT_SHA:
     depends_on:
       server: { condition: service_healthy }
     restart: unless-stopped

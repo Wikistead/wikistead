@@ -7,6 +7,11 @@ Notable changes to Wikistead, newest first.
 This release fixes two ways to damage a page's text and several permission problems. Updating is
 recommended for everyone.
 
+### Before you upgrade
+
+If a script sends your identity provider's token as `Authorization: Bearer`, create an API key and use
+that instead. Without this it gets a 401. Scripts that already use an API key need no change.
+
 ### Security
 
 - **Sign-in connections.** Changing the provider, client or claims of an existing connection, and
@@ -26,6 +31,10 @@ recommended for everyone.
   text after that block could be deleted too.
 - A page that had been edited for a long time could show its whole text twice after a tab left open
   reconnected, for example when a computer woke from sleep. Reconnecting no longer duplicates the text.
+- The compose bundle ignored several settings that the self-hosting guide says to put in `.env`. It now
+  passes them on: an identity provider on a private address (`OIDC_ALLOW_PRIVATE_ISSUER`), your own AI
+  endpoint (`AI_ALLOW_CUSTOM_ENDPOINT`), metrics, tracing and error reports. `.env.example` lists them.
+- The guide gave a PlantUML address that did not work with the apps profile.
 
 ### Removed
 
@@ -36,18 +45,18 @@ recommended for everyone.
   which had no effect. Add an identity provider in the admin console, under "Sign-in connections".
   Keep `OIDC_SECRET_ENC_KEY`: it is still required.
 
-### Upgrading
+### After you upgrade
 
-1. If a script sends your identity provider's token as `Authorization: Bearer`, create an API key and
-   use that instead. Without this it gets a 401.
-2. Update as usual. There is no database migration.
-3. With the server running, check the page tree once. This only reports:
+Follow [Upgrading](docs/self-hosting.md#upgrading), including the step that downloads the new
+`docker-compose.yml`. There is no database migration. Then, with the server running:
+
+1. Check the page tree once. This only reports:
    `docker compose run --rm server node dist/scripts/page-parents-repair.js`
    With Helm: `kubectl -n <namespace> exec deploy/<release>-server -- node dist/scripts/page-parents-repair.js`
-4. If it lists anything under "repair", run the same command again with `--apply`. Review the entries
+2. If it lists anything under "repair", run the same command again with `--apply`. Review the entries
    marked "report only" yourself: a page that is already public under a private page stays public until
    you change it.
-5. Reload any page that was already open in a browser.
+3. Reload any page that was already open in a browser.
 
 A page whose text was already doubled or cut is not changed by the update: restore an earlier version
 from its history.

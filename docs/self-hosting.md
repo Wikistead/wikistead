@@ -131,7 +131,8 @@ pnpm dev:up          # docker compose up -d + first-run bootstrap (idempotent):
                      #   - pins OPENFGA_STORE_ID / OPENFGA_MODEL_ID into .env
 docker compose --profile apps up -d --build   # web, server, collab and the reverse proxy
 # optional: server-side PlantUML rendering
-docker compose --profile diagrams up -d       # Kroki; set PLANTUML_RENDER_URL=http://localhost:8005
+# set PLANTUML_RENDER_URL=http://kroki:8000/ in .env and run the line above again, then:
+docker compose --profile diagrams up -d       # Kroki
 ```
 
 Open **https://dev.localhost**.
