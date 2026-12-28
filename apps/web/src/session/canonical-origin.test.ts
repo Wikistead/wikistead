@@ -9,6 +9,7 @@ let meCanonical: string | null | undefined = "https://wiki.acme.example";
 
 vi.mock("../data/apiClient", () => ({
   assetUrl: (p: string) => p,
+  SEAT_PAUSED_EVENT: "wks:seat-paused",
   apiFetch: vi.fn(async (path: string) => {
     if (path === "/auth/me") return { sub: "s1", tenantId: "t1", isAdmin: false, displayName: "a", picture: null, ...(meCanonical === undefined ? {} : { canonicalOrigin: meCanonical }) };
     if (path === "/auth/collab-token") return { token: "header.e30.sig", expiresInSeconds: 300 };

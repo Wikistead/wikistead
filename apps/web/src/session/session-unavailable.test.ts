@@ -17,6 +17,7 @@ vi.mock("../data/apiClient", () => ({
     return authMe(path, bearer, init);
   },
   assetUrl: (p: string) => p,
+  SEAT_PAUSED_EVENT: "wks:seat-paused",
 }));
 
 const { SessionProvider, useSession } = await import("./SessionProvider");

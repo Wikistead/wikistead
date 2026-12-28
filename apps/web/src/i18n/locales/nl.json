@@ -3313,5 +3313,11 @@
     "metaAuthentik": "Plak https://<authentik-host>/application/saml/<application-slug>/metadata/ of de XML die je van de pagina van de provider hebt gedownload.",
     "metaKeycloak": "Plak https://<keycloak-host>/realms/<realm>/protocol/saml/descriptor.",
     "metaCustom": "Plak de metadata-URL van je provider of de volledige metadata-XML."
+  },
+  "seatPaused": {
+    "title": "Je plek in {{workspace}} is gepauzeerd",
+    "body": "Het abonnement van de werkruimte heeft minder plekken dan leden. Er is niets van jou verwijderd. Een beheerder kan je plek herstellen.",
+    "signOut": "Afmelden",
+    "stillTitle": "Wat je nog kunt doen"
   }
 }

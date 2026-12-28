@@ -3313,5 +3313,11 @@
     "metaAuthentik": "Cole https://<authentik-host>/application/saml/<application-slug>/metadata/ ou o XML baixado da página do provedor.",
     "metaKeycloak": "Cole https://<keycloak-host>/realms/<realm>/protocol/saml/descriptor.",
     "metaCustom": "Cole a URL de metadados do seu provedor ou o XML de metadados inteiro."
+  },
+  "seatPaused": {
+    "title": "Seu assento em {{workspace}} está pausado",
+    "body": "O plano do espaço de trabalho tem menos assentos do que membros. Nada seu foi excluído. Um administrador pode devolver seu assento.",
+    "signOut": "Sair",
+    "stillTitle": "O que você ainda pode fazer"
   }
 }

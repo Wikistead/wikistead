@@ -3281,5 +3281,11 @@
     "metaAuthentik": "https://<Authentik のホスト>/application/saml/<アプリケーションのスラッグ>/metadata/ を貼り付けます。プロバイダーの画面からダウンロードした XML でもかまいません。",
     "metaKeycloak": "https://<Keycloak のホスト>/realms/<レルム名>/protocol/saml/descriptor を貼り付けます。",
     "metaCustom": "IdP のメタデータの URL か、メタデータ XML の全体を貼り付けます。"
+  },
+  "seatPaused": {
+    "title": "{{workspace}} の利用が一時停止されています",
+    "body": "ワークスペースのプランの席数より、メンバーの人数が多くなっています。あなたのデータは何も削除されていません。管理者が席を戻すと、また使えるようになります。",
+    "signOut": "サインアウト",
+    "stillTitle": "今できること"
   }
 }

@@ -3314,5 +3314,11 @@
     "metaAuthentik": "Paste https://<authentik-host>/application/saml/<application-slug>/metadata/, or the XML downloaded from the provider's page.",
     "metaKeycloak": "Paste https://<keycloak-host>/realms/<realm>/protocol/saml/descriptor.",
     "metaCustom": "Paste your provider's metadata URL, or its whole metadata XML."
+  },
+  "seatPaused": {
+    "title": "Your seat in {{workspace}} is paused",
+    "body": "The workspace's plan has fewer seats than members. Nothing of yours was deleted. An admin can bring your seat back.",
+    "signOut": "Sign out",
+    "stillTitle": "What you can still do"
   }
 }

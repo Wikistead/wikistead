@@ -12,6 +12,7 @@ const respond = vi.fn<(path: string) => Promise<unknown>>();
 vi.mock("../data/apiClient", () => ({
   apiFetch: async (path: string) => { apiCalls.push(path); return respond(path); },
   assetUrl: (p: string) => p,
+  SEAT_PAUSED_EVENT: "wks:seat-paused",
 }));
 
 const { SessionProvider, useSession } = await import("./SessionProvider");

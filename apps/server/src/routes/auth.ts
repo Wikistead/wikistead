@@ -750,8 +750,8 @@ export async function authPlugin(app: FastifyInstance) {
       object: `tenant:${req.tenant.id}`,
     })
     // Peer-visible identity, never email. The user's own name and avatar override the OIDC values.
-    const [m] = await req.db.sql<[{ display_name: string | null; display_name_override: string | null; picture_url: string | null; avatar_image_key: string | null; editor_keymap: string | null; deletion_due_at: Date | null }?]>`
-      SELECT display_name, display_name_override, picture_url, avatar_image_key, editor_keymap, deletion_due_at
+    const [m] = await req.db.sql<[{ display_name: string | null; display_name_override: string | null; picture_url: string | null; avatar_image_key: string | null; editor_keymap: string | null; deletion_due_at: Date | null; deactivated_at: Date | null }?]>`
+      SELECT display_name, display_name_override, picture_url, avatar_image_key, editor_keymap, deletion_due_at, deactivated_at
       FROM members WHERE sub = ${req.user.sub} LIMIT 1`
     return {
       sub: req.user.sub,
@@ -768,6 +768,8 @@ export async function authPlugin(app: FastifyInstance) {
       // Set while the member's deletion request is pending. The app shows a "Keep my account" screen
       // and other routes return 403.
       deletionScheduledFor: m?.deletion_due_at ? m.deletion_due_at.toISOString() : null,
+      // The plan has fewer seats than members and this seat is paused. The app shows only the way out.
+      deactivated: m?.deactivated_at != null,
     }
   })
 

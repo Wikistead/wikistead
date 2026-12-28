@@ -55,6 +55,11 @@ function announceWorkspaceFrozen(): void {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(WORKSPACE_FROZEN_EVENT));
 }
 
+/** The server's code for a member whose seat the plan has paused. */
+export const MEMBER_DEACTIVATED = "member_deactivated";
+/** Fired on `window` on such a refusal. SessionProvider then shows the paused screen. */
+export const SEAT_PAUSED_EVENT = "wks:seat-paused";
+
 /**
  * A bearer string, or a getter for the current one. Guest tokens are renewed in the background, and the
  * editor rebuilds when its credential changes identity, so guests pass a stable getter.
@@ -93,6 +98,7 @@ export async function apiFetch<T = unknown>(
     const failure = apiErrorFrom(res.status, path, body);
     // 423 during a workspace's removal grace: tell the banner, and still throw.
     if (failure.status === 423 && failure.code === WORKSPACE_REMOVAL_PENDING) announceWorkspaceFrozen();
+    if (failure.status === 403 && failure.code === MEMBER_DEACTIVATED && typeof window !== "undefined") window.dispatchEvent(new Event(SEAT_PAUSED_EVENT));
     throw failure;
   }
   observe?.(res);

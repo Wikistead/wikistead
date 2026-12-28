@@ -3310,5 +3310,11 @@
     "metaAuthentik": "粘贴 https://<authentik-host>/application/saml/<application-slug>/metadata/，或从提供方页面下载的 XML。",
     "metaKeycloak": "粘贴 https://<keycloak-host>/realms/<realm>/protocol/saml/descriptor。",
     "metaCustom": "粘贴提供方的元数据 URL，或完整的元数据 XML。"
+  },
+  "seatPaused": {
+    "title": "你在 {{workspace}} 的席位已暂停",
+    "body": "工作区套餐的席位数少于成员数。你的内容没有被删除。管理员可以恢复你的席位。",
+    "signOut": "退出登录",
+    "stillTitle": "你仍可以进行的操作"
   }
 }
