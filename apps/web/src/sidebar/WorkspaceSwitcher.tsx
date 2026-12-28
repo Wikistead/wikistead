@@ -1,7 +1,7 @@
 // The workspace name block. It becomes a switcher only when the account has two or more workspaces
 // (otherwise the list route returns 404). Choosing one goes to that workspace's sign-in URL, built
 // by the server and validated here.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronsUpDown } from "lucide-react";
@@ -9,6 +9,7 @@ import { apiFetch, assetUrl } from "../data/apiClient";
 import { useBranding } from "../data/queries";
 import { useSession } from "../session/SessionProvider";
 import { LoadFailed } from "../ui/LoadFailed";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "../components/ui/dropdown-menu";
 import { cn } from "../lib/utils";
 import { initialOf, orderWorkspaces, workspaceAvatarColor, parseWorkspaceList, readRecentWorkspaces, recordWorkspaceVisit, type WorkspaceEntry } from "./workspace-switcher";
 
@@ -42,8 +43,8 @@ export function WorkspaceSwitcher() {
   const { t } = useTranslation();
   const { token } = useSession();
   const branding = useBranding();
+  // Controlled, so opening draws the list again with this browser's latest visit record.
   const [open, setOpen] = useState(false);
-  const boxRef = useRef<HTMLDivElement>(null);
   const list = useQuery({
     queryKey: ACCOUNT_WORKSPACES_KEY,
     queryFn: async () => parseWorkspaceList(await apiFetch("/account/workspaces", token)),
@@ -56,14 +57,6 @@ export function WorkspaceSwitcher() {
   const available = entries.length >= 2;
 
   useEffect(() => { if (current) recordWorkspaceVisit(current.slug); }, [current?.slug]);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => { if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
-  }, [open]);
 
   const name = branding.data?.displayName || current?.name || (typeof window !== "undefined" ? window.location.hostname.split(".")[0] : "") || "";
   const ownLogo = branding.data?.logoUrl ? assetUrl(branding.data.logoUrl) : null;
@@ -82,38 +75,35 @@ export function WorkspaceSwitcher() {
   }
 
   const go = (w: WorkspaceEntry) => {
-    setOpen(false);
     if (w.current) return;
     recordWorkspaceVisit(w.slug);
     workspaceNavigation.assign(w.switchUrl);
   };
 
   return (
-    <div className="relative min-w-0 flex-1" ref={boxRef} data-testid="workspace-block">
-      <button
-        type="button"
-        data-testid="workspace-switcher"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={t("sidebar.switchWorkspace")}
-        onClick={() => { if (!open) void list.refetch(); setOpen((o) => !o); }}
-        className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm px-1 py-0.5 font-semibold text-foreground transition-colors duration-[120ms] hover:bg-panel-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {face}
-        <ChevronsUpDown size={14} className="ml-auto flex-none" />
-      </button>
-      {open && (
-        <div role="menu" data-testid="workspace-menu"
-          className="absolute left-0 top-full z-50 mt-1 w-64 max-w-[calc(var(--sidebar-w,var(--rail-w))-0.75rem)] rounded-md border border-border bg-popover py-1 text-popover-foreground shadow-md origin-top-left animate-in fade-in-0 zoom-in-95 slide-in-from-top-2">
+    <div className="min-w-0 flex-1" data-testid="workspace-block">
+      <DropdownMenu modal={false} open={open} onOpenChange={(next) => { if (next) void list.refetch(); setOpen(next); }}>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            data-testid="workspace-switcher"
+            aria-label={t("sidebar.switchWorkspace")}
+            className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm px-1 py-0.5 font-semibold text-foreground transition-colors duration-[120ms] hover:bg-panel-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {face}
+            <ChevronsUpDown size={14} className="ml-auto flex-none" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" data-testid="workspace-menu" className="w-64 max-w-[calc(var(--sidebar-w,var(--rail-w))-0.75rem)]">
           {list.isError ? (
             <div className="px-3 py-2"><LoadFailed testId="workspace-menu-failed" variant="inline" onRetry={() => { void list.refetch(); }} /></div>
           ) : (
             orderWorkspaces(entries, readRecentWorkspaces()).map((w) => {
               const label = w.name?.trim() || w.slug;
               return (
-                <button key={w.slug} type="button" role="menuitem" data-testid="workspace-option" data-slug={w.slug}
-                  aria-current={w.current ? "true" : undefined} onClick={() => go(w)}
-                  className={cn("flex w-full min-w-0 cursor-pointer items-center gap-2 px-3 py-1.5 text-left text-sm outline-none hover:bg-panel-2 focus-visible:bg-panel-2", w.current && "font-semibold")}>
+                <DropdownMenuItem key={w.slug} data-testid="workspace-option" data-slug={w.slug}
+                  aria-current={w.current ? "true" : undefined} onSelect={() => go(w)}
+                  className={cn("min-w-0 cursor-pointer gap-2", w.current && "font-semibold")}>
                   <WorkspaceAvatar name={label} seed={w.slug} logoUrl={w.logoUrl} size={18} />
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate">{label}</span>
@@ -123,12 +113,12 @@ export function WorkspaceSwitcher() {
                     {w.kind === "guest" && <span className="rounded bg-panel-2 px-1 text-[10px] text-muted-foreground" data-testid="workspace-badge-guest">{t("sidebar.workspaceGuest")}</span>}
                     {w.removalPending && <span className="rounded bg-panel-2 px-1 text-[10px] text-muted-foreground" data-testid="workspace-badge-removal">{t("sidebar.workspaceRemovalPending")}</span>}
                   </span>
-                </button>
+                </DropdownMenuItem>
               );
             })
           )}
-        </div>
-      )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

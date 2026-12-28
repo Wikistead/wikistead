@@ -41,8 +41,8 @@ function LeafItem({ it, onSelect }: { it: OverflowLeaf; onSelect: (value: string
       data-testid={it.testId}
       data-danger={it.danger ? "" : undefined}
       data-checked={it.checked ? "" : undefined}
-      aria-checked={it.checked === undefined ? undefined : it.checked}
-      role={it.checked === undefined ? undefined : "menuitemcheckbox"}
+      // Spread only for a toggle: a `role={undefined}` would erase the menu item's own role.
+      {...(it.checked === undefined ? {} : { role: "menuitemcheckbox", "aria-checked": it.checked })}
       variant={it.danger ? "destructive" : "default"}
     >
       {it.icon}
