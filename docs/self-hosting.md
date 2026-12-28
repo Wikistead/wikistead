@@ -75,7 +75,7 @@ Docker with the Compose plugin (v2.23 or newer) and nothing else — no checkout
    `.env.example` to `.env`, fills every empty secret with a random value — a value already set is
    never overwritten, so re-running it, restarts and upgrades keep the same keys — runs
    `docker compose up -d`, waits until the server is healthy, and prints the address and the
-   one-time setup token. If you fill `.env` yourself instead, `docker compose up -d` starts the same
+   one-time setup token. Once setup is complete, running it again prints only the address. If you fill `.env` yourself instead, `docker compose up -d` starts the same
    stack and refuses to start while a required secret is empty.
 3. Open the printed address (**https://localhost/setup** by default). For a `.localhost` name the
    certificate is Caddy's internal one, so the browser warns. Accept the warning there and, once, at
@@ -102,6 +102,18 @@ waits on the health of what it needs, so a first `up` cannot lose a start-order 
 new release, see [Upgrading](#upgrading).
 Back up the `pgdata` and `seaweeddata` volumes **and `.env`** — `OIDC_SECRET_ENC_KEY` in it is what
 decrypts stored identity-provider secrets.
+
+### Without a mail server
+
+The bundle runs without one. Nothing is emailed until `SMTP_HOST` is set, and the screens say so:
+
+- **Invitations:** create the invitation under Members, then copy its link and give it to the person.
+  Password sign-up through an invitation sent to an address needs a mailed code, so it is not offered.
+  Sign-in through an identity provider still works.
+- **Forgotten password:** an administrator issues a password setup link from the member list and hands
+  it over.
+- **Data export:** come back to the account settings to download it.
+- **Mention and digest mail, and the security notices:** not sent.
 
 ## From source (build the images yourself)
 
@@ -465,7 +477,7 @@ The ones a deployment almost always sets:
 | `S3_*` + `AWS_*_CHECKSUM_*` | SeaweedFS default; set endpoint/keys for S3 or R2 |
 | `OIDC_SECRET_ENC_KEY` | **required**; AES-256 key for tenant OIDC secrets at rest |
 | `GUEST_TOKEN_SECRET` / `GUEST_TOKEN_TTL_SECONDS` | share-link token signing; short TTL bounds the revocation window |
-| `SMTP_*` / `EMAIL_FROM` | leave `SMTP_HOST` empty to disable email (invites become copy-links) |
+| `SMTP_*` / `EMAIL_FROM` | leave `SMTP_HOST` empty to disable email (see [Without a mail server](#without-a-mail-server)) |
 | `WKS_PUBLIC_BASE_URL` | this workspace's address, used for links in mail. The compose bundle and the Helm chart set it to your site host. With several workspaces and no `WKS_TENANT_URL_TEMPLATE`, it is the zone the workspace's name is put in front of. Unset, mention and digest mail is not sent |
 | `PLANTUML_RENDER_URL` | optional Kroki-compatible base URL; unset → PlantUML fences degrade to source |
 | `METRICS_TOKEN` / `METRICS_PORT` | Prometheus `/metrics` on its own listener (default port 9464, never published by the ingress); unset token = metrics off, said at boot — see Operations |

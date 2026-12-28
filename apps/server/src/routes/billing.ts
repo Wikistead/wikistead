@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { requireBillingManager } from '@wikistead/authz'
 import { isManagedDeployment, planSellsSeats, requiredPlans, resolveEntitlements, resolveSeatLimit } from '@wikistead/entitlements'
+import { tenantCanDeliverMail } from '../email/index.js'
 import { currentPeriodStart, getUsage } from '../usage.js'
 import { AI_TOKENS } from '../usage-ai.js'
 import { billingRegistered, billingCheckoutOptions, billingCustomerExists } from '../billing-sink.js'
@@ -35,12 +36,13 @@ export function grantView(tenant: { plan: string; paidPlan?: string; grant?: { p
 
 export async function billingPlugin(app: FastifyInstance) {
   // GET /entitlements: resolved entitlement flags for the tenant's plan, so the client needs no plan logic.
+  // `mailDelivery` is not an entitlement either: it tells the UI whether it may say that mail is sent.
   // `selfHosted` is not an entitlement: a self-hosted install and a top-plan hosted tenant have identical
   // limits, and the UI uses the flag to show operator setup help.
   app.get('/entitlements', async (req) => {
     // `requiredPlans` maps each missing feature to the lowest plan that has it (empty on self-host).
     // `seatsPurchasable` lets the invite screen tell "buy more seats" apart from a fixed operator-set plan.
-    return { ...resolveEntitlements(req.tenant.plan), maxSeats: resolveSeatLimit(req.tenant), selfHosted: !isManagedDeployment(), requiredPlans: requiredPlans(req.tenant.plan), seatsPurchasable: planSellsSeats(req.tenant.plan) }
+    return { ...resolveEntitlements(req.tenant.plan), maxSeats: resolveSeatLimit(req.tenant), selfHosted: !isManagedDeployment(), requiredPlans: requiredPlans(req.tenant.plan), seatsPurchasable: planSellsSeats(req.tenant.plan), mailDelivery: tenantCanDeliverMail(req.tenant, req.server.email) }
   })
 
   // GET /billing/usage: read-only view of this period's metered counters next to the plan allowance.

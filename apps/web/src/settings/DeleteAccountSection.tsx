@@ -1,3 +1,4 @@
+import { useMail } from "../data/mail-delivery";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
@@ -55,6 +56,7 @@ export function DeleteAccountSection() {
   const [refusal, setRefusal] = useState<string | null>(null);
   const [linkMinutes, setLinkMinutes] = useState(30);
   const issuer = useIssuerReauth("account-deletion");
+  const mail = useMail();
 
   const methods = proofsHeld({
     factors: factors.data?.factors ?? [],
@@ -222,18 +224,21 @@ export function DeleteAccountSection() {
           )}
           {stage === "email" && (
             <div className="flex flex-col gap-2" data-testid="delete-account-email">
-              <p className="m-0 text-sm">{t("accountDeletionSettings.emailOffer")}</p>
+              <p className="m-0 text-sm">{t(mail.key("accountDeletionSettings.emailOffer"))}</p>
               <div className="flex flex-wrap gap-2">
-                <Button variant="danger" onClick={() => void askForLink()} disabled={busy} data-testid="delete-account-email-send">
-                  {t("accountDeletionSettings.emailSend")}
-                </Button>
+                {mail.pick(
+                  <Button variant="danger" onClick={() => void askForLink()} disabled={busy} data-testid="delete-account-email-send">
+                    {t(mail.key("accountDeletionSettings.emailSend"))}
+                  </Button>,
+                null,
+                )}
                 <Button variant="ghost" type="button" onClick={reset}>{t("common.cancel")}</Button>
               </div>
             </div>
           )}
           {stage === "emailSent" && (
             <p className="m-0 text-sm" role="status" data-testid="delete-account-email-sent">
-              {t("accountDeletionSettings.emailSent", { minutes: linkMinutes })}
+              {t(mail.key("accountDeletionSettings.emailSent"), { minutes: linkMinutes })}
             </p>
           )}
           {stage === "emailConfirm" && (

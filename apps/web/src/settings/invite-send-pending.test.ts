@@ -59,7 +59,14 @@ vi.mock("./AdminOrphanDraftsTab", () => ({ OrphanDraftsSection: () => null }));
 vi.mock("./SettingsShell", () => ({ SettingsPane: ({ children }: { children: unknown }) => children }));
 vi.mock("../ui/toast", () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
 
+// Whether the server can send mail. Off by default, so the cases above run with mail configured.
+const mail = vi.hoisted(() => ({ off: false }));
+vi.mock("../data/mail-delivery", async () => {
+  const { mailFor } = await import("../data/mail-claims");
+  return { useMail: () => mailFor(mail.off) };
+});
 const { MembersPage } = await import("./MembersPage");
+const { TooltipProvider } = await import("../components/ui/tooltip");
 
 let host: HTMLDivElement;
 let root: Root;
@@ -80,7 +87,7 @@ async function openInvite(): Promise<HTMLTextAreaElement> {
 async function render() {
   host = document.createElement("div");
   document.body.appendChild(host);
-  await act(async () => { root = createRoot(host); root.render(createElement(MembersPage)); });
+  await act(async () => { root = createRoot(host); root.render(createElement(TooltipProvider, null, createElement(MembersPage))); });
   return host;
 }
 
@@ -122,5 +129,31 @@ describe("the invite-send button disables while its request is in flight", () =>
     await act(async () => { typeInto(again, "another@example.test"); });
     const sendAgain = document.querySelector('[data-testid="invite-send"]') as HTMLButtonElement;
     expect(sendAgain.disabled, "the button re-enables after the request settles").toBe(false);
+  });
+});
+
+describe("a pending invite on a server that sends no mail", () => {
+  afterEach(() => { mail.off = false; });
+  const pending = [{ id: "i1", email: "a@example.test", role: "member", expiresAt: "2027-01-10T00:00:00Z", createdAt: "2026-12-10T00:00:00Z", invitedBy: "u", lastEmailedAt: null, mailUndeliverable: false }];
+  async function openInvites(mailOff: boolean) {
+    mail.off = mailOff;
+    const api = await import("../data/membersApi");
+    vi.mocked(api.listInvites).mockResolvedValue(pending as never);
+    await render();
+    await act(async () => { (document.querySelector('[data-testid="members-segment-invites"]') as HTMLButtonElement).click(); });
+  }
+  const press = (id: string) => act(async () => { (document.querySelector(`[data-testid="${id}"]`) as HTMLButtonElement).click(); });
+
+  it.each([true, false])("offers to mail a new link only when mail works (mail off: %s)", async (mailOff) => {
+    await openInvites(mailOff);
+    await press("invite-link-open");
+    expect(document.querySelector('[data-testid="invite-link-mint"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="invite-link-mint-mail"]') === null).toBe(mailOff);
+  });
+
+  it.each([true, false])("asks before revoking (mail off: %s)", async (mailOff) => {
+    await openInvites(mailOff);
+    await press("invite-revoke");
+    expect(document.body.textContent).toContain("members.revokeConfirm");
   });
 });

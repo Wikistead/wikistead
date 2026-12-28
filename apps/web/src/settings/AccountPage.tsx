@@ -1,3 +1,4 @@
+import { useMail } from "../data/mail-delivery";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -438,8 +439,9 @@ const DEFAULT_MASK_TYPES = [
   "page.made_non_public",
   "mention",
 ] as const;
-function NotificationsTab() {
+export function NotificationsTab() {
   const { t } = useTranslation();
+  const mail = useMail();
   const product = useProductName(); // the hint names the product
   const settings = useAccountSettings();
   const update = useUpdateAccountSettings();
@@ -493,13 +495,14 @@ function NotificationsTab() {
       </SettingsCard>
       {/* Email delivery, under the global switch above. */}
       <SettingsCard testid="email-prefs-card">
+        {mail.pick(null, <p className="mb-2 mt-0 text-[length:var(--text-xs)] text-fg-dim" data-testid="email-prefs-no-mail">{t("account.notifications.noMail")}</p>)}
         <label className="flex cursor-pointer items-center justify-between gap-3">
           <span className="text-[length:var(--text-ui)] text-foreground">{t("account.notifications.emailImmediate")}</span>
           <input
             type="checkbox"
             role="switch"
             checked={settings.data?.emailImmediate ?? true}
-            disabled={update.isPending || settings.isLoading || !enabled}
+            disabled={mail.pick(false, true) || update.isPending || settings.isLoading || !enabled}
             onChange={(e) => update.mutate({ emailImmediate: e.target.checked }, failed)}
             data-testid="email-immediate"
           />
@@ -511,7 +514,7 @@ function NotificationsTab() {
             type="checkbox"
             role="switch"
             checked={settings.data?.emailDigest ?? false}
-            disabled={update.isPending || settings.isLoading || !enabled}
+            disabled={mail.pick(false, true) || update.isPending || settings.isLoading || !enabled}
             onChange={(e) => update.mutate({ emailDigest: e.target.checked }, failed)}
             data-testid="email-digest"
           />

@@ -48,6 +48,15 @@ vi.mock("../data/queries", async () => ({
   useInviteDoors: () => ({ data: undefined, isSuccess: false, isError: false, refetch: vi.fn() }),
   useBranding: () => ({ data: undefined }),
 }));
+const mail = vi.hoisted(() => ({ off: false }));
+vi.mock("../data/mail-delivery", async () => {
+  const { mailFor } = await import("../data/mail-claims");
+  return { useMail: () => mailFor(mail.off) };
+});
+vi.mock("../app/LoginScreen", async () => ({
+  ...(await vi.importActual<typeof import("../app/LoginScreen")>("../app/LoginScreen")),
+  useLoginOptions: () => ({ status: "success", methods: [], canonicalOrigin: null, accountHomeUrl: null, mailOff: mail.off }),
+}));
 const getInviteLinkMock = vi.fn(async () => STATE);
 const createInviteLinkMock = vi.fn(async () => ({ link: { ...LINK, id: "l2", state: "live" as const }, regenerated: true }));
 const updateInviteLinkMock = vi.fn(async () => ({ link: LINK }));
@@ -271,5 +280,23 @@ describe("Invite link with SCIM provisioning", () => {
     await mount(createElement(Harness));
     expect($("invite-link-scim-managed")?.textContent).toContain("inviteLink.scimManaged");
     expect(($("invite-link-create") as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("Invite link approval on a server that sends no mail", () => {
+  afterEach(() => { mail.off = false; window.history.replaceState(null, "", "/"); });
+
+  it.each([[true, "inviteLink.denyBodyNoMail"], [false, "inviteLink.denyBody "]] as const)("words the refusal (mail off: %s)", async (off, key) => {
+    mail.off = off;
+    await mount(createElement(InviteLinkRequests, { token: "tok", pending: 2, onChanged: () => {} }));
+    await act(async () => { (document.querySelectorAll('[data-testid="invite-link-request-deny"]')[1] as HTMLElement).click(); });
+    expect(document.body.textContent).toContain(key);
+  });
+
+  it.each([[true, "auth.inviteLinkRequestedNoMail"], [false, "auth.inviteLinkRequested"]] as const)("tells the requester how they will hear (mail off: %s)", async (off, key) => {
+    mail.off = off;
+    window.history.replaceState(null, "", "/invite?requested=1");
+    await mount(createElement(InviteLanding));
+    expect($("invite-link-requested")!.textContent).toBe(key);
   });
 });

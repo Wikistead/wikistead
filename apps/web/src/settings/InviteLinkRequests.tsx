@@ -1,3 +1,4 @@
+import { useMail } from "../data/mail-delivery";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, X } from "lucide-react";
@@ -20,6 +21,7 @@ export function InviteLinkRequests({ token, pending, onChanged }: {
   onChanged: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const mail = useMail();
   const [data, setData] = useState<{ requests: InviteLinkRequest[]; total: number } | null>(null);
   const [failed, setFailed] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -104,7 +106,7 @@ export function InviteLinkRequests({ token, pending, onChanged }: {
       <ConfirmDialog
         open={denying !== null}
         title={t("inviteLink.denyTitle")}
-        message={t("inviteLink.denyBody", { email: denying?.email ?? "" })}
+        message={t(mail.key("inviteLink.denyBody"), { email: denying?.email ?? "" })}
         confirmLabel={t("inviteLink.deny")}
         confirmTestId="invite-link-request-deny-confirm"
         tone="danger"

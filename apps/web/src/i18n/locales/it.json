@@ -315,7 +315,8 @@
       "language_zh-Hans": "Cinese (semplificato)",
       "language_ko": "Coreano",
       "defaultMask": "Tipi di eventi predefiniti",
-      "defaultMaskHint": "Applicato alle osservazioni senza filtro di tipo proprio. Tutti i tipi sono abilitati per impostazione predefinita."
+      "defaultMaskHint": "Applicato alle osservazioni senza filtro di tipo proprio. Tutti i tipi sono abilitati per impostazione predefinita.",
+      "noMail": "Questo server non invia email, quindi queste impostazioni email non hanno effetto."
     },
     "activityTooltipNone": "Nessuna attività",
     "activityTooltipTotal": "{{count}} attività",
@@ -1274,7 +1275,7 @@
     "inviteAs": "Invito per {{email}}",
     "inviteInvalid": "Questo link di invito non è più valido. Chiedine uno nuovo a chi ti ha invitato.",
     "inviteNoDoor": "Questo spazio di lavoro non offre ancora un metodo di accesso che tu possa usare. Chiedi a un amministratore di configurarne uno.",
-    "errorInviteEmailMismatch": "Questo invito è stato inviato a un altro indirizzo email. Accedi con l'account che usa quell'indirizzo.",
+    "errorInviteEmailMismatch": "Questo invito è per un altro indirizzo email. Accedi con l'account che usa quell'indirizzo.",
     "errorInviteEmailUnverified": "Questo invito può essere accettato solo con un indirizzo che il tuo provider di identità conferma come verificato, e non lo ha fatto. Chiedi all'amministrazione di controllare il provider o di attivare «Considera verificati gli indirizzi email di questa connessione» (OIDC) o «Considera verificati gli indirizzi email dell'IdP» (SAML) per questo metodo di accesso.",
     "showPassword": "Mostra password",
     "backToSignIn": "Torna all'accesso",
@@ -1300,7 +1301,9 @@
     "inviteLinkRequestedTitle": "Richiesta inviata",
     "inviteLinkRequested": "La tua richiesta di adesione è stata inviata agli amministratori dello spazio di lavoro. Riceverai un'email quando decideranno. Puoi chiudere questa pagina.",
     "workspaceNotFoundTitle": "Nessuno spazio di lavoro a questo indirizzo",
-    "workspaceNotFoundBody": "Non esiste alcuno spazio di lavoro su {{host}}. Controlla che l'indirizzo sia scritto correttamente."
+    "workspaceNotFoundBody": "Non esiste alcuno spazio di lavoro su {{host}}. Controlla che l'indirizzo sia scritto correttamente.",
+    "resetNoMail": "Questo server non invia email, quindi non può mandare un link di reimpostazione. Chiedi a un amministratore un link di configurazione password.",
+    "inviteLinkRequestedNoMail": "La tua richiesta di adesione è in attesa degli amministratori dello spazio di lavoro. Questo server non invia email, quindi chiedi a loro cosa hanno deciso. Puoi chiudere questa pagina."
   },
   "share": {
     "invalid": "Questo link di condivisione non è valido, è scaduto, o è stato revocato.",
@@ -1790,7 +1793,7 @@
     "revoke": "Revoca",
     "eraseAnalyticsConfirm": "Cancellare la cronologia di lettura di {{name}}? Questo non può essere annullato.",
     "removeConfirm": "Rimuovere {{name}} da questo spazio di lavoro? Il suo accesso, le chiavi API e le sessioni terminano immediatamente.",
-    "revokeConfirm": "Revocare l'invito per {{email}}? Il link inviato smetterà di funzionare.",
+    "revokeConfirm": "Revocare l'invito per {{email}}? Il suo link smetterà di funzionare.",
     "filterPlaceholder": "Filtra membri…",
     "filterLabel": "Filtra membri",
     "inviteFailed": "Impossibile creare l'invito.",
@@ -1930,7 +1933,11 @@
     "seatsFullNeedsPlan": "Per aggiungere membri serve il piano {{plan}}.",
     "seatsFullNeedsMore": "Per aggiungere membri serve un cambio di piano.",
     "seatsFullHeldTitle": "Non è possibile aggiungere membri a questo spazio di lavoro",
-    "seatsFullHeld": "Il piano attuale di questo spazio di lavoro non consente di aggiungere posti membro."
+    "seatsFullHeld": "Il piano attuale di questo spazio di lavoro non consente di aggiungere posti membro.",
+    "inviteDialogBodyNoMail": "Questo server non invia email. Copia il link di ogni invito e consegnalo alla persona. Entrerà con il ruolo che scegli.",
+    "inviteEmailWhyNoMail": "Obbligatorio. Diventa il nome di accesso se la persona accede con una password.",
+    "invitesSendFailed": "Non è stato possibile inviare alcuni inviti via email. Apri ciascuno in In sospeso per ottenere il suo link.",
+    "createInvite": "Crea invito"
   },
   "commentsPanel": {
     "readOnlyReason": "Commentare è disattivato per te su questa pagina.",
@@ -2117,7 +2124,9 @@
     "failedError": "Non è stato possibile preparare i tuoi dati. Riprova tra poco.",
     "proofUnavailable": "Questo browser non può confermare che sei tu: il tuo unico secondo fattore è una passkey e questa finestra non può usarla. Apri le impostazioni dell'account in un browser che supporta le passkey oppure imposta una password.",
     "requestFailed": "Impossibile avviare l'esportazione. Riprova tra poco.",
-    "downloadFailed": "Questa esportazione non è più disponibile. Preparala di nuovo."
+    "downloadFailed": "Questa esportazione non è più disponibile. Preparala di nuovo.",
+    "hintNoMail": "Ottieni uno ZIP dei tuoi dati in quest'area di lavoro: profilo e impostazioni, le pagine che hai creato in Markdown, i tuoi commenti e i dispositivi su cui hai effettuato l'accesso. Password, codici e chiavi non sono mai inclusi. Viene preparato in background. Questo server non invia email, quindi torna qui per scaricarlo.",
+    "preparingNoMail": "I tuoi dati sono in preparazione. Torna qui per scaricarli."
   },
   "export": {
     "spaceItem": "Esporta spazio",
@@ -3001,7 +3010,8 @@
     "emailFailed": "Non è stato possibile inviare l'email. Riprova più tardi.",
     "emailTooMany": "Sono stati richiesti troppi link. Attendi qualche minuto e riprova.",
     "emailConfirmPrompt": "Hai aperto il link della tua email. Conferma per programmare l'eliminazione del tuo account.",
-    "emailLinkExpired": "Questo link è scaduto o è già stato usato. Richiedine uno nuovo."
+    "emailLinkExpired": "Questo link è scaduto o è già stato usato. Richiedine uno nuovo.",
+    "emailUnavailable": "Per confermare la tua identità servirebbe un link inviato via email, e questo server non invia email. Contatta un amministratore."
   },
   "leaveWorkspace": {
     "title": "Esci dall'area di lavoro",
@@ -3052,7 +3062,8 @@
     "planEndedTitle": "Il piano a pagamento è terminato",
     "planEndedBody": "Il piano a pagamento di questo spazio di lavoro è stato annullato quando ne è stata programmata l'eliminazione, quindi lo spazio di lavoro passa al piano gratuito (alla fine del periodo di fatturazione in corso, se ne resta una parte). Per mantenere le funzioni a pagamento, abbonati di nuovo da Fatturazione.",
     "planEndedUpgrade": "Apri la fatturazione",
-    "planEndedDismiss": "Chiudi"
+    "planEndedDismiss": "Chiudi",
+    "pointNoMail": "Questo server non invia email, quindi avvisa tu gli altri amministratori."
   },
   "errors": {
     "generic": "Qualcosa è andato storto. Riprova.",
@@ -3247,7 +3258,8 @@
     "requestIdentifierTaken": "Questo indirizzo accede già allo spazio di lavoro con una password, quindi la richiesta non può essere approvata.",
     "requestAddressTaken": "Un altro membro usa già questo indirizzo, quindi la richiesta non può essere approvata.",
     "scimManagedTitle": "I link di invito sono disattivati finché il provisioning SCIM è attivo",
-    "scimManaged": "Il tuo provider di identità gestisce tramite SCIM chi è membro di questo spazio di lavoro, quindi i link di invito non possono essere creati, usati o approvati. Aggiungi le persone nel provider di identità. Revocando tutti i token SCIM, i link di invito tornano attivi."
+    "scimManaged": "Il tuo provider di identità gestisce tramite SCIM chi è membro di questo spazio di lavoro, quindi i link di invito non possono essere creati, usati o approvati. Aggiungi le persone nel provider di identità. Revocando tutti i token SCIM, i link di invito tornano attivi.",
+    "denyBodyNoMail": "{{email}} non riceverà avvisi, perché questo server non invia email. La richiesta non può essere riaperta, ma la persona può chiedere di nuovo tramite il link."
   },
   "signInPresets": {
     "add": "Aggiungi metodo di accesso",

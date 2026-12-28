@@ -26,6 +26,7 @@ import { mailBranding } from '../email/branding.js'
 import { inviteMessage } from '../email/invite-message.js'
 import { resolveInviteLocale } from '../locale.js'
 import { tenantBaseUrl, noAddressReason, declaredAddressMismatch } from '../email/base-url.js'
+import { tenantCanDeliverMail } from '../email/index.js'
 import { takeInviteMailBudget, INVITE_MAIL_WINDOW_S } from '../auth/invite-mail-rate.js'
 import { markInviteUndeliverable } from '../email/undeliverable.js'
 import { isEmailSuppressedError } from '@wikistead/hooks'
@@ -67,6 +68,33 @@ async function inviteMail(req: FastifyRequest, a: { url: string; expiresAt: Date
     branding: await mailBranding(req.db, req.tenant.plan), baseUrl: new URL(a.url).origin, slug: req.tenant.slug,
     inviterName: inviter?.name ?? null, url: a.url, expiresAt: a.expiresAt,
   })
+}
+
+// The only way an invitation is mailed, so "sent" is decided and recorded in one place. True only when a
+// transport accepted the message: `last_emailed_at` is stamped and the UI says "emailed" on nothing else.
+// `mailOn` is `tenantCanDeliverMail`, asked by the caller before it spends the mail budget.
+async function sendInvite(
+  req: FastifyRequest,
+  a: { mailOn: boolean; to: string; url: string; expiresAt: Date; language: unknown; row: { tokenHash: string } | { id: string } },
+): Promise<boolean> {
+  if (!a.mailOn) return false
+  try {
+    // The tenant's email driver, with app.email as the fallback.
+    const { resolveTenantEmailDriver } = await import('@wikistead/hooks')
+    await resolveTenantEmailDriver({ tenantId: req.tenant.id, plan: req.tenant.plan, kind: 'invite' }, req.server.email).send({
+      to: a.to,
+      ...await inviteMail(req, a),
+    })
+    await ('id' in a.row
+      ? req.db.sql`UPDATE invites SET last_emailed_at = now() WHERE id = ${a.row.id}`
+      : req.db.sql`UPDATE invites SET last_emailed_at = now() WHERE token_hash = ${a.row.tokenHash}`)
+    return true
+  } catch (err) {
+    // Suppressed address: mark the invite undeliverable (a later delivery clears it). The link stays valid.
+    if (isEmailSuppressedError(err)) await markInviteUndeliverable(req.db.sql, req.server.valkey, req.tenant.id, a.row).catch((e: unknown) => req.log.warn({ err: e }, 'invite undeliverable mark failed'))
+    req.log.warn({ err }, 'invite email send failed — the link is still valid')
+    return false
+  }
 }
 
 // The client's `type="email"` check does not run (the field is submitted from a button outside any form),
@@ -516,8 +544,8 @@ export async function membersPlugin(app: FastifyInstance) {
     }
   })
 
-  // Create an invite. Email is best effort. The link is always returned and `emailed` reports whether
-  // sending succeeded.
+  // Create an invite. Email is best effort. The link is always returned and `emailed` is true only when
+  // a mail transport accepted the message.
   app.post<{ Body: { email?: string; role?: string; roleId?: string | null; kind?: string; language?: string } }>('/members/invites', async (req, reply) => {
     if (!(await requireTenantAdmin(req, reply))) return
     const role = (req.body?.role ?? 'member') as InviteRole
@@ -538,8 +566,10 @@ export async function membersPlugin(app: FastifyInstance) {
         return problem(reply, 400, 'no_way_in', 'this workspace has no sign-in method an invited person could use — enable password sign-in or connect an identity provider first')
       }
     }
+    // Without a mail transport nothing is sent, so nothing is counted or marked as sent.
+    const mailOn = tenantCanDeliverMail(req.tenant, req.server.email)
     // Per-tenant and per-admin hourly mail budget, checked before anything is written.
-    if (email && !(await takeInviteMailBudget(app.valkey, req.tenant.id, req.user.sub))) return refuseInviteMail(reply)
+    if (email && mailOn && !(await takeInviteMailBudget(app.valkey, req.tenant.id, req.user.sub))) return refuseInviteMail(reply)
 
     // The seat cap is enforced on accept. Here it only produces `seatWarning`.
     let token: string
@@ -563,23 +593,9 @@ export async function membersPlugin(app: FastifyInstance) {
     const addressMismatch = declaredAddressMismatch(address, req.headers.host)
     if (addressMismatch) req.log.warn({ tenantId: req.tenant.id, ...addressMismatch, source: address.source }, 'invite create: the declared workspace address names a different host than the one serving this request')
 
-    let emailed = false
-    if (email && inviteUrl) {
-      try {
-        // Resolve the tenant's email driver, with app.email as the fallback.
-        const { resolveTenantEmailDriver } = await import('@wikistead/hooks')
-        await resolveTenantEmailDriver({ tenantId: req.tenant.id, plan: req.tenant.plan, kind: 'invite' }, req.server.email).send({
-          to: email,
-          ...await inviteMail(req, { url: inviteUrl, expiresAt, language: req.body?.language }),
-        })
-        emailed = true
-        await req.db.sql`UPDATE invites SET last_emailed_at = now() WHERE token_hash = ${hashInviteToken(token)}`
-      } catch (err) {
-        // Suppressed address: mark the invite undeliverable (a later delivery clears it). The link stays valid.
-        if (isEmailSuppressedError(err)) await markInviteUndeliverable(req.db.sql, app.valkey, req.tenant.id, { tokenHash: hashInviteToken(token) }).catch((e: unknown) => req.log.warn({ err: e }, 'invite undeliverable mark failed'))
-        req.log.warn({ err }, 'invite email send failed — link still valid')
-      }
-    }
+    const emailed = email && inviteUrl
+      ? await sendInvite(req, { mailOn, to: email, url: inviteUrl, expiresAt, language: req.body?.language, row: { tokenHash: hashInviteToken(token) } })
+      : false
     emit({ type: 'invite.created', tenantId: req.tenant.id, actorId: req.user.sub, role })
     return reply.code(201).send({ inviteUrl, emailed, seatWarning, ...(addressMismatch ? { addressMismatch } : {}) })
   })
@@ -589,7 +605,8 @@ export async function membersPlugin(app: FastifyInstance) {
   app.post<{ Params: { id: string }; Body: { email?: boolean; language?: string } }>('/members/invites/:id/reissue', async (req, reply) => {
     if (!(await requireTenantAdmin(req, reply))) return
     // Check the budget before minting, since minting revokes the old link.
-    if (req.body?.email === true && !(await takeInviteMailBudget(app.valkey, req.tenant.id, req.user.sub))) return refuseInviteMail(reply)
+    const mailOn = tenantCanDeliverMail(req.tenant, req.server.email)
+    if (req.body?.email === true && mailOn && !(await takeInviteMailBudget(app.valkey, req.tenant.id, req.user.sub))) return refuseInviteMail(reply)
     const reissued = await reissueInvite(req.db, req.params.id)
     if (!reissued) return problem(reply, 404, 'not_found', 'invite not found or not pending')
 
@@ -598,21 +615,9 @@ export async function membersPlugin(app: FastifyInstance) {
     const inviteUrl = address.url ? `${address.url}/invite?token=${reissued.token}` : null
     if (!address.url) req.log.warn({ tenantId: req.tenant.id, ranOut: address.ranOut }, `invite reissue: ${noAddressReason(address)}`)
 
-    let emailed = false
-    if (req.body?.email === true && reissued.email && inviteUrl) {
-      try {
-        const { resolveTenantEmailDriver } = await import('@wikistead/hooks')
-        await resolveTenantEmailDriver({ tenantId: req.tenant.id, plan: req.tenant.plan, kind: 'invite' }, req.server.email).send({
-          to: reissued.email,
-          ...await inviteMail(req, { url: inviteUrl, expiresAt: reissued.expiresAt, language: req.body?.language }),
-        })
-        emailed = true
-        await req.db.sql`UPDATE invites SET last_emailed_at = now() WHERE id = ${req.params.id}`
-      } catch (err) {
-        if (isEmailSuppressedError(err)) await markInviteUndeliverable(req.db.sql, app.valkey, req.tenant.id, { id: req.params.id }).catch((e: unknown) => req.log.warn({ err: e }, 'invite undeliverable mark failed'))
-        req.log.warn({ err }, 'invite re-send failed — the new link is still valid')
-      }
-    }
+    const emailed = req.body?.email === true && reissued.email && inviteUrl
+      ? await sendInvite(req, { mailOn, to: reissued.email, url: inviteUrl, expiresAt: reissued.expiresAt, language: req.body?.language, row: { id: req.params.id } })
+      : false
     // Not `invite.created`: no new invitation or seat.
     await req.db.tx(async (tx) => auditIfEntitled(tx, req.tenant, {
       actor: `user:${req.user.sub}`, action: 'invite.reissued', target: `invite:${req.params.id}`,

@@ -38,7 +38,7 @@ import { tenantBaseUrl, noAddressReason } from '../email/base-url.js'
 import { mailBranding } from '../email/branding.js'
 import { inviteCodeMessage } from '../email/invite-message.js'
 import { resetMessage } from '../email/reset-message.js'
-import { canDeliverMail } from '../email/index.js'
+import { tenantCanDeliverMail } from '../email/index.js'
 import { resolveMailLocale } from '../locale.js'
 import { markMemberUndeliverable } from '../email/undeliverable.js'
 import { isEmailSuppressedError } from '@wikistead/hooks'
@@ -107,12 +107,6 @@ export function sameOriginOk(headers: Record<string, unknown>, host: string | un
 }
 
 export async function authLocalPlugin(app: FastifyInstance) {
-  // Whether this tenant can send mail, resolved through the same tenant-aware driver every send uses.
-  const mailDeliverableFor = async (req: { tenant: { id: string; plan: string }; server: FastifyInstance }) => {
-    const { resolveTenantEmailDriver } = await import('@wikistead/hooks')
-    return canDeliverMail(resolveTenantEmailDriver({ tenantId: req.tenant.id, plan: req.tenant.plan, kind: 'invite' }, req.server.email))
-  }
-
   // Tells the landing page whether to send the person to an IdP or ask for a password. Holding the
   // token is the capability, so this discloses nothing new. Dead tokens get the usual 404.
   app.get<{ Querystring: { token?: string } }>('/auth/invite-kind', { config: { public: true } }, async (req, reply) => {
@@ -146,7 +140,7 @@ export async function authLocalPlugin(app: FastifyInstance) {
       }
       const linkDoors = await resolveInviteDoors(req.db, req.tenant, { email: null, operatorIssued: false, link: true })
       // Password joining through a link always needs a mailed code, so it requires working mail.
-      const linkPassword = linkDoors.password && (await mailDeliverableFor(req))
+      const linkPassword = linkDoors.password && (tenantCanDeliverMail(req.tenant, req.server.email))
       const [linkSettings] = await req.db.sql<{ display_name: string | null }[]>`SELECT display_name FROM tenant_settings LIMIT 1`
       return {
         kind: 'link', email: null, password: linkPassword, passwordNeedsCode: linkPassword, connections: linkDoors.connections,
@@ -174,7 +168,7 @@ export async function authLocalPlugin(app: FastifyInstance) {
     // Whether password acceptance needs a mailed code first (invite-address-proof.ts). If the code
     // cannot be delivered, password acceptance is unavailable, while IdP sign-in is unaffected.
     const { inviteAddressProofMode } = await import('../auth/invite-address-proof.js')
-    const mode = doors.password ? inviteAddressProofMode({ email: row.email, operatorIssued: row.operator_issued }, await mailDeliverableFor(req)) : 'none'
+    const mode = doors.password ? inviteAddressProofMode({ email: row.email, operatorIssued: row.operator_issued }, tenantCanDeliverMail(req.tenant, req.server.email)) : 'none'
     const password = doors.password && mode !== 'unavailable'
     return {
       email: row.email, password, passwordNeedsCode: password && mode === 'code', connections: doors.connections,
@@ -204,7 +198,7 @@ export async function authLocalPlugin(app: FastifyInstance) {
     // domain list and the workspace can send mail.
     const { isInviteLinkToken, requestInviteLinkCode } = await import('../auth/invite-links.js')
     if (isInviteLinkToken(token)) {
-      if (!(await mailDeliverableFor(req))) return problem(reply, 403, 'address_proof_unavailable', 'this workspace cannot send email, so the invite link cannot be used with a password; use single sign-on, or ask the administrator')
+      if (!(tenantCanDeliverMail(req.tenant, req.server.email))) return problem(reply, 403, 'address_proof_unavailable', 'this workspace cannot send email, so the invite link cannot be used with a password; use single sign-on, or ask the administrator')
       const linkCode = await requestInviteLinkCode({ db: req.db, valkey: app.valkey }, req.tenant, token, req.body?.email)
       if (!linkCode.ok) {
         if (linkCode.reason === 'invalid_email') return problem(reply, 400, 'invalid_email', 'enter a valid email address')
@@ -228,7 +222,7 @@ export async function authLocalPlugin(app: FastifyInstance) {
       return reply.code(204).send()
     }
     const { requestInviteAddressCode } = await import('../auth/invites.js')
-    const minted = await requestInviteAddressCode({ db: req.db, valkey: app.valkey }, req.tenant, token, await mailDeliverableFor(req))
+    const minted = await requestInviteAddressCode({ db: req.db, valkey: app.valkey }, req.tenant, token, tenantCanDeliverMail(req.tenant, req.server.email))
     if (!minted.ok) {
       if (minted.reason === 'not_required') return reply.code(200).send({ required: false })
       if (minted.reason === 'mail_unavailable') return problem(reply, 403, 'address_proof_unavailable', 'this workspace cannot send email, so an invitation sent to an address cannot be accepted with a password; use single sign-on, or ask the administrator')
@@ -324,7 +318,7 @@ export async function authLocalPlugin(app: FastifyInstance) {
       try {
         outcome = await acceptLocalInvite(
           { db: req.db, fga: app.fga, log: req.log, valkey: app.valkey }, req.tenant, token, password, displayName,
-          { code, mailDeliverable: await mailDeliverableFor(req) },
+          { code, mailDeliverable: tenantCanDeliverMail(req.tenant, req.server.email) },
         )
       } catch (e) {
         if ((e as { code?: string }).code === 'breached_password') return problem(reply, 400, 'breached_password', BREACHED_DETAIL)

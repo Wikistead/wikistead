@@ -5,7 +5,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { requireTenantAdmin } from '@wikistead/authz'
 import { auditIfEntitled, type AuditChanges } from '../audit/sink.js'
 import { tenantBaseUrl } from '../email/base-url.js'
-import { canDeliverMail } from '../email/index.js'
+import { tenantCanDeliverMail } from '../email/index.js'
 import { resolveInviteDoors } from '../auth/invites.js'
 import {
   createOrRegenerateInviteLink, disableInviteLink, getInviteLink, listInviteLinkJoins, parseInviteLinkSettings,
@@ -21,8 +21,7 @@ export async function inviteLinksPlugin(app: FastifyInstance) {
   // offered only when this workspace can send mail.
   async function doorsForLink(req: FastifyRequest): Promise<{ password: boolean; connections: number }> {
     const doors = await resolveInviteDoors(req.db, req.tenant, { email: null, operatorIssued: false, link: true })
-    const { resolveTenantEmailDriver } = await import('@wikistead/hooks')
-    const mail = doors.password && canDeliverMail(resolveTenantEmailDriver({ tenantId: req.tenant.id, plan: req.tenant.plan, kind: 'invite' }, req.server.email))
+    const mail = doors.password && tenantCanDeliverMail(req.tenant, req.server.email)
     return { password: doors.password && mail, connections: doors.connections.length }
   }
 

@@ -315,7 +315,8 @@
       "language_zh-Hans": "Chinois (simplifié)",
       "language_ko": "Coréen",
       "defaultMask": "Types d'événements par défaut",
-      "defaultMaskHint": "Appliqué aux observations sans filtre de type propre. Tous les types sont activés par défaut."
+      "defaultMaskHint": "Appliqué aux observations sans filtre de type propre. Tous les types sont activés par défaut.",
+      "noMail": "Ce serveur n'envoie pas d'e-mails, ces réglages d'e-mail sont donc sans effet."
     },
     "activityTooltipNone": "Aucune activité",
     "activityTooltipTotal": "{{count}} activités",
@@ -1274,7 +1275,7 @@
     "inviteAs": "Invitation pour {{email}}",
     "inviteInvalid": "Ce lien d'invitation n'est plus valide. Demandez-en un nouveau à la personne qui vous a invité.",
     "inviteNoDoor": "Cet espace de travail n'offre encore aucune méthode de connexion que vous puissiez utiliser. Demandez à un administrateur d'en configurer une.",
-    "errorInviteEmailMismatch": "Cette invitation a été envoyée à une autre adresse e-mail. Connectez-vous avec le compte qui utilise cette adresse.",
+    "errorInviteEmailMismatch": "Cette invitation concerne une autre adresse e-mail. Connectez-vous avec le compte qui utilise cette adresse.",
     "errorInviteEmailUnverified": "Cette invitation ne peut être acceptée qu'avec une adresse que votre fournisseur d'identité confirme comme vérifiée, ce qu'il n'a pas fait. Demandez à l'administration de vérifier le fournisseur ou d'activer « Considérer les adresses e-mail de cette connexion comme vérifiées » (OIDC) ou « Considérer les adresses e-mail de l'IdP comme vérifiées » (SAML) pour cette méthode de connexion.",
     "showPassword": "Afficher le mot de passe",
     "backToSignIn": "Retour à la connexion",
@@ -1300,7 +1301,9 @@
     "inviteLinkRequestedTitle": "Demande envoyée",
     "inviteLinkRequested": "Votre demande d'adhésion a été envoyée aux administrateurs de l'espace de travail. Vous recevrez un e-mail dès qu'ils auront décidé. Vous pouvez fermer cette page.",
     "workspaceNotFoundTitle": "Aucun espace de travail à cette adresse",
-    "workspaceNotFoundBody": "Il n'existe aucun espace de travail à l'adresse {{host}}. Vérifiez l'orthographe de l'adresse."
+    "workspaceNotFoundBody": "Il n'existe aucun espace de travail à l'adresse {{host}}. Vérifiez l'orthographe de l'adresse.",
+    "resetNoMail": "Ce serveur n'envoie pas d'e-mails et ne peut donc pas envoyer de lien de réinitialisation. Demandez à un administrateur un lien de configuration du mot de passe.",
+    "inviteLinkRequestedNoMail": "Votre demande d'adhésion attend les administrateurs de l'espace de travail. Ce serveur n'envoie pas d'e-mails, demandez-leur donc leur décision. Vous pouvez fermer cette page."
   },
   "share": {
     "invalid": "Ce lien de partage est invalide, expiré, ou révoqué.",
@@ -1790,7 +1793,7 @@
     "revoke": "Révoquer",
     "eraseAnalyticsConfirm": "Effacer l'historique de lecture de {{name}} ? Cela ne peut pas être annulé.",
     "removeConfirm": "Retirer {{name}} de cet espace de travail ? Son accès, ses clés API et ses sessions se terminent immédiatement.",
-    "revokeConfirm": "Révoquer l'invitation pour {{email}} ? Le lien envoyé cessera de fonctionner.",
+    "revokeConfirm": "Révoquer l'invitation pour {{email}} ? Son lien cessera de fonctionner.",
     "filterPlaceholder": "Filtrer les membres…",
     "filterLabel": "Filtrer les membres",
     "inviteFailed": "Impossible de créer l'invitation.",
@@ -1930,7 +1933,11 @@
     "seatsFullNeedsPlan": "Ajouter des membres nécessite le forfait {{plan}}.",
     "seatsFullNeedsMore": "Ajouter des membres nécessite un changement de forfait.",
     "seatsFullHeldTitle": "Impossible d'ajouter des membres à cet espace de travail",
-    "seatsFullHeld": "Le forfait actuel de cet espace de travail ne permet pas d'ajouter des places de membre."
+    "seatsFullHeld": "Le forfait actuel de cet espace de travail ne permet pas d'ajouter des places de membre.",
+    "inviteDialogBodyNoMail": "Ce serveur n'envoie pas d'e-mails. Copiez le lien de chaque invitation et transmettez-le à la personne. Elle rejoint avec le rôle choisi.",
+    "inviteEmailWhyNoMail": "Obligatoire. L'adresse devient son identifiant si la personne se connecte avec un mot de passe.",
+    "invitesSendFailed": "Certaines invitations n'ont pas pu être envoyées par e-mail. Ouvrez chacune dans En attente pour obtenir son lien.",
+    "createInvite": "Créer l'invitation"
   },
   "commentsPanel": {
     "readOnlyReason": "Commenter est désactivé pour vous sur cette page.",
@@ -2117,7 +2124,9 @@
     "failedError": "Vos données n'ont pas pu être préparées. Réessayez dans un moment.",
     "proofUnavailable": "Ce navigateur ne peut pas confirmer votre identité : votre seul second facteur est une clé d'accès, et cette fenêtre ne peut pas en utiliser. Ouvrez les paramètres du compte dans un navigateur compatible avec les clés d'accès, ou définissez un mot de passe.",
     "requestFailed": "Impossible de lancer l'export. Réessayez dans un moment.",
-    "downloadFailed": "Cet export n'est plus disponible. Préparez-le à nouveau."
+    "downloadFailed": "Cet export n'est plus disponible. Préparez-le à nouveau.",
+    "hintNoMail": "Obtenez un ZIP de vos propres données dans cet espace de travail : votre profil et vos paramètres, les pages que vous avez créées au format Markdown, vos commentaires et les appareils où vous êtes connecté. Les mots de passe, codes et clés n'y figurent jamais. Il est préparé en arrière-plan. Ce serveur n'envoie pas d'e-mails, revenez donc ici pour le télécharger.",
+    "preparingNoMail": "Vos données sont en cours de préparation. Revenez ici pour les télécharger."
   },
   "export": {
     "spaceItem": "Exporter l'espace",
@@ -3001,7 +3010,8 @@
     "emailFailed": "L'e-mail n'a pas pu être envoyé. Réessayez plus tard.",
     "emailTooMany": "Trop de liens ont été demandés. Attendez quelques minutes et réessayez.",
     "emailConfirmPrompt": "Vous avez ouvert le lien de votre e-mail. Confirmez pour programmer la suppression de votre compte.",
-    "emailLinkExpired": "Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau."
+    "emailLinkExpired": "Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau.",
+    "emailUnavailable": "Pour confirmer votre identité, il faudrait un lien envoyé par e-mail, et ce serveur n'envoie pas d'e-mails. Contactez un administrateur."
   },
   "leaveWorkspace": {
     "title": "Quitter l'espace de travail",
@@ -3052,7 +3062,8 @@
     "planEndedTitle": "L'offre payante a pris fin",
     "planEndedBody": "L'offre payante de cet espace de travail a été résiliée lorsque sa suppression a été programmée : l'espace de travail passe donc à l'offre gratuite (à la fin de la période de facturation en cours, s'il en reste une partie). Pour garder les fonctionnalités payantes, réabonnez-vous depuis Facturation.",
     "planEndedUpgrade": "Ouvrir la facturation",
-    "planEndedDismiss": "Masquer"
+    "planEndedDismiss": "Masquer",
+    "pointNoMail": "Ce serveur n'envoie pas d'e-mails, prévenez donc vous-même les autres administrateurs."
   },
   "errors": {
     "generic": "Un problème est survenu. Veuillez réessayer.",
@@ -3247,7 +3258,8 @@
     "requestIdentifierTaken": "Cette adresse se connecte déjà à l'espace de travail avec un mot de passe, la demande ne peut donc pas être approuvée.",
     "requestAddressTaken": "Un autre membre utilise déjà cette adresse, la demande ne peut donc pas être approuvée.",
     "scimManagedTitle": "Les liens d'invitation sont désactivés tant que le provisionnement SCIM est activé",
-    "scimManaged": "Votre fournisseur d'identité gère via SCIM qui est membre de cet espace de travail. Les liens d'invitation ne peuvent donc pas être créés, utilisés ni approuvés. Ajoutez plutôt les personnes dans le fournisseur d'identité. Une fois tous les jetons SCIM révoqués, les liens d'invitation refonctionnent."
+    "scimManaged": "Votre fournisseur d'identité gère via SCIM qui est membre de cet espace de travail. Les liens d'invitation ne peuvent donc pas être créés, utilisés ni approuvés. Ajoutez plutôt les personnes dans le fournisseur d'identité. Une fois tous les jetons SCIM révoqués, les liens d'invitation refonctionnent.",
+    "denyBodyNoMail": "{{email}} ne sera pas informé, car ce serveur n'envoie pas d'e-mails. Cette demande ne peut pas être rouverte, mais la personne peut en refaire une via le lien."
   },
   "signInPresets": {
     "add": "Ajouter une méthode de connexion",

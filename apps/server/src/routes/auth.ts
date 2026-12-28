@@ -16,6 +16,7 @@ import { safeReturnTo } from '../auth/return-to.js'
 import { decryptSecret } from '../auth/secret-crypto.js'
 import { acceptInvite, withInviteEmailTrust } from '../auth/invites.js'
 import { resolveAvailableLogin, resolveLoginConnections, memberHasAnotherWayIn, localLoginEnabled, loginMethodCeiling, connectionAdmitsSubject } from '../auth/login-methods.js'
+import { tenantCanDeliverMail } from '../email/index.js'
 import { platformMayAssertAccountSub, platformSubjectNamespace } from '../auth/platform-subject-namespace.js'
 import { findMemberIdentityLink, linkMemberIdentity, listLinkedConnectionIds, unlinkMemberIdentity } from '../auth/member-identities.js'
 import { revokeMemberConnectionSlice } from '../auth/group-sync.js'
@@ -217,7 +218,10 @@ export async function authPlugin(app: FastifyInstance) {
       if (connections.some((c) => c.kind === 'saml')) methods.push('saml')
       // canonicalOrigin lets the screen move to the canonical host before sign-in starts, since the
       // session cookie is host-only. Null unless the tenant has a verified custom domain.
-      return reply.send({ methods, connections, canonicalOrigin: canonicalOriginOf(await tenantBaseUrl(db.sql, tenant)), accountHomeUrl: accountHomeUrl() })
+      // `mail: false` is present only when this server cannot send mail, so the screen does not promise a
+      // reset link. It depends on the configuration alone, never on any address.
+      const mail = tenantCanDeliverMail(tenant, app.email) ? {} : { mail: false }
+      return reply.send({ methods, connections, canonicalOrigin: canonicalOriginOf(await tenantBaseUrl(db.sql, tenant)), accountHomeUrl: accountHomeUrl(), ...mail })
     } finally {
       await db.release()
     }

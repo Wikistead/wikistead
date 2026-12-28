@@ -17,10 +17,10 @@ const { LocalLoginForm } = await import("./LocalLoginForm");
 let host: HTMLDivElement;
 let root: Root;
 const onStage = vi.fn();
-async function render() {
+async function render(props: { mailOff?: boolean } = {}) {
   host = document.createElement("div");
   document.body.appendChild(host);
-  await act(async () => { root = createRoot(host); root.render(createElement(LocalLoginForm, { returnTo: "/", onStage })); });
+  await act(async () => { root = createRoot(host); root.render(createElement(LocalLoginForm, { returnTo: "/", onStage, ...props })); });
   return host;
 }
 const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
@@ -88,5 +88,18 @@ describe("the reset request is a step that confirms the address first", () => {
     await act(async () => { q<HTMLButtonElement>("login-forgot-back")!.click(); });
     expect(q("login-local")).not.toBeNull();
     expect(onStage).toHaveBeenLastCalledWith(null);
+  });
+});
+
+describe("on a server that sends no mail", () => {
+  it("says so before anything is typed, offers no form and sends nothing", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    await render({ mailOff: true });
+    await act(async () => { q<HTMLButtonElement>("login-local-forgot")!.click(); });
+    expect(q("login-local-reset-no-mail")!.textContent).toBe("auth.resetNoMail");
+    expect(q("login-forgot-submit")).toBeNull();
+    expect(q("login-local-reset-sent")).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

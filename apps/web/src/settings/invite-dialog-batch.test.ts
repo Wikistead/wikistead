@@ -24,6 +24,12 @@ vi.mock("../data/membersApi", async () => ({
   createInvite: createInviteMock,
 }));
 
+// Whether the server can send mail. Off by default, so the cases above run with mail configured.
+const mail = vi.hoisted(() => ({ off: false }));
+vi.mock("../data/mail-delivery", async () => {
+  const { mailFor } = await import("../data/mail-claims");
+  return { useMail: () => mailFor(mail.off) };
+});
 const { InviteDialog } = await import("./InviteDialog");
 
 const setText = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
@@ -137,5 +143,21 @@ describe("the invite dialog sends a batch", () => {
     expect(band.textContent).toContain("members.inviteNoWayIn");
     expect(document.querySelector('[data-testid="invite-refused"]')).toBeNull();
     expect(onSent).not.toHaveBeenCalled();
+  });
+});
+
+describe("the invite dialog on a server that sends no mail", () => {
+  afterEach(() => { mail.off = false; });
+  it("says so and offers to create, not send", async () => {
+    mail.off = true;
+    await open();
+    const text = document.querySelector('[data-testid="invite-dialog"]')!.textContent!;
+    expect(text).toContain("members.inviteDialogBodyNoMail");
+    expect(text).toContain("members.inviteEmailWhyNoMail");
+    expect(document.querySelector('[data-testid="invite-send"]')!.textContent).toBe("members.createInvite");
+  });
+  it("keeps the mail wording when mail is configured", async () => {
+    await open();
+    expect(document.querySelector('[data-testid="invite-send"]')!.textContent).toBe("members.sendInvite");
   });
 });

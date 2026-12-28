@@ -32,6 +32,12 @@ vi.mock("../data/queries", () => ({
   useRecoveryReauthChallenge: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+// Whether the server can send mail. Off by default, so the cases above run with mail configured.
+const mail = vi.hoisted(() => ({ off: false }));
+vi.mock("../data/mail-delivery", async () => {
+  const { mailFor } = await import("../data/mail-claims");
+  return { useMail: () => mailFor(mail.off) };
+});
 const { DeleteAccountSection } = await import("./DeleteAccountSection");
 
 let host: HTMLDivElement;
@@ -175,5 +181,17 @@ describe("shipped copy", () => {
       expect(b.emailSent!.includes("{{minutes}}"), `${l} emailSent`).toBe(true);
     }
     expect(load("ja").emailSend).toBe("メールでリンクを受け取る");
+  });
+});
+
+describe("emailed link on a server that sends no mail", () => {
+  afterEach(() => { mail.off = false; });
+  it("says so and offers no send button", async () => {
+    mail.off = true;
+    mount();
+    click("delete-account-open");
+    await flush();
+    expect(q("delete-account-email")!.textContent).toContain("accountDeletionSettings.emailUnavailable");
+    expect(q("delete-account-email-send")).toBeNull();
   });
 });

@@ -315,7 +315,8 @@
       "language_zh-Hans": "Chinese (Simplified)",
       "language_ko": "Korean",
       "defaultMask": "Default event types",
-      "defaultMaskHint": "Applied to watches without their own type filter. All types are on by default."
+      "defaultMaskHint": "Applied to watches without their own type filter. All types are on by default.",
+      "noMail": "This server does not send email, so these email settings have no effect."
     },
     "activityTooltipNone": "No activity",
     "activityTooltipTotal": "{{count}} activities",
@@ -1274,7 +1275,7 @@
     "inviteAs": "Invitation for {{email}}",
     "inviteInvalid": "This invitation link is no longer valid. Ask the person who invited you for a new one.",
     "inviteNoDoor": "This workspace has no sign-in method you can use yet. Ask a workspace administrator to set one up.",
-    "errorInviteEmailMismatch": "This invitation was sent to a different email address. Sign in with the account that uses that address.",
+    "errorInviteEmailMismatch": "This invitation is for a different email address. Sign in with the account that uses that address.",
     "errorInviteEmailUnverified": "This invitation can only be accepted with an address your identity provider confirms as verified, and it did not. Ask the workspace administrator to check the provider, or to turn on “Treat this connection’s email addresses as verified” (OIDC) or “Treat the IdP's email addresses as verified” (SAML) for this sign-in method.",
     "showPassword": "Show password",
     "backToSignIn": "Back to sign in",
@@ -1300,7 +1301,9 @@
     "inviteLinkRequestedTitle": "Request sent",
     "inviteLinkRequested": "Your request to join was sent to the workspace's administrators. You will get an email when they decide. You can close this page.",
     "workspaceNotFoundTitle": "No workspace at this address",
-    "workspaceNotFoundBody": "There is no workspace at {{host}}. Check the address for typos."
+    "workspaceNotFoundBody": "There is no workspace at {{host}}. Check the address for typos.",
+    "resetNoMail": "This server does not send email, so it cannot send a reset link. Ask an administrator for a password setup link.",
+    "inviteLinkRequestedNoMail": "Your request to join is waiting for the workspace's administrators. This server does not send email, so ask them what they decided. You can close this page."
   },
   "share": {
     "invalid": "This share link is invalid, expired, or revoked.",
@@ -1805,7 +1808,7 @@
     "identitiesUnlinkSelfRefused": "Unlink your own identities from account settings, where the action re-authenticates you.",
     "identityLinkInactive": "(no longer active)",
     "removeConfirm": "Remove {{name}} from this workspace? Their access, API keys and sessions end immediately.",
-    "revokeConfirm": "Revoke the invite for {{email}}? The sent link stops working.",
+    "revokeConfirm": "Revoke the invite for {{email}}? Its link stops working.",
     "filterPlaceholder": "Filter members…",
     "filterLabel": "Filter members",
     "inviteFailed": "Could not create the invite.",
@@ -1930,7 +1933,11 @@
     "seatsFullNeedsPlan": "Adding members needs the {{plan}} plan.",
     "seatsFullNeedsMore": "Adding members needs a plan change.",
     "seatsFullHeldTitle": "Members cannot be added to this workspace",
-    "seatsFullHeld": "This workspace's current plan does not let you add member seats."
+    "seatsFullHeld": "This workspace's current plan does not let you add member seats.",
+    "inviteDialogBodyNoMail": "This server does not send email. Copy each invitation link and give it to that person. They join with the role you choose.",
+    "inviteEmailWhyNoMail": "Required. It becomes their sign-in name if they sign in with a password.",
+    "invitesSendFailed": "Some invitations could not be emailed. Open each one under Pending to get its link.",
+    "createInvite": "Create invitation"
   },
   "commentsPanel": {
     "readOnlyReason": "Commenting is off for you on this page.",
@@ -2117,7 +2124,9 @@
     "failedError": "Your data could not be prepared. Try again in a little while.",
     "proofUnavailable": "This browser cannot confirm it is you: your only second factor is a passkey, and this window has no way to use one. Open account settings in a browser that supports passkeys, or set up a password.",
     "requestFailed": "Could not start the export. Try again in a little while.",
-    "downloadFailed": "This export is no longer available. Prepare it again."
+    "downloadFailed": "This export is no longer available. Prepare it again.",
+    "hintNoMail": "Get a ZIP of your own data in this workspace: your profile and settings, the pages you created as Markdown, your comments, and where you are signed in. Passwords, codes and keys are never included. It is prepared in the background. This server does not send email, so come back here to download it.",
+    "preparingNoMail": "Your data is being prepared. Come back here to download it."
   },
   "export": {
     "spaceItem": "Export space",
@@ -3002,7 +3011,8 @@
     "emailFailed": "The email could not be sent. Try again later.",
     "emailTooMany": "Too many links were asked for. Wait a few minutes and try again.",
     "emailConfirmPrompt": "You opened the link from your email. Confirm to schedule the deletion of your account.",
-    "emailLinkExpired": "This link has expired or was already used. Ask for a new one."
+    "emailLinkExpired": "This link has expired or was already used. Ask for a new one.",
+    "emailUnavailable": "Confirming it is you would need a link sent by email, and this server does not send email. Ask an administrator."
   },
   "leaveWorkspace": {
     "title": "Leave this workspace",
@@ -3053,7 +3063,8 @@
     "planEndedTitle": "The paid plan has ended",
     "planEndedBody": "This workspace's paid plan was cancelled when its removal was scheduled, so the workspace moves to the Free plan (at the end of the current billing period, if some of it is left). To keep the paid features, subscribe again from Billing.",
     "planEndedUpgrade": "Open billing",
-    "planEndedDismiss": "Dismiss"
+    "planEndedDismiss": "Dismiss",
+    "pointNoMail": "This server does not send email, so tell the other administrators yourself."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -3248,7 +3259,8 @@
     "requestIdentifierTaken": "This address already signs in to the workspace with a password, so the request cannot be approved.",
     "requestAddressTaken": "Another member already uses this address, so the request cannot be approved.",
     "scimManagedTitle": "Invite links are off while SCIM provisioning is on",
-    "scimManaged": "Your identity provider manages who is a member of this workspace through SCIM, so invite links cannot be created, used or approved. Add people in the identity provider instead. Revoking every SCIM token turns invite links back on."
+    "scimManaged": "Your identity provider manages who is a member of this workspace through SCIM, so invite links cannot be created, used or approved. Add people in the identity provider instead. Revoking every SCIM token turns invite links back on.",
+    "denyBodyNoMail": "{{email}} will not be told, because this server does not send email. This request cannot be reopened, but they can ask again through the link."
   },
   "signInPresets": {
     "add": "Add sign-in method",

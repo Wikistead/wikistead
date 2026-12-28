@@ -52,6 +52,12 @@ vi.mock("../data/queries", () => ({
   useRecoveryReauthChallenge: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+// Whether the server can send mail. Off by default, so the cases above run with mail configured.
+const mail = vi.hoisted(() => ({ off: false }));
+vi.mock("../data/mail-delivery", async () => {
+  const { mailFor } = await import("../data/mail-claims");
+  return { useMail: () => mailFor(mail.off) };
+});
 const { AdminWorkspaceTab } = await import("./AdminWorkspaceTab");
 const { resetIssuerReauthForTests } = await import("./issuer-reauth");
 const { WorkspaceRemovalBanner, restoreFailureKey, restoredKey } = await import("../app/WorkspaceRemovalBanner");
@@ -97,11 +103,22 @@ describe("the Danger zone says what happens after the press, before it asks for 
     expect(q("workspace-removal-slug"), "nothing is asked until the button is pressed").toBeNull();
   });
 
+  it("does not say administrators are emailed on a server that sends no mail", () => {
+    mail.off = true;
+    mount(createElement(AdminWorkspaceTab));
+    click("workspace-removal-open");
+    const list = q("workspace-removal-consequences")!.textContent!;
+    mail.off = false;
+    expect(list).toContain("adminWorkspace.pointNoMail");
+    expect(list).not.toContain("adminWorkspace.pointMail");
+  });
+
   it("pressing lists the consequences and links to the export above the name field", () => {
     mount(createElement(AdminWorkspaceTab));
     click("workspace-removal-open");
     const list = q("workspace-removal-consequences")!;
     for (const k of ["pointReadOnly", "pointBilling", "pointDelete", "pointBackups", "pointMail"]) expect(list.textContent, k).toContain(`adminWorkspace.${k}`);
+    expect(list.textContent).not.toContain("adminWorkspace.pointNoMail");
     expect(q("workspace-removal-export")!.getAttribute("href"), "the export lives on the account page").toBe("/settings/account");
     expect(list.compareDocumentPosition(q("workspace-removal-slug")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

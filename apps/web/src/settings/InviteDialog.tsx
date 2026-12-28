@@ -6,6 +6,8 @@ import { Button } from "../ui/Button";
 import { NoticeBand } from "../ui/NoticeBand";
 import { Select, type SelectOption } from "../ui/Select";
 import { LoadFailed } from "../ui/LoadFailed";
+import { useMail } from "../data/mail-delivery";
+import type { Mail } from "../data/mail-claims";
 import { ApiError, createInvite } from "../data/membersApi";
 import { InviteSeatTopUp } from "./InviteSeatTopUp";
 import { computeInviteSeatShortfall, computePendingInviteSeatDemand, type SeatsUsageLike } from "./invite-seat-shortfall";
@@ -19,13 +21,13 @@ export interface InviteSent { email: string; inviteUrl: string | null; emailed: 
 interface InviteRefused { email: string; reasonKey: string }
 
 // Maps the server's refusal codes to messages. Anything else gets the generic failure, never a raw message.
-function refusalKey(e: unknown): string {
+function refusalKey(e: unknown, mail: Mail): string {
   if (e instanceof ApiError && e.code === "already_member") return "members.inviteAlreadyMember";
   if (e instanceof ApiError && e.code === "invite_rate_limited") return "members.inviteRateLimited";
   // No sign-in method an invitee could use. The fix is in sign-in settings.
   if (e instanceof ApiError && e.code === "no_way_in") return "members.inviteNoWayIn";
   // The server's own refusal of an invite with no address (password sign-in needs one).
-  if (e instanceof ApiError && e.code === "invite_email_required") return "members.inviteEmailRequired";
+  if (e instanceof ApiError && e.code === "invite_email_required") return mail.key("members.inviteEmailRequired");
   return "members.inviteFailed";
 }
 
@@ -59,6 +61,7 @@ export function InviteDialog({
   onSent: (sent: InviteSent[], opts: { closing: boolean }) => void | Promise<void>;
 }) {
   const { t } = useTranslation();
+  const mail = useMail();
   const [text, setText] = useState("");
   // A tier or a custom role, in the prefixed value format the rows use.
   const [choice, setChoice] = useState("tier:member");
@@ -85,7 +88,7 @@ export function InviteDialog({
   const send = async () => {
     setError(null); setRefused([]);
     // An empty send (Ctrl/Cmd+Enter in an empty box) reports what is missing.
-    if (addresses.length === 0) { setError(t("members.inviteEmailRequired")); return; }
+    if (addresses.length === 0) { setError(t(mail.key("members.inviteEmailRequired"))); return; }
     if (addresses.length > MAX_INVITE_BATCH) {
       setError(t("members.inviteTooMany", { max: MAX_INVITE_BATCH }));
       return;
@@ -113,7 +116,7 @@ export function InviteDialog({
           });
           sent.push({ email, inviteUrl: res.inviteUrl, emailed: res.emailed, addressMismatch: res.addressMismatch });
         } catch (e) {
-          const reasonKey = refusalKey(e);
+          const reasonKey = refusalKey(e, mail);
           failed.push({ email, reasonKey });
           // Once rate-limited, every later address would be refused too, so stop and report them all.
           if (reasonKey === "members.inviteRateLimited") {
@@ -137,7 +140,7 @@ export function InviteDialog({
       <DialogContent data-testid="invite-dialog" className="sm:max-w-[520px]">
         <DialogHeader>
           <DialogTitle>{t("members.inviteTitle")}</DialogTitle>
-          <DialogDescription>{t("members.inviteDialogBody")}</DialogDescription>
+          <DialogDescription>{t(mail.key("members.inviteDialogBody"))}</DialogDescription>
         </DialogHeader>
         <form
           className="flex flex-col gap-4"
@@ -165,7 +168,7 @@ export function InviteDialog({
               />
             </label>
             <p id={hintId} className="mb-0 mt-1 text-xs text-fg-dim">
-              {t("members.inviteEmailWhy")} {t("members.inviteEmailHint")}
+              {t(mail.key("members.inviteEmailWhy"))} {t("members.inviteEmailHint")}
             </p>
           </div>
           {/* A custom role invites at `member` and grants the role on acceptance. */}
@@ -217,7 +220,7 @@ export function InviteDialog({
             {!seatsUnknown && shortfall === 0 && (
               <Button variant="primary" type="submit" data-testid="invite-send" disabled={addresses.length === 0 || sending}>
                 {sending && <Loader2 size={14} className="animate-spin" />}
-                {addresses.length > 1 ? t("members.sendInvites", { count: addresses.length }) : t("members.sendInvite")}
+                {addresses.length > 1 ? t(mail.key("members.sendInvites"), { count: addresses.length }) : t(mail.key("members.sendInvite"))}
               </Button>
             )}
           </DialogFooter>

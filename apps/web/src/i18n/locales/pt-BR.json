@@ -315,7 +315,8 @@
       "language_zh-Hans": "Chinês (simplificado)",
       "language_ko": "Coreano",
       "defaultMask": "Tipos de eventos padrão",
-      "defaultMaskHint": "Aplicado a observações sem filtro de tipo próprio. Todos os tipos são habilitados por padrão."
+      "defaultMaskHint": "Aplicado a observações sem filtro de tipo próprio. Todos os tipos são habilitados por padrão.",
+      "noMail": "Este servidor não envia e-mail, então estas configurações de e-mail não têm efeito."
     },
     "activityTooltipNone": "Sem atividade",
     "activityTooltipTotal": "{{count}} atividades",
@@ -1274,7 +1275,7 @@
     "inviteAs": "Convite para {{email}}",
     "inviteInvalid": "Este link de convite não é mais válido. Peça um novo a quem convidou você.",
     "inviteNoDoor": "Este espaço de trabalho ainda não tem um método de login que você possa usar. Peça a um administrador para configurar um.",
-    "errorInviteEmailMismatch": "Este convite foi enviado para outro endereço de e-mail. Entre com a conta que usa esse endereço.",
+    "errorInviteEmailMismatch": "Este convite é para outro endereço de e-mail. Entre com a conta que usa esse endereço.",
     "errorInviteEmailUnverified": "Este convite só pode ser aceito com um endereço que seu provedor de identidade confirme como verificado, e ele não confirmou. Peça à administração para verificar o provedor ou ativar “Tratar os endereços de e-mail desta conexão como verificados” (OIDC) ou “Tratar os endereços de e-mail do IdP como verificados” (SAML) para este método de login.",
     "showPassword": "Mostrar senha",
     "backToSignIn": "Voltar para o login",
@@ -1300,7 +1301,9 @@
     "inviteLinkRequestedTitle": "Pedido enviado",
     "inviteLinkRequested": "Seu pedido para ingressar foi enviado aos administradores do espaço de trabalho. Você receberá um e-mail quando eles decidirem. Você pode fechar esta página.",
     "workspaceNotFoundTitle": "Nenhum espaço de trabalho neste endereço",
-    "workspaceNotFoundBody": "Não existe nenhum espaço de trabalho em {{host}}. Verifique se o endereço está correto."
+    "workspaceNotFoundBody": "Não existe nenhum espaço de trabalho em {{host}}. Verifique se o endereço está correto.",
+    "resetNoMail": "Este servidor não envia e-mail, então não pode mandar um link de redefinição. Peça a um administrador um link de configuração de senha.",
+    "inviteLinkRequestedNoMail": "Seu pedido para ingressar está aguardando os administradores do espaço de trabalho. Este servidor não envia e-mail, então pergunte a eles o que decidiram. Você pode fechar esta página."
   },
   "share": {
     "invalid": "Este link de compartilhamento é inválido, expirou, ou foi revogado.",
@@ -1790,7 +1793,7 @@
     "revoke": "Revogar",
     "eraseAnalyticsConfirm": "Apagar o histórico de leitura de {{name}}? Isso não pode ser desfeito.",
     "removeConfirm": "Remover {{name}} deste espaço de trabalho? Seu acesso, chaves de API e sessões terminam imediatamente.",
-    "revokeConfirm": "Revogar o convite para {{email}}? O link enviado vai parar de funcionar.",
+    "revokeConfirm": "Revogar o convite para {{email}}? O link dele vai parar de funcionar.",
     "filterPlaceholder": "Filtrar membros…",
     "filterLabel": "Filtrar membros",
     "inviteFailed": "Não foi possível criar o convite.",
@@ -1930,7 +1933,11 @@
     "seatsFullNeedsPlan": "Para adicionar membros é preciso o plano {{plan}}.",
     "seatsFullNeedsMore": "Para adicionar membros é preciso mudar de plano.",
     "seatsFullHeldTitle": "Não é possível adicionar membros a este espaço de trabalho",
-    "seatsFullHeld": "O plano atual deste espaço de trabalho não permite adicionar vagas de membro."
+    "seatsFullHeld": "O plano atual deste espaço de trabalho não permite adicionar vagas de membro.",
+    "inviteDialogBodyNoMail": "Este servidor não envia e-mail. Copie o link de cada convite e entregue à pessoa. Ela entra com o papel que você escolher.",
+    "inviteEmailWhyNoMail": "Obrigatório. Torna-se o nome de login se a pessoa entrar com senha.",
+    "invitesSendFailed": "Alguns convites não puderam ser enviados por e-mail. Abra cada um em Pendentes para obter o link.",
+    "createInvite": "Criar convite"
   },
   "commentsPanel": {
     "readOnlyReason": "Comentar está desativado para você nesta página.",
@@ -2117,7 +2124,9 @@
     "failedError": "Não foi possível preparar seus dados. Tente novamente daqui a pouco.",
     "proofUnavailable": "Este navegador não consegue confirmar que é você: seu único segundo fator é uma chave de acesso e esta janela não pode usá-la. Abra as configurações da conta em um navegador compatível com chaves de acesso ou defina uma senha.",
     "requestFailed": "Não foi possível iniciar a exportação. Tente novamente daqui a pouco.",
-    "downloadFailed": "Esta exportação não está mais disponível. Prepare-a novamente."
+    "downloadFailed": "Esta exportação não está mais disponível. Prepare-a novamente.",
+    "hintNoMail": "Receba um ZIP com os seus próprios dados neste espaço de trabalho: perfil e configurações, as páginas que você criou em Markdown, seus comentários e onde você está conectado. Senhas, códigos e chaves nunca são incluídos. Ele é preparado em segundo plano. Este servidor não envia e-mail, então volte aqui para baixá-lo.",
+    "preparingNoMail": "Seus dados estão sendo preparados. Volte aqui para baixá-los."
   },
   "export": {
     "spaceItem": "Exportar espaço",
@@ -3001,7 +3010,8 @@
     "emailFailed": "Não foi possível enviar o e-mail. Tente novamente mais tarde.",
     "emailTooMany": "Foram pedidos links demais. Aguarde alguns minutos e tente novamente.",
     "emailConfirmPrompt": "Você abriu o link do seu e-mail. Confirme para agendar a exclusão da sua conta.",
-    "emailLinkExpired": "Este link expirou ou já foi usado. Peça um novo."
+    "emailLinkExpired": "Este link expirou ou já foi usado. Peça um novo.",
+    "emailUnavailable": "Para confirmar sua identidade seria preciso um link enviado por e-mail, e este servidor não envia e-mail. Fale com um administrador."
   },
   "leaveWorkspace": {
     "title": "Sair do espaço de trabalho",
@@ -3052,7 +3062,8 @@
     "planEndedTitle": "O plano pago terminou",
     "planEndedBody": "O plano pago deste espaço de trabalho foi cancelado quando a exclusão foi agendada, então o espaço de trabalho passa para o plano gratuito (no fim do período de cobrança atual, se ainda restar parte dele). Para manter os recursos pagos, assine de novo em Faturamento.",
     "planEndedUpgrade": "Abrir faturamento",
-    "planEndedDismiss": "Dispensar"
+    "planEndedDismiss": "Dispensar",
+    "pointNoMail": "Este servidor não envia e-mail, então avise você mesmo os outros administradores."
   },
   "errors": {
     "generic": "Algo deu errado. Tente novamente.",
@@ -3247,7 +3258,8 @@
     "requestIdentifierTaken": "Este endereço já entra no espaço de trabalho com senha, então o pedido não pode ser aprovado.",
     "requestAddressTaken": "Outro membro já usa este endereço, então o pedido não pode ser aprovado.",
     "scimManagedTitle": "Os links de convite ficam desativados enquanto o provisionamento SCIM estiver ativo",
-    "scimManaged": "Seu provedor de identidade gerencia via SCIM quem é membro deste espaço de trabalho, então links de convite não podem ser criados, usados nem aprovados. Adicione as pessoas no provedor de identidade. Ao revogar todos os tokens SCIM, os links de convite voltam a funcionar."
+    "scimManaged": "Seu provedor de identidade gerencia via SCIM quem é membro deste espaço de trabalho, então links de convite não podem ser criados, usados nem aprovados. Adicione as pessoas no provedor de identidade. Ao revogar todos os tokens SCIM, os links de convite voltam a funcionar.",
+    "denyBodyNoMail": "{{email}} não será avisado, porque este servidor não envia e-mail. Este pedido não pode ser reaberto, mas a pessoa pode pedir de novo pelo link."
   },
   "signInPresets": {
     "add": "Adicionar método de login",

@@ -26,11 +26,11 @@ type LoginOptionsState =
   | { status: "error"; retry: () => void }
   // No workspace at this address. That is a definite answer, so there is nothing to retry.
   | { status: "missing"; accountHomeUrl: string | null }
-  | { status: "success"; methods: string[]; connections?: LoginConnection[]; canonicalOrigin: string | null; accountHomeUrl: string | null };
+  | { status: "success"; methods: string[]; connections?: LoginConnection[]; canonicalOrigin: string | null; accountHomeUrl: string | null; mailOff: boolean };
 /** The server's code for a host that names no workspace (apps/server routes/auth.ts `workspaceNotFound`). */
 export const WORKSPACE_NOT_FOUND = "workspace_not_found";
 
-function useLoginOptions(): LoginOptionsState {
+export function useLoginOptions(): LoginOptionsState {
   const q = useQuery({
     queryKey: ["login-options"],
     queryFn: async () => {
@@ -40,7 +40,7 @@ function useLoginOptions(): LoginOptionsState {
         if (body?.code === WORKSPACE_NOT_FOUND) return { missing: true as const, accountHomeUrl: body.accountHomeUrl };
         throw new Error(`login-options: ${r.status}`);
       }
-      return r.json() as Promise<{ missing?: undefined; methods?: string[]; connections?: LoginConnection[]; canonicalOrigin?: string | null; accountHomeUrl?: string | null }>;
+      return r.json() as Promise<{ missing?: undefined; methods?: string[]; connections?: LoginConnection[]; canonicalOrigin?: string | null; accountHomeUrl?: string | null; mail?: boolean }>;
     },
     staleTime: 60_000,
   });
@@ -56,6 +56,8 @@ function useLoginOptions(): LoginOptionsState {
     canonicalOrigin: q.data.canonicalOrigin ?? null,
     // Absent on older servers and self-hosted deployments: no link.
     accountHomeUrl: safeAccountHomeUrl(q.data.accountHomeUrl),
+    // Sent only as `false`, when the server cannot send mail.
+    mailOff: q.data.mail === false,
   };
 }
 
@@ -129,6 +131,7 @@ export function RecoveryScreen() {
   const { t } = useTranslation();
   // The title and body describe the password stage, so hide them once the second-factor step shows its own.
   const [half, setHalf] = useState(false);
+  const options = useLoginOptions();
   return (
     <AuthCard testId="login-recovery">
       {!half && (
@@ -137,7 +140,7 @@ export function RecoveryScreen() {
           <p className="mb-5 text-sm text-fg-dim">{t("auth.recoveryBody")}</p>
         </>
       )}
-      <LocalLoginForm returnTo="/" onStage={(stage) => setHalf(stage !== null)} />
+      <LocalLoginForm returnTo="/" onStage={(stage) => setHalf(stage !== null)} mailOff={options.status === "success" && options.mailOff} />
       {!half && (
         <p className="mt-6 text-center text-xs">
           <a href="/login" className="text-fg-dim underline hover:text-foreground" data-testid="login-recovery-back">{t("auth.backToSignIn")}</a>
@@ -272,7 +275,7 @@ export function LoginScreen() {
     </div>
   );
   const localForm = hasLocal && (
-    <LocalLoginForm returnTo={returnTo} disabled={navigating !== null} onStage={(stage) => setHalf(stage !== null)} onEngage={() => setEngaged(true)} />
+    <LocalLoginForm returnTo={returnTo} disabled={navigating !== null} onStage={(stage) => setHalf(stage !== null)} onEngage={() => setEngaged(true)} mailOff={loginOptions.status === "success" && loginOptions.mailOff} />
   );
   const divider = !half && hasLocal && buttons.length > 0 && <OrDivider label={t("auth.or")} />;
 

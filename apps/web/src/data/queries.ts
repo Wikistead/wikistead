@@ -1806,7 +1806,7 @@ export function useSetAdminDefaultLang() {
 // Plan feature flags, for UI gating only.
 export interface EntitlementsDTO {
   branding: boolean; spaceEditLink?: boolean; customRoles?: boolean; selfHosted?: boolean;
-  apiAccess?: boolean; webhooks?: boolean; aiFeatures?: boolean;
+  apiAccess?: boolean; webhooks?: boolean; aiFeatures?: boolean; mailDelivery?: boolean;
   // null = unlimited.
   maxSeats?: number | null;
   // Whether this plan sells seats. If it does not, a full workspace gets no purchase path.
