@@ -10,7 +10,9 @@ import { chooseMigrationsDir } from './migrations-dir.js'
 import { judgeRecordedChecksum, migrationChecksum, parseLegacyLedger, type LegacyChecksumLedger } from './db/migration-checksum.js'
 import { requireAdminUrl } from './db/admin-url.js'
 import { bootErrorTracking } from '@wikistead/hooks'
-import { checkOpenFgaUrl, checkRoleUrls, ensureOpenFgaRole, ensureRoles, EnsureRolesRefusal, type OpenFgaTarget } from './db/ensure-roles.js'
+import {
+  assertRoleLogin, checkOpenFgaUrl, checkRoleUrls, ensureOpenFgaRole, ensureRoles, EnsureRolesRefusal, explainRejectedPassword, type OpenFgaTarget,
+} from './db/ensure-roles.js'
 
 // Session-level advisory lock for the whole run, so concurrent runners during a rolling deploy do not
 // race on the same migration. Held on the single connection and released when the process exits.
@@ -28,12 +30,14 @@ try { url = requireAdminUrl('the migration runner') } catch (e) { console.error(
 // before `pg_restore` on a new cluster).
 const ensureRolesOnly = process.argv.includes('--ensure-roles')
 let runtimeRole: { user: string; password: string }
+let adminUser: string
 // OpenFGA's datastore role, from OPENFGA_DATASTORE_URI. Checked before connecting, so a URI naming
 // the admin or runtime role is refused up front.
 let fgaTarget: OpenFgaTarget
 try {
   const urls = checkRoleUrls(process.env)
   runtimeRole = urls.runtime
+  adminUser = urls.admin.user
   fgaTarget = checkOpenFgaUrl(process.env, urls.admin, urls.runtime)
 } catch (e) { console.error((e as Error).message); process.exit(1) } // error-capture: handled-by config refusal: role URLs rejected before any work
 const sql = postgres(url, { max: 1, onnotice: () => {} })
@@ -55,19 +59,28 @@ if (choice.kind === 'none') {
 const migrationsDir = choice.dir
 
 // Taken before creating the table, and blocking, so a second runner waits instead of failing.
-await sql`SELECT pg_advisory_lock(${MIGRATE_LOCK_KEY})`
+try {
+  await explainRejectedPassword('DATABASE_ADMIN_URL', adminUser, () => sql`SELECT pg_advisory_lock(${MIGRATE_LOCK_KEY})`)
+} catch (e) {
+  if (e instanceof EnsureRolesRefusal) { console.error(e.message); process.exit(1) }
+  throw e
+}
 try {
   // Inside the lock so concurrent runners do not race on CREATE ROLE.
   try {
     const report = await ensureRoles(sql, runtimeRole, (m) => console.log(m))
     console.log(`ensure-roles: ${report.mode} mode as ${report.principal}${report.created.length + report.aligned.length ? '' : ' — nothing to change'}`)
+    await assertRoleLogin('DATABASE_URL', runtimeRole.user, () => postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} }))
     if (fgaTarget.kind === 'here') {
+      const { fga: fgaRole } = fgaTarget
       const onDb = (database: string) => {
         const u = new URL(url)
         u.pathname = `/${encodeURIComponent(database)}`
         return postgres(u.toString(), { max: 1, onnotice: () => {} })
       }
-      const fga = await ensureOpenFgaRole(sql, onDb, fgaTarget.fga, (m) => console.log(m))
+      const fga = await ensureOpenFgaRole(sql, onDb, fgaRole, (m) => console.log(m))
+      await assertRoleLogin('OPENFGA_DATASTORE_URI', fgaRole.user, () =>
+        postgres(url, { max: 1, onnotice: () => {}, user: fgaRole.user, password: fgaRole.password, database: fgaRole.database }))
       console.log(`ensure-roles: OpenFGA role ${fga.role} on database ${fga.database}${fga.created.length + fga.aligned.length ? '' : ' — nothing to change'}`)
     } else if (fgaTarget.kind === 'elsewhere') {
       console.log(`ensure-roles: OpenFGA's datastore is on another server (${fgaTarget.fga.host}:${fgaTarget.fga.port}); its role "${fgaTarget.fga.user}" is managed there`)

@@ -64,6 +64,21 @@ describe('migrate --ensure-roles', () => {
     expect(r.code).toBe(0)
   })
 
+  // PostgreSQL accepts any password over `trust`, so these need the password authentication of a TCP connection.
+  it.each([
+    ['DATABASE_ADMIN_URL', ADMIN, 'POSTGRES_PASSWORD'],
+    ['DATABASE_URL', RUNTIME, 'POSTGRES_APP_PASSWORD'],
+  ] as const)('stops when the database refuses the password in %s, and says how to change it', (name, good, setting) => {
+    const bad = new URL(good); bad.password = 'not-the-password'
+    const r = cli({ DATABASE_ADMIN_URL: ADMIN, DATABASE_URL: RUNTIME, [name]: bad.toString() })
+    expect(r.code).toBe(1)
+    expect(r.out).toContain(`refused the password of "${bad.username}"`)
+    expect(r.out).toContain(setting)
+    expect(r.out).toContain(`psql -U postgres -c '\\password ${bad.username}'`)
+    expect(r.out).not.toContain('not-the-password')
+    expect(r.out).not.toMatch(/roles ensured/)
+  })
+
   // The runner reads the URI OpenFGA is handed and reconciles OpenFGA's own role from it.
   it('refuses an OPENFGA_DATASTORE_URI using the admin principal, touching nothing', () => {
     const fga = new URL(ADMIN); fga.pathname = '/openfga'
@@ -84,6 +99,10 @@ describe('migrate --ensure-roles', () => {
       const again = cli({ DATABASE_ADMIN_URL: ADMIN, DATABASE_URL: RUNTIME, OPENFGA_DATASTORE_URI: fga.toString() })
       expect(again.out).toMatch(new RegExp(`OpenFGA role ${role} on database ${role}_db — nothing to change`))
       expect(again.code).toBe(0)
+      fga.password = 'not-the-password'
+      const refused = cli({ DATABASE_ADMIN_URL: ADMIN, DATABASE_URL: RUNTIME, OPENFGA_DATASTORE_URI: fga.toString() })
+      expect(refused.out).toContain(`refused the password of "${role}" (OPENFGA_DATASTORE_URI)`)
+      expect(refused.code).toBe(1)
     } finally {
       await admin.unsafe(`DROP DATABASE IF EXISTS ${role}_db WITH (FORCE)`).catch(() => {})
       await admin.unsafe(`DROP ROLE IF EXISTS ${role}`).catch(() => {})

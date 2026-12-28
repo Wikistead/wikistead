@@ -604,6 +604,40 @@ variable, and restart `collab`.
   XFF trust, WS timeouts, noindex behaviour, and rate-limit fan-out across
   replicas.
 
+### Changing passwords
+
+These steps are for the Docker Compose bundle. Use letters and digits only, because some of the values become
+part of a URL (`openssl rand -hex 32` makes a suitable one). Copy `.env` somewhere safe first. Applying a
+change restarts the services, so expect a short interruption.
+
+**Database passwords** (`POSTGRES_PASSWORD` for the role `postgres`, `POSTGRES_APP_PASSWORD` for the role `app`).
+Postgres keeps its own copy, so change it there and in `.env`:
+
+1. Set it in the database. The command asks for the new password twice:
+
+   ```bash
+   docker compose exec postgres psql -U postgres -c '\password postgres'   # POSTGRES_PASSWORD
+   docker compose exec postgres psql -U postgres -c '\password app'        # POSTGRES_APP_PASSWORD
+   ```
+
+2. Put the same value in `.env` and run `./install.sh`.
+
+If you edited `.env` first, `install.sh` stops and says which password the database refused. The site is down until
+you put the old value back or do step 1, and then run `./install.sh` again.
+
+**The other values** need only the edit in `.env` and `./install.sh`:
+
+| Variable | What changes |
+|---|---|
+| `MEILI_MASTER_KEY` | Nothing else. The search index is kept. |
+| `S3_ACCESS_KEY`, `S3_SECRET_KEY` | Nothing else with the bundled file store. With your own S3 service, change them there first. |
+| `GUEST_TOKEN_SECRET` | Share links keep working. A guest who is editing may have to reload the page, and unsubscribe links in emails already sent stop working. |
+
+**Do not change `OIDC_SECRET_ENC_KEY`.** It encrypts the client secrets of sign-in connections, authenticator-app
+secrets, webhook secrets, invitation links and AI provider keys, and there is no command that encrypts them again
+under a new key. With another value the site starts, but those stop working. Putting the old value back
+restores them.
+
 ### Maintenance commands
 
 The server image carries these commands as compiled scripts. Run one with the deployment's
