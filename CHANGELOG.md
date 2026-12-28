@@ -69,6 +69,8 @@ images, and restart the proxy at the end, as the guide says.
 - The close button of a dialog no longer covers its title, callouts are readable in light and dark themes, code
   is readable when the system uses a dark theme, and avatar colours, the date under a title and the Vim cursor look right.
 - The browser tab icon can now be seen on a dark tab.
+- The editor used a little more memory each time a page with callouts or other `:::` blocks was redrawn, for as long
+  as the page stayed open.
 - Importing an Obsidian vault or a Notion export put every page at one level. Folders are now kept, a Notion database
   stays under its page with its rows, Notion callouts stay callouts, and notes in Obsidian's `.trash` are left out.
 - Obsidian links written with a folder path, to an attached file, inside a table or within the same note were broken
