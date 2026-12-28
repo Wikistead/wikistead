@@ -142,6 +142,9 @@ images, and restart the proxy at the end, as the guide says.
 - The guide gave a PlantUML address that did not work with the apps profile, and a setting for links in
   mail that would have sent them to the wrong host. If you set `WKS_PUBLIC_BASE_URL` yourself following
   it, remove that line.
+- When about 20 people saved, renamed or published at the same moment, the API server could stop answering until it was
+  restarted.
+- A request that ended in an error could make another request on the same database connection find nothing.
 - Cutting text while editing a table cell removed the whole table. The same went for copying and cutting in the find
   panel or in a field inside a block. Ctrl+A in a cell now selects that cell, not the page.
 - Copying inside a table cell lost whom a mention points to and the title of a link.

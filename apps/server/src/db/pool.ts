@@ -4,29 +4,35 @@ import { readIntEnv } from '../env-number.js'
 
 // Runtime pool: connects as the restricted 'app' role (NOSUPERUSER, NOBYPASSRLS).
 // RLS policies apply to every query on this pool. Never use DATABASE_ADMIN_URL here.
-export const pool = postgres(process.env.DATABASE_URL!, {
-  max: 20,
+const connect = (max: number) => postgres(process.env.DATABASE_URL!, {
+  max,
   idle_timeout: 30,
   connect_timeout: 10,
   onnotice: () => {},
 })
+export const pool = connect(10)
+
+// The connection each request holds until it is answered comes from a pool of its own. A request that
+// writes takes a second one for the transaction. With one pool for both, as many simultaneous writes as
+// it has connections would each hold one and wait for the other forever.
+const requestPool = connect(20)
 
 // Ending the pool while a reserved connection is on its way back deadlocks: `release()` resets
 // app.tenant_id with a query, and queries issued after `end()` never run. Releases normally arrive
 // just after `onResponse`, so `end()` first waits for outstanding handles and forces the close only
 // if they never come, logging it (a handle that is never released is a separate leak).
-// `reserveTracked` is the only way to reserve a connection from this pool, and a test checks for
-// `.reserve()` calls elsewhere.
+// `reserveTracked` is the only way to reserve a connection, and a test checks for `.reserve()` calls
+// elsewhere.
 let reserved = 0
 
 export function reservedCount(): number {
   return reserved
 }
 
-type Reserved = Awaited<ReturnType<typeof pool.reserve>>
+type Reserved = Awaited<ReturnType<typeof requestPool.reserve>>
 
 export async function reserveTracked(): Promise<Reserved> {
-  const handle = await pool.reserve()
+  const handle = await requestPool.reserve()
   reserved++
   let released = false
   const giveBack = handle.release.bind(handle)
@@ -38,6 +44,22 @@ export async function reserveTracked(): Promise<Reserved> {
     giveBack()
   }
   return handle
+}
+
+/**
+ * The `release` of a tenant handle: `reset` clears the session, then the connection goes back. Only the
+ * first call does anything. Fastify runs both `onError` and `onResponse` for a failed request, and by the
+ * second call the connection may serve another request, whose tenant a second `reset` would clear.
+ */
+export function releaseOnce(handle: Reserved, reset: () => Promise<unknown>): () => Promise<void> {
+  let released: Promise<void> | undefined
+  return () => (released ??= (async () => {
+    try {
+      await reset()
+    } finally {
+      handle.release()
+    }
+  })())
 }
 
 // Exported for tests. Returns the number of handles still outstanding.
@@ -67,7 +89,10 @@ export async function assertRuntimeRoleOk(sql: postgres.Sql = pool): Promise<voi
   await assertRuntimeRoleRestricted(sql as never, 'the server')
 }
 
-const gracefulEnd = pool.end.bind(pool)
+const endPool = pool.end.bind(pool)
+const gracefulEnd = async (options?: { timeout?: number }) => {
+  await Promise.all([endPool(options), requestPool.end(options)])
+}
 ;(pool as { end: typeof pool.end }).end = async (options?: { timeout?: number }) => {
   const left = await waitForReserved(reservedCount, readIntEnv('POOL_END_QUIESCE_MS', process.env.POOL_END_QUIESCE_MS, 10_000, { min: 0 }))
   if (left === 0) return gracefulEnd(options)

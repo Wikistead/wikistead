@@ -1,6 +1,6 @@
 import type { Sql } from 'postgres'
 import type { Tenant } from '@wikistead/types'
-import { pool, reserveTracked } from './pool.js'
+import { pool, releaseOnce, reserveTracked } from './pool.js'
 import { acquireNamespace } from './namespace.js'
 
 // The only DB interface features ever see. Isolation strategy is invisible here.
@@ -43,12 +43,6 @@ async function acquireLogical(tenant: Tenant): Promise<TenantDb> {
         return fn(txSql as unknown as Sql)
       }) as Promise<T>
     },
-    async release() {
-      try {
-        await reserved`SELECT set_config('app.tenant_id', '', false)`
-      } finally {
-        reserved.release()
-      }
-    },
+    release: releaseOnce(reserved, () => reserved`SELECT set_config('app.tenant_id', '', false)`),
   }
 }
