@@ -23,6 +23,17 @@ function renderGroupMark() {
 }
 
 describe("GroupRolesMark keyboard access", () => {
+  it("survives roles arriving after an empty first render", () => {
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    const render = (roles: Parameters<typeof GroupRolesMark>[0]["roles"]) =>
+      act(() => { root.render(createElement(GroupRolesMark, { roles, tierCaps: {} })); });
+    render([]);
+    render([{ role: "editor", group: "Engineering", builtin: undefined, capabilities: ["view"] }]);
+    expect(host.querySelector('[data-testid="group-roles-mark"]')).not.toBeNull();
+    act(() => root.unmount());
+  });
+
   it("is a role=button, tabIndex=0 span", () => {
     const { host, root } = renderGroupMark();
     const mark = host.querySelector('[data-testid="group-roles-mark"]');
