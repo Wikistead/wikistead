@@ -96,3 +96,20 @@ test("entering a cell and leaving it changes nothing in the source", async ({ br
   expect(src).toContain("|:---:|---|");
   expect(src).toContain(row);
 });
+
+test("a table with HTML the grid can't hold opens as source", async ({ browser }) => {
+  const page = await (await newContext(browser)).newPage();
+  const html = '<table><tr><th>a</th><td><strong>b</strong> <a href="https://example.com">link</a></td></tr></table>';
+  await openScratch(page, "cell-roundtrip-html");
+  await enterEdit(page);
+  await page.click("[data-pane=preview] .cm-content");
+  await page.keyboard.insertText([":::table", html, ":::", "", "below"].join("\n"));
+  await sleep(300);
+  await page.locator("[data-pane=preview] [data-testid=macro-table]").click();
+  await sleep(150);
+  await page.keyboard.press("Control+Enter");
+  await sleep(300);
+  await expect(page.getByTestId("table-edit")).toHaveCount(0);
+  await expect(page.locator("[data-pane=preview] .cm-content")).toContainText("<strong>b</strong>");
+  expect(await source(page)).toContain(html);
+});

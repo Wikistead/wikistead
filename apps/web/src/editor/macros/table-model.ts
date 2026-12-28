@@ -315,6 +315,39 @@ export function representableAsPipe(grid: Grid): boolean {
   return !hasSpans(grid) && !hasStyle(grid) && !complexHeader(grid) && !hasMultilineCell(grid);
 }
 
+// What toHtml writes, plus the grouping tags. Anything else in a cell or around it would be dropped.
+const HTML_CELL = /<(t[hd])((?:\s+[a-z]+\s*=\s*"[^"]*")*)\s*>((?:[^<]|<br\s*\/?>)*)<\/\1\s*>/gi;
+const HTML_ATTR = /([a-z]+)\s*=\s*"([^"]*)"/gi;
+const ENTITY = /&(?!(?:amp|lt|gt|quot);)(?:#\w+|[a-z][a-z0-9]*);/i;
+function attrSurvives(name: string, value: string): boolean {
+  if (name === "colspan" || name === "rowspan") return String(clampSpan(value)) === value;
+  if (name !== "style") return false;
+  const kept = sanitizeStyle(value);
+  return value.split(";").filter((d) => d.trim()).length === Object.keys(kept ?? {}).length;
+}
+function htmlSurvives(html: string): boolean {
+  let ok = !ENTITY.test(html);
+  const rest = html.replace(HTML_CELL, (_m, _tag, attrs: string) => {
+    for (const [, name, value] of attrs.matchAll(HTML_ATTR)) if (!attrSurvives(name!.toLowerCase(), value!)) ok = false;
+    return "";
+  });
+  return ok && /^(?:<table>)?(?:<tr><\/tr>)*(?:<\/table>)?$/i.test(rest.replace(/\s+|<\/?(?:thead|tbody|tfoot)>/gi, ""));
+}
+
+// Whether the grid holds everything `source` (whole lines) says. The table editor rewrites the whole
+// block, so a table it can't hold must be edited as text: other HTML in a cell, a label, or a table
+// indented or quoted inside a list or a quote.
+export function tableSourceEditable(source: string): boolean {
+  const lines = source.split("\n");
+  if (/^:{3,}/.test(lines[0]!)) {
+    if (!/^:{3,}[ \t]*table[ \t]*(?:\{[ \t]*(?:align=("?)(?:left|right|center)\1)?[ \t]*\})?[ \t]*$/.test(lines[0]!)) return false;
+    const closed = lines.length > 1 && /^:{3,}[ \t]*$/.test(lines[lines.length - 1]!);
+    return htmlSurvives(lines.slice(1, closed ? -1 : undefined).join("\n"));
+  }
+  if (/^(?:[\s>]|[-*+]\s|\d+[.)]\s)/.test(lines[0]!)) return false;
+  return lines.length > 1 && isDelim(splitPipeRow(lines[1]!));
+}
+
 // Lowest tier that can represent the grid.
 export function serialize(grid: Grid): { tier: "pipe" | "html"; text: string } {
   return representableAsPipe(grid) ? { tier: "pipe", text: toPipe(grid) } : { tier: "html", text: toHtml(grid) };
