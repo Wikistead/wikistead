@@ -93,6 +93,18 @@ describe('the sample vault', () => {
   })
 })
 
+describe('what a real vault writes', () => {
+  it('keeps a link in a callout title, a link within the note and an image with a display hint', async () => {
+    const { page, report } = await importZip(zipFixture('obsidian-vault'))
+    const bread = page('Bread recipe')
+    expect(bread.body).toContain(`:::tip\nRead [the home page](/p/${page('Home', null).id}) first\n:::`)
+    expect(bread.body).toContain(`Back to [Steps](/p/${bread.id}) or [the start](/p/${bread.id}).`)
+    expect(bread.body).toMatch(/!\[\]\(wks-attachment:[0-9a-f-]{36}\)/)
+    expect(report.degraded.filter((d) => d.node === 'Bread recipe').map((d) => d.code))
+      .toEqual(expect.arrayContaining(['calloutTitleMoved', 'headingAnchorDropped', 'blockRefDropped', 'embedSizeDropped']))
+  }, 120_000)
+})
+
 describe('a heading that repeats the title', () => {
   it('is removed from vault and Notion pages, and a different heading stays', async () => {
     const vault = await importZip(zipFixture('obsidian-vault'))

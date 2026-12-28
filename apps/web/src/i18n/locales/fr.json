@@ -2215,7 +2215,8 @@
       "nestingFlattened": "page remontée d’un niveau car elle était imbriquée trop profondément",
       "titleHeadingRemoved": "titre de section répétant le titre de la page supprimé",
       "asideBecameCallout": "encadré Notion converti en encadré de note",
-      "calloutIconKeptAsLink": "icône de l’encadré conservée sous forme de lien"
+      "calloutIconKeptAsLink": "icône de l’encadré conservée sous forme de lien",
+      "calloutTitleMoved": "titre d’encadré mis en forme déplacé dans le contenu"
     },
     "degradedDetail": {
       "embedSizeDropped": "la note écrivait {{target}}|{{label}} ; l'image est arrivée, le dimensionnement non",
@@ -2251,7 +2252,8 @@
       "nestingFlattened": "elle se trouvait sous {{parent}}",
       "asideBecameCallout": "{{count}} encadré(s). Les couleurs ne figurent pas dans l’export.",
       "calloutIconKeptAsLink": "{{url}}",
-      "obsidianCommentKept": "Les commentaires sont toujours dans le texte. Supprimez-les avant de publier, sinon les lecteurs les verront."
+      "obsidianCommentKept": "Les commentaires sont toujours dans le texte. Supprimez-les avant de publier, sinon les lecteurs les verront.",
+      "calloutTitleMoved": "{{title}}. Ici, un titre d’encadré n’accepte que du texte brut."
     },
     "degradedTitle": "Ce qui n'a pas survécu",
     "degradedHint": "Chacun de ces éléments est nommé avec la page où il se trouvait, afin que vous puissiez décider quoi refaire à la main.",

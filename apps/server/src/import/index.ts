@@ -335,7 +335,7 @@ export const DEGRADATION_CODES = [
   // Where a page ended up.
   'folderBecamePage', 'trashNotImported', 'nestingFlattened',
   // What the importer changed in a body.
-  'titleHeadingRemoved', 'asideBecameCallout', 'calloutIconKeptAsLink',
+  'titleHeadingRemoved', 'calloutTitleMoved', 'asideBecameCallout', 'calloutIconKeptAsLink',
   // A single HTML or DOCX file.
   'htmlElementFlattened', 'remoteImageKept', 'docxImageUnsupported', 'docxContentDropped',
 ] as const
@@ -421,7 +421,7 @@ function rewriteBody(
   pageIdMap: Map<string, string>,
   report: ImportReport,
   // `[[Note]]` wikilinks, resolved against maps built once all ids are known.
-  wiki?: { node: { title: string; dir: string }; hrefByName: Map<string, string>; embedByName: Map<string, string> },
+  wiki?: { node: { title: string; dir: string }; selfHref: string; hrefByName: Map<string, string>; embedByName: Map<string, string> },
   notionHrefByHex?: ReadonlyMap<string, string>,
   /** Every node's attachments keyed by lower-cased file name, used as the cross-page fallback. */
   attByName?: ReadonlyMap<string, string>,
@@ -431,8 +431,16 @@ function rewriteBody(
   let md = markdown.replace(ATTACHMENT_REF, (m, alt: string, url: string) => {
     // Fall back to the by-name map: exports like Confluence keep images in one shared folder, and
     // a shared file is attached to only one page.
-    const newId = attByRel.get(url) ?? attByName?.get(decodeAttUrl(url).split('/').pop()?.toLowerCase() ?? '')
-    return newId ? `![${alt}](wks-attachment:${newId})` : m
+    const find = (u: string) => attByRel.get(u) ?? attByName?.get(decodeAttUrl(u).split('/').pop()?.toLowerCase() ?? '')
+    const whole = find(url)
+    if (whole) return `![${alt}](wks-attachment:${whole})`
+    // `image.png#interface` is a display hint after the file name, which a file here does not take.
+    const cut = url.indexOf('#')
+    const newId = cut > 0 ? find(url.slice(0, cut)) : undefined
+    if (!newId) return m
+    report.degraded.push({ node: wiki?.node.title ?? '', code: 'embedSizeDropped',
+      what: 'embed display size or caption dropped', detail: url, params: { target: url.slice(0, cut), label: url.slice(cut) } })
+    return `![${alt}](wks-attachment:${newId})`
   })
   // Notion's page links come first: a database link ends in `.csv`, which the next pass would take
   // for the CSV file.
@@ -480,7 +488,7 @@ function rewriteBody(
     report.deadCrossLinks += r.deadLinks
   }
   if (wiki) {
-    const r = rewriteWikilinks(md, wiki.node, { hrefByName: wiki.hrefByName, embedByName: wiki.embedByName })
+    const r = rewriteWikilinks(md, wiki.node, { selfHref: wiki.selfHref, hrefByName: wiki.hrefByName, embedByName: wiki.embedByName })
     md = r.markdown
     report.deadCrossLinks += r.deadLinks
     report.degraded.push(...r.degraded)
@@ -693,7 +701,7 @@ export async function materializeImport(
         report.degraded.push(...drawing.degraded)
       }
       const md = rewriteBody(c.node.markdown, c.attByRel, pageIdMap, report, {
-        node: { title: c.node.title || c.node.dir, dir: c.node.dir }, hrefByName, embedByName,
+        node: { title: c.node.title || c.node.dir, dir: c.node.dir }, selfHref: `/p/${c.newId}`, hrefByName, embedByName,
       }, notionHrefByHex, attByName, docmostMaps, outlineMaps)
       await setDraftBody(db, c.newId, md)
       if (args.publish && isPublishable(c.node)) {

@@ -2215,7 +2215,8 @@
       "nestingFlattened": "pagina hoger geplaatst omdat ze te diep genest was",
       "titleHeadingRemoved": "kop verwijderd die de paginatitel herhaalde",
       "asideBecameCallout": "Notion-callout omgezet naar een notitie-callout",
-      "calloutIconKeptAsLink": "pictogram van de callout als link bewaard"
+      "calloutIconKeptAsLink": "pictogram van de callout als link bewaard",
+      "calloutTitleMoved": "opgemaakte callout-titel naar de inhoud verplaatst"
     },
     "degradedDetail": {
       "embedSizeDropped": "de notitie schreef {{target}}|{{label}}; de afbeelding kwam aan, de dimensionering niet",
@@ -2250,7 +2251,8 @@
       "nestingFlattened": "stond onder {{parent}}",
       "asideBecameCallout": "{{count}} callout(s). Kleuren zitten niet in de export.",
       "calloutIconKeptAsLink": "{{url}}",
-      "obsidianCommentKept": "De opmerkingen staan nog in de tekst. Verwijder ze voor het publiceren, anders zien lezers ze."
+      "obsidianCommentKept": "De opmerkingen staan nog in de tekst. Verwijder ze voor het publiceren, anders zien lezers ze.",
+      "calloutTitleMoved": "{{title}}. Een callout-titel is hier alleen platte tekst."
     },
     "degradedTitle": "Wat niet heeft overleefd",
     "degradedHint": "Elk van deze items is genoemd naar de pagina waar het zich bevond, zodat u kunt beslissen wat u handmatig opnieuw wilt doen.",

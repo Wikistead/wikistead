@@ -2179,7 +2179,8 @@
       "nestingFlattened": "階層が深すぎるため、ページを 1 つ上の階層に置きました",
       "titleHeadingRemoved": "ページ名と同じ冒頭の見出しを削除しました",
       "asideBecameCallout": "Notion のコールアウトを、ノートのコールアウトに変換しました",
-      "calloutIconKeptAsLink": "コールアウトのアイコンは、リンクとして残しました"
+      "calloutIconKeptAsLink": "コールアウトのアイコンは、リンクとして残しました",
+      "calloutTitleMoved": "リンクや装飾を含むコールアウトの見出しを、本文の先頭に移しました"
     },
     "degradedDetail": {
       "embedSizeDropped": "元は {{target}}|{{label}} でした。画像そのものは入っています",
@@ -2211,7 +2212,8 @@
       "nestingFlattened": "元は「{{parent}}」の下にありました",
       "asideBecameCallout": "{{count}} 件。色の情報はエクスポートに含まれていません",
       "calloutIconKeptAsLink": "{{url}}",
-      "obsidianCommentKept": "コメントは本文に残っています。そのまま公開すると読者に見えるので、公開する前に削除してください"
+      "obsidianCommentKept": "コメントは本文に残っています。そのまま公開すると読者に見えるので、公開する前に削除してください",
+      "calloutTitleMoved": "{{title}}。この製品のコールアウトの見出しには、文字だけを指定できます"
     },
     "degradedTitle": "そのままの形では入らなかったもの",
     "degradedHint": "それぞれ元のページと合わせて示しています。手作業で直すものを決める参考にしてください。",

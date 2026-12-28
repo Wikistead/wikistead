@@ -7,3 +7,7 @@ Flour and water. ^intro
 2. Bake
 
 Type `%%` around a comment, or \%\% to show the signs.
+
+> [!tip] Read [[Home|the home page]] first
+
+Back to [[#Steps]] or [[#^intro|the start]]. ![](../attachments/kitchen.png#interface)

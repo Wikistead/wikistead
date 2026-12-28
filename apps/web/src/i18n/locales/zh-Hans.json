@@ -2201,7 +2201,8 @@
       "nestingFlattened": "嵌套层级过深，页面已上移",
       "titleHeadingRemoved": "已删除与页面标题重复的标题行",
       "asideBecameCallout": "Notion 标注已转换为提示框",
-      "calloutIconKeptAsLink": "标注图标已保留为链接"
+      "calloutIconKeptAsLink": "标注图标已保留为链接",
+      "calloutTitleMoved": "带格式的标注标题已移到正文"
     },
     "degradedDetail": {
       "embedSizeDropped": "该笔记写的是 {{target}}|{{label}}；图片已到达，尺寸设置未到达",
@@ -2233,7 +2234,8 @@
       "nestingFlattened": "原来位于“{{parent}}”之下",
       "asideBecameCallout": "{{count}} 个。导出内容不包含颜色信息。",
       "calloutIconKeptAsLink": "{{url}}",
-      "obsidianCommentKept": "注释仍在正文中。发布前请删除，否则读者会看到。"
+      "obsidianCommentKept": "注释仍在正文中。发布前请删除，否则读者会看到。",
+      "calloutTitleMoved": "{{title}}。此处的标注标题只能是纯文本。"
     },
     "degradedTitle": "未能保留的内容",
     "degradedHint": "以下每一项都以其所在的页面命名，以便您决定要手动重做哪些内容。",
