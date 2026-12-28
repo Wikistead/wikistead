@@ -1,6 +1,7 @@
 // Cell text DOM helpers shared by read render and cell editor. Cells hold inline text built from text
 // nodes, <br> and allowlisted marks. innerHTML is never touched (no XSS).
 
+import type { MdInlineSource } from "@wikistead/macro-render";
 import { renderInlineMarkdownToDom } from "./md-render";
 
 // Newlines become <br>.
@@ -12,12 +13,56 @@ export function setCellText(el: HTMLElement, text: string): void {
   });
 }
 
+// The source each rendered element came from, so reading the cell back loses nothing. It is kept here
+// and not in an attribute, because pasted or dropped markup could forge an attribute.
+interface CellSource extends MdInlineSource {
+  editable: boolean; // the content can be typed into; anything else is kept or deleted whole
+  inner: string; // the content as rendered, to tell whether it changed
+}
+const sources = new WeakMap<HTMLElement, CellSource>();
+// Everything not listed here is an atom, including whatever the renderer learns to draw later.
+const EDITABLE_ROLES = new Set<string>(["em", "strong", "s", "mark", "link", "inlineCode"]);
+
+// One line of a cell. `editing` locks the atoms, so the caret steps over them.
+export function renderCellLine(line: string, editing = false): DocumentFragment {
+  const drawn: HTMLElement[] = [];
+  const frag = renderInlineMarkdownToDom(line, (el, source, role, data) => {
+    // A blocked link has no visible destination, so it is an atom too.
+    const editable = EDITABLE_ROLES.has(role) && !(role === "link" && !data?.href);
+    if (editing && !editable) el.setAttribute("contenteditable", "false");
+    sources.set(el, { ...source, editable, inner: "" });
+    drawn.push(el);
+  });
+  // Children first, since a parent's content includes their source.
+  for (const el of drawn.reverse()) sources.get(el)!.inner = cellElToText(el);
+  if (editing) {
+    // With an atom at the edge of the line, Home and End would leave the cell. stripZeroWidth cleans up.
+    if (atomAtEdge(frag, "firstChild")) frag.prepend(ZWSP);
+    if (atomAtEdge(frag, "lastChild")) frag.append(ZWSP);
+  }
+  return frag;
+}
+
+const ZWSP = "\u200b";
+function atomAtEdge(root: Node, edge: "firstChild" | "lastChild"): boolean {
+  for (let n = root[edge]; n; n = n[edge]) if (n instanceof HTMLElement && sources.get(n)?.editable === false) return true;
+  return false;
+}
+
+// The helper space must not cost a Backspace of its own: drop it, and the browser deletes what is before it.
+export function dropZeroWidthBeforeCaret(): void {
+  const sel = window.getSelection();
+  const node = sel?.anchorNode;
+  if (!sel?.isCollapsed || !(node instanceof Text)) return;
+  if (node.data[sel.anchorOffset - 1] === ZWSP) node.deleteData(sel.anchorOffset - 1, 1);
+}
+
 // Render inline Markdown with the allowlist renderer. cellElToText reads it back.
-export function renderCellInline(el: HTMLElement, text: string): void {
+export function renderCellInline(el: HTMLElement, text: string, editing = false): void {
   el.textContent = "";
   text.split("\n").forEach((line, i) => {
     if (i > 0) el.appendChild(document.createElement("br"));
-    el.appendChild(renderInlineMarkdownToDom(line));
+    el.appendChild(renderCellLine(line, editing));
   });
 }
 
@@ -30,6 +75,20 @@ function wrapMark(inner: string, open: string, close: string): string {
   return `${lead}${open}${core}${close}${trail}`;
 }
 
+// Backticks inside need a longer fence, and at an edge a space.
+function codeSpan(inner: string, fence: string): string {
+  if (!inner) return "";
+  const runs: string[] = inner.match(/`+/g) ?? [];
+  if (runs.includes(fence)) fence = "`".repeat(Math.max(...runs.map((r) => r.length)) + 1);
+  const pad = /^`|`$/.test(inner) ? " " : "";
+  return fence + pad + inner + pad + fence;
+}
+
+// Spaces, parentheses and angle brackets would end a bare destination early.
+const linkDest = (href: string): string => (/[\s()<>]/.test(href) ? `<${href.replace(/[<>\n]/g, encodeURIComponent)}>` : href);
+
+const WORD = /[\p{L}\p{N}]/u;
+
 // Read a contenteditable cell back to Markdown from the DOM tree, so pasted markup can't survive.
 export function cellElToText(el: HTMLElement): string {
   let out = "";
@@ -38,19 +97,32 @@ export function cellElToText(el: HTMLElement): string {
     else if (node instanceof HTMLBRElement) out += "\n";
     else if (node instanceof HTMLElement) {
       if (node.classList.contains("cm-lp-col-resize") || node.classList.contains("cm-lp-row-resize")) continue;
-      // Unknown elements contribute only text.
-      const inner = cellElToText(node);
-      switch (node.tagName) {
-        case "STRONG": case "B": out += wrapMark(inner, "**", "**"); break;
-        case "EM": case "I": out += wrapMark(inner, "*", "*"); break;
-        case "S": case "DEL": case "STRIKE": out += wrapMark(inner, "~~", "~~"); break;
-        case "CODE": out += `\`${inner}\``; break; // code spans are verbatim
-        case "A": out += `[${inner}](${(node as HTMLAnchorElement).getAttribute("href") ?? ""})`; break;
-        default: out += inner;
-      }
+      out += elementToText(node, out);
     }
   }
   return out;
+}
+
+function elementToText(node: HTMLElement, before: string): string {
+  const src = sources.get(node);
+  if (src && !src.editable) return src.raw;
+  const inner = cellElToText(node);
+  // `_` is not a delimiter next to a letter, where `*` still is.
+  const intraword = src?.open.startsWith("_") && (WORD.test(before.slice(-1)) || WORD.test(node.nextSibling?.textContent?.[0] ?? ""));
+  if (src && inner === src.inner && !intraword) return src.raw;
+  const mark = (dflt: string): string => {
+    const m = src && !intraword ? src.open : dflt;
+    return wrapMark(inner, m, m);
+  };
+  switch (node.tagName) {
+    case "STRONG": case "B": return mark("**");
+    case "EM": case "I": return mark("*");
+    case "S": case "DEL": case "STRIKE": return mark("~~");
+    case "MARK": return mark("==");
+    case "CODE": return codeSpan(inner, src?.open ?? "`");
+    case "A": return src ? src.open + inner + src.close : `[${inner}](${linkDest(node.getAttribute("href") ?? "")})`;
+    default: return inner; // not drawn by the renderer: only its text
+  }
 }
 
 // Shift+Enter, so the browser adds no <div>/<p>.

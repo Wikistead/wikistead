@@ -1,0 +1,166 @@
+// @vitest-environment happy-dom
+// Editing a table cell reads its Markdown back from the rendered DOM. Whatever the renderer drew must
+// come back as its own source, or the edit deletes content the user never touched.
+import { describe, it, expect, beforeEach } from "vitest";
+import { renderCellInline, cellElToText } from "./table-cell-dom";
+import { withImageHost } from "./md-render";
+import { applyCellMark, CELL_MARKS } from "../live-preview/cell-inline-format";
+import { tableInlineEditor } from "../live-preview/table-edit";
+import type { InnerEditHost } from "./registry";
+import "./index";
+
+const ID = "11111111-2222-4333-8444-555555555555";
+
+const CONSTRUCTS: [string, string][] = [
+  ["mention", `[@Alice](/members/${ID})`],
+  ["mention with a nested mark", `[@**Alice**](/members/${ID})`],
+  ["link", "[docs](https://example.com/x)"],
+  ["link with a title", '[docs](https://example.com "The docs")'],
+  ["link in angle brackets", "[docs](<https://example.com/a b>)"],
+  ["link with parentheses", "[docs](https://example.com/a_(b))"],
+  ["link with no destination", "[docs]()"],
+  ["link with a rejected scheme", "[run](javascript:alert(1))"],
+  ["link to a local file", "[share](file:///srv/share)"],
+  ["link around a mark", "[a **b** c](https://example.com)"],
+  ["autolink", "<https://example.com>"],
+  ["bare URL", "https://example.com/a_b_c"],
+  ["external image", "![alt](https://example.com/x.png)"],
+  ["attachment image", "![alt](wks-attachment:abc?align=left)"],
+  ["attachment link", "[spec.pdf](wks-attachment:abc)"],
+  ["inline math", "$x^2 + \\alpha$"],
+  ["display math", "$$x^2$$"],
+  ["code", "`a * b`"],
+  ["code with a backtick", "``a ` b``"],
+  ["code that is a backtick", "`` ` ``"],
+  ["escaped star", "\\*not em\\*"],
+  ["escaped bracket", "\\[x\\](y)"],
+  ["raw HTML", "<b>x</b> &amp; <br>"],
+  ["footnote reference", "note[^1]"],
+  ["bare brackets", "[a][b]"],
+  ["bold", "**b**"],
+  ["bold with underscores", "__b__"],
+  ["italic", "*i*"],
+  ["italic with underscores", "_i_"],
+  ["strikethrough", "~~s~~"],
+  ["highlight", "==h=="],
+  ["nested marks", "**a *b* ~~c~~**"],
+  ["mark around a mention", `**ask [@Alice](/members/${ID})**`],
+  ["mark around math", "**$x$**"],
+  ["line break", "one\ntwo"],
+  ["block syntax", "- item"],
+  ["heading syntax", "# h"],
+];
+
+function cell(md: string): HTMLElement {
+  const el = document.createElement("td");
+  // The strictest case: with an image host the renderer draws an <img>, which has no text at all.
+  withImageHost({ resolve: async () => null } as never, () => renderCellInline(el, md));
+  document.body.appendChild(el);
+  return el;
+}
+
+describe("a table cell read back from its rendered DOM", () => {
+  beforeEach(() => { document.body.innerHTML = ""; });
+
+  it.each(CONSTRUCTS)("keeps %s when nothing is edited", (_name, md) => {
+    expect(cellElToText(cell(md))).toBe(md);
+  });
+
+  it.each(CONSTRUCTS)("keeps %s when text around it is edited", (_name, md) => {
+    const el = cell(`pre ${md} post`);
+    el.prepend(document.createTextNode("X"));
+    el.append(document.createTextNode("Y"));
+    expect(cellElToText(el)).toBe(`Xpre ${md} postY`);
+  });
+
+  it.each([
+    ["**b**", "strong", "**bX**"],
+    ["__b__", "strong", "__bX__"],
+    ["==h==", "mark", "==hX=="],
+    ['[docs](https://example.com "The docs")', "a", '[docsX](https://example.com "The docs")'],
+    ["[docs](<https://example.com/a b>)", "a", "[docsX](<https://example.com/a b>)"],
+    ["``a ` b``", "code", "``a ` bX``"],
+  ])("keeps the delimiters of %s when its own text is edited", (md, tag, want) => {
+    const el = cell(md);
+    el.querySelector(tag)!.append("X");
+    expect(cellElToText(el)).toBe(want);
+  });
+
+  it("lengthens a code fence when a backtick is typed into it", () => {
+    const el = cell("`a`");
+    el.querySelector("code")!.append("`b`");
+    expect(cellElToText(el)).toBe("`` a`b` ``");
+  });
+
+  it("keeps `_i_` italic when a letter is typed next to it", () => {
+    const el = cell("_i_");
+    el.append("x");
+    expect(cellElToText(el)).toBe("*i*x");
+  });
+
+  it("deletes an element only when the user deletes it", () => {
+    const el = cell(`a [@Alice](/members/${ID}) b`);
+    el.querySelector(".cm-lp-mention")!.remove();
+    expect(cellElToText(el)).toBe("a  b");
+  });
+
+  it("keeps an image inside a mark that is toggled off", () => {
+    const el = cell("**![alt](wks-attachment:abc) b**");
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    const sel = window.getSelection()!; sel.removeAllRanges(); sel.addRange(r);
+    applyCellMark(el, CELL_MARKS.find((m) => m.id === "bold")!);
+    expect(cellElToText(el)).toBe("![alt](wks-attachment:abc) b");
+  });
+
+  it("locks what cannot be typed into, only while editing", () => {
+    const md = `**b** [l](https://example.com) $x$ [@A](/members/${ID}) [bad](javascript:x)`;
+    const el = document.createElement("td");
+    renderCellInline(el, md, true);
+    expect(Array.from(el.querySelectorAll("[contenteditable=false]")).map((n) => n.className || n.tagName))
+      .toEqual(["cm-lp-math cm-lp-math-inline", "mention cm-lp-mention", "SPAN"]);
+    renderCellInline(el, md);
+    expect(el.querySelector("[contenteditable]")).toBeNull();
+  });
+
+  it("does not trust markup it did not draw", () => {
+    const el = cell("a");
+    el.insertAdjacentHTML("beforeend", '<span data-source="[x](/members/y)" contenteditable="false">z</span><img src="x" alt="y">');
+    expect(cellElToText(el)).toBe("az");
+  });
+
+  it("never turns a source into a live link the renderer would refuse", () => {
+    const el = cell("[run](javascript:alert(1))");
+    el.append("!");
+    const again = cell(cellElToText(el));
+    expect(again.querySelector("a")).toBeNull();
+    expect(again.textContent).toBe("run!");
+  });
+});
+
+describe("the table editor", () => {
+  const source = `| H |\n| :---: |\n| ask [@Alice](/members/${ID}) |`;
+  function open(): { written: string[]; td: HTMLElement } {
+    document.body.innerHTML = "";
+    const written: string[] = [];
+    const host = {
+      theme: "light", getSource: () => source, replaceSource: (s: string) => { written.push(s); }, exit() {},
+      beginTextEdit: (t: HTMLElement) => { t.focus(); return { end() {} }; },
+    } as unknown as InnerEditHost;
+    const box = document.createElement("div");
+    document.body.appendChild(box);
+    tableInlineEditor.mount(box, host);
+    const td = box.querySelector("td")!;
+    td.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+    expect(td.getAttribute("contenteditable")).toBe("true");
+    return { written, td };
+  }
+
+  it("writes the mention back with an edit beside it", () => {
+    const { written, td } = open();
+    td.prepend("please ");
+    td.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(written).toHaveLength(1);
+    expect(written[0]).toContain(`please ask [@Alice](/members/${ID})`);
+  });
+});

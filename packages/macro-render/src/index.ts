@@ -12,7 +12,7 @@ export type { MacroHtmlDescriptor, MacroHtmlRegistry } from "./render.js";
 export { walkMarkdown, walkInlineMarkdown, memberMentionId } from "./md-visitor.js";
 export { readerText, readerSnippet } from "./reader-text.js";
 export { extractMemberMentions } from "./mentions.js";
-export type { MdSink, MdOpenRole, MdLeafRole, MdRoleData } from "./md-visitor.js";
+export type { MdSink, MdOpenRole, MdLeafRole, MdRoleData, MdInlineSource } from "./md-visitor.js";
 export { slugify, extractHeadingsFromMarkdown, sliceSectionBySlug, sliceBlockByAnchor, findSectionsByTitle, maskCodeBlocks, maskCode } from "./headings.js";
 export { MCP_SYNTAX_MANIFEST, renderMcpSyntaxSections, type McpSyntaxEntry } from "./mcp-manifest.js";
 export { parseFrontmatterBlock, planFrontmatterTags } from "./frontmatter.js";

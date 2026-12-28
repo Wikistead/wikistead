@@ -1,4 +1,4 @@
-import { parseFenceInfo, safeHref, walkMarkdown, walkInlineMarkdown, type MdSink, type MdOpenRole, type MdLeafRole, type MdRoleData } from "@wikistead/macro-render";
+import { parseFenceInfo, safeHref, walkMarkdown, walkInlineMarkdown, type MdSink, type MdOpenRole, type MdLeafRole, type MdRoleData, type MdInlineSource } from "@wikistead/macro-render";
 import katex from "katex";
 import { parseDirectiveOpen } from "./directive-parser";
 import { findDirectiveMacro, findFenceMacro, isDiagramFence, type MacroContext, type MacroSource, type MacroTheme } from "./registry";
@@ -399,16 +399,24 @@ export function buildLinkList(
   return box;
 }
 
+// Told about each inline element drawn, with the source it came from.
+export type OnInline = (el: HTMLElement, source: MdInlineSource, role: MdOpenRole | MdLeafRole | "attachmentImage", data?: MdRoleData) => void;
+
 // Visitor roles to allowlisted DOM. Hrefs and attachments are already handled by the visitor.
 class DomSink implements MdSink {
   private stack: Node[];
   // Set when a registered macro produced the element. `stamp` reads it.
   private drewMacro = false;
-  constructor(root: Node) { this.stack = [root]; }
+  constructor(root: Node, private readonly onInline?: OnInline) { this.stack = [root]; }
   private top(): Node { return this.stack[this.stack.length - 1]!; }
   private push(el: HTMLElement): void { this.top().appendChild(el); this.stack.push(el); }
 
   open(role: MdOpenRole, data?: MdRoleData): void {
+    this.drawOpen(role, data);
+    if (data?.source) this.onInline?.(this.top() as HTMLElement, data.source, role, data);
+  }
+
+  private drawOpen(role: MdOpenRole, data?: MdRoleData): void {
     switch (role) {
       case "table": {
         // Scroll box for wide tables. close("table") pops both.
@@ -481,7 +489,7 @@ class DomSink implements MdSink {
   text(s: string): void { this.top().appendChild(document.createTextNode(s)); }
 
   // Only when a host can resolve the id. Otherwise the text stays.
-  attachmentImage(args: { id: string; alt: string }): boolean {
+  attachmentImage(args: { id: string; alt: string; source: MdInlineSource }): boolean {
     const host = activeImageHost;
     if (!host || staticRender) return false;
     const img = document.createElement("img");
@@ -489,6 +497,7 @@ class DomSink implements MdSink {
     img.alt = args.alt;
     img.setAttribute("data-testid", "macro-image");
     this.top().appendChild(img);
+    this.onInline?.(img, args.source, "attachmentImage");
     const name = i18n.t("palette.image");
     const load = () => { void host.resolve(args.id).then((url) => { if (url) img.src = url; else loading.failed(); }, () => loading.failed()); };
     const loading = imageLoading(img, {
@@ -503,6 +512,11 @@ class DomSink implements MdSink {
   }
 
   leaf(role: MdLeafRole, data?: MdRoleData): void {
+    this.drawLeaf(role, data);
+    if (data?.source) this.onInline?.(this.top().lastChild as HTMLElement, data.source, role, data);
+  }
+
+  private drawLeaf(role: MdLeafRole, data?: MdRoleData): void {
     switch (role) {
       // Same KaTeX config as the editor. trust:false disables \href and similar.
       case "math": {
@@ -790,9 +804,9 @@ export function renderMarkdownToDom(src: string, baseOffset?: number, opts?: { s
 }
 
 // One line of inline Markdown to sanitized DOM.
-export function renderInlineMarkdownToDom(text: string): DocumentFragment {
+export function renderInlineMarkdownToDom(text: string, onInline?: OnInline): DocumentFragment {
   const frag = document.createDocumentFragment();
-  const rendered = walkInlineMarkdown(text, new DomSink(frag));
+  const rendered = walkInlineMarkdown(text, new DomSink(frag, onInline));
   if (!rendered && text) frag.appendChild(document.createTextNode(text)); // no paragraph: literal text
   return frag;
 }

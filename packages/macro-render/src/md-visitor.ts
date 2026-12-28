@@ -32,6 +32,9 @@ export type MdOpenRole =
   | "link" | "attachmentRef" | "mention"
   | "footnoteSection" | "footnoteList" | "footnoteItem";
 export type MdLeafRole = "hr" | "br" | "inlineCode" | "literalBlock" | "footnoteRef" | "footnoteBack" | "taskMarker" | "math";
+// Source of an inline element. `open` and `close` are the parts around its content, so a sink that
+// lets the content change can still write the element back.
+export interface MdInlineSource { raw: string; open: string; close: string }
 export interface MdRoleData {
   href?: string | null;      // link (null = scheme-rejected → non-link)
   memberId?: string;         // mention
@@ -41,6 +44,7 @@ export interface MdRoleData {
   display?: boolean;         // math: $$block$$ vs $inline$
   unreferenced?: boolean;    // footnoteItem
   text?: string;             // inlineCode / literalBlock
+  source?: MdInlineSource;   // every inline element except br
 }
 
 export interface MdSink {
@@ -52,7 +56,7 @@ export interface MdSink {
   blockGap(): void;
   // `![alt](wks-attachment:<id>)`. Returns true if the sink drew it. Otherwise the source is emitted
   // as inert text.
-  attachmentImage?(args: { id: string; alt: string }): boolean;
+  attachmentImage?(args: { id: string; alt: string; source: MdInlineSource }): boolean;
   fence(args: { blockName: "FencedCode" | "CodeBlock"; info: string | null; body: string; nodeFrom: number }): void;
   directive(args: {
     name: string | null; label: string | null; attrs: Record<string, string> | null; full: string; body: string;
@@ -134,6 +138,15 @@ export function collectFootnotes(tree: MdNode, src: string): FootnoteData {
   return { numbers, defs, order, unreferenced };
 }
 
+const atomSource = (raw: string): MdInlineSource => ({ raw, open: raw, close: "" });
+// The content runs from the end of the first mark to the start of the last one (`]` for a link).
+function wrapSource(src: string, node: MdNode): MdInlineSource {
+  const first = node.firstChild;
+  const last = node.name === "Link" ? node.getChildren("LinkMark").find((m) => txt(src, m) === "]") : node.lastChild;
+  if (!first || !last || last.from < first.to) return atomSource(txt(src, node));
+  return { raw: txt(src, node), open: src.slice(node.from, first.to), close: src.slice(last.from, node.to) };
+}
+
 // fnNumbers is null for nested bodies, which render footnotes literally.
 interface WalkState { src: string; sink: MdSink; fnNumbers: Map<string, number> | null; pendingBr?: boolean }
 
@@ -144,7 +157,7 @@ function emitProse(st: WalkState, s: string): void {
   let at = 0;
   for (const m of spans) {
     if (m.from > at) emitTextLines(st, s.slice(at, m.from));
-    st.sink.leaf("math", { tex: m.tex, display: m.display });
+    st.sink.leaf("math", { tex: m.tex, display: m.display, source: atomSource(s.slice(m.from, m.to)) });
     at = m.to;
   }
   if (at < s.length) emitTextLines(st, s.slice(at));
@@ -193,7 +206,7 @@ function walkInlineChildren(st: WalkState, parent: MdNode, keep?: "LinkMark", to
     while (pos < end) {
       const here = spanAt(pos);
       if (here) {
-        if (pos === here.from) { st.sink.leaf("math", { tex: here.tex, display: here.display }); first = false; }
+        if (pos === here.from) { st.sink.leaf("math", { tex: here.tex, display: here.display, source: atomSource(st.src.slice(here.from, here.to)) }); first = false; }
         pos = Math.min(here.to, end);
         continue;
       }
@@ -217,14 +230,14 @@ function walkInlineChildren(st: WalkState, parent: MdNode, keep?: "LinkMark", to
 function walkInlineNode(st: WalkState, node: MdNode): void {
   flushBr(st);
   const wrap = INLINE_WRAP[node.name];
-  if (wrap) { st.sink.open(wrap); walkInlineChildren(st, node); st.sink.close(wrap); return; }
+  if (wrap) { st.sink.open(wrap, { source: wrapSource(st.src, node) }); walkInlineChildren(st, node); st.sink.close(wrap); return; }
   switch (node.name) {
     case "FootnoteRef": {
       const n = st.fnNumbers?.get(footnoteRefLabel(st.src, node.from, node.to)) ?? null;
-      st.sink.leaf("footnoteRef", { n });
+      st.sink.leaf("footnoteRef", { n, source: atomSource(txt(st.src, node)) });
       return;
     }
-    case "InlineCode": st.sink.leaf("inlineCode", { text: stripMarks(node, st.src, "CodeMark") }); return;
+    case "InlineCode": st.sink.leaf("inlineCode", { text: stripMarks(node, st.src, "CodeMark"), source: wrapSource(st.src, node) }); return;
     case "Link": {
       // The parser calls any `[text]` a link, but without `(…)` it is literal text. Reference
       // definitions are not resolved, so `[text][ref]` is literal too.
@@ -232,13 +245,14 @@ function walkInlineNode(st: WalkState, node: MdNode): void {
         walkInlineChildren(st, node, "LinkMark");
         return;
       }
+      const source = wrapSource(st.src, node);
       // Past the label, the spaces around the URL and title are not text.
       const labelEnd = node.getChildren("LinkMark").find((mark) => txt(st.src, mark) === "]")?.from;
       const urlNode = node.getChild("URL");
       const rawHref = urlNode ? txt(st.src, urlNode) : "";
       // `wks-attachment:` is an internal scheme and must never be emitted as an anchor.
       if (/^\s*wks-attachment:/i.test(rawHref)) {
-        st.sink.open("attachmentRef");
+        st.sink.open("attachmentRef", { source });
         st.sink.text("📎 ");
         walkInlineChildren(st, node, undefined, labelEnd);
         st.sink.close("attachmentRef");
@@ -248,13 +262,13 @@ function walkInlineNode(st: WalkState, node: MdNode): void {
       // the text without an href.
       const memberId = memberMentionId(rawHref);
       if (memberId) {
-        st.sink.open("mention", { memberId });
+        st.sink.open("mention", { memberId, source });
         walkInlineChildren(st, node, undefined, labelEnd);
         st.sink.close("mention");
         return;
       }
       const href = safeHref(rawHref) || null;
-      st.sink.open("link", { href });
+      st.sink.open("link", { href, source });
       walkInlineChildren(st, node, undefined, labelEnd);
       st.sink.close("link");
       return;
@@ -263,7 +277,7 @@ function walkInlineNode(st: WalkState, node: MdNode): void {
     case "HardBreak": st.sink.leaf("br"); return;
     case "Image": {
       const ref = attachmentImageRef(st.src, node);
-      if (ref && st.sink.attachmentImage?.(ref)) return;
+      if (ref && st.sink.attachmentImage?.({ ...ref, source: atomSource(txt(st.src, node)) })) return;
       emitProse(st, txt(st.src, node));
       return;
     }
