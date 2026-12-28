@@ -120,6 +120,7 @@ images, and restart the proxy at the end, as the guide says.
   that is not a whole number is refused with a message that names it.
 - The bundled proxy sent some security headers twice. They are now sent once.
 - The permission store's log no longer contains the ids of share links.
+- With Helm, installing an extension larger than about 1 MB failed at the ingress.
 - With Helm, a slow database made the migration fail and the pods restart. They now wait for it.
 - The documented Helm command could not start, because nothing created the secrets it needs. It now
   includes `secrets.generate=true`.

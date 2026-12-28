@@ -82,6 +82,10 @@ metadata:
     nginx.ingress.kubernetes.io/proxy-buffering: "off"
     # The reason this object exists at all: `/api/x` reaches the server as `/x`.
     nginx.ingress.kubernetes.io/rewrite-target: /$1
+    {{- if not (hasKey (.Values.ingress.annotations | default dict) "nginx.ingress.kubernetes.io/proxy-body-size") }}
+    # Twice EXTENSION_MAX_PACKAGE_BYTES plus 1 MB, the largest body the server reads. nginx's default is 1 MB.
+    nginx.ingress.kubernetes.io/proxy-body-size: 11m
+    {{- end }}
     nginx.ingress.kubernetes.io/use-regex: "true"
     {{- if .Values.ingress.securityHeaderSnippet }}
     nginx.ingress.kubernetes.io/configuration-snippet: |
