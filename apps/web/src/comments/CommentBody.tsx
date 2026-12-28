@@ -17,7 +17,6 @@ function linkify(node: Text): void {
     const a = document.createElement("a");
     a.href = url;
     a.textContent = url;
-    a.className = "cm-lp-link";
     parts.push(document.createTextNode(text.slice(at, m.index)), a);
     at = m.index + url.length;
   }
@@ -53,5 +52,5 @@ export function commentBodyDom(body: string, mentionNames?: Record<string, strin
 export function CommentBody({ body, mentionNames }: { body: string; mentionNames?: Record<string, string> }) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => { ref.current?.replaceChildren(commentBodyDom(body, mentionNames)); }, [body, mentionNames]);
-  return <span ref={ref} className="whitespace-pre-wrap text-[0.92em] [overflow-wrap:anywhere]" data-testid="comment-body" />;
+  return <span ref={ref} className="whitespace-pre-wrap text-[0.92em] [overflow-wrap:anywhere] [&_a]:text-[var(--link)] [&_a]:underline" data-testid="comment-body" />;
 }
