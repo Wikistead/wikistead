@@ -5,14 +5,17 @@ import { bodyEmptyMessageKey } from "./body-empty-message";
 import { showDraftLinkNotice } from "../ui/DraftLinkNotice";
 import ja from "../i18n/locales/ja.json";
 
-describe("the guest's empty body", () => {
+describe("the empty body", () => {
   it("a viewer of a never-published page → nothing published yet", () => {
     expect(bodyEmptyMessageKey({ canEdit: false, neverPublished: true })).toBe("page.emptyUnpublished");
     expect(ja.page.emptyUnpublished).toBe("まだ反映された内容がありません。");
   });
   it("shows empty for a published but empty page and start writing to an editor", () => {
     expect(bodyEmptyMessageKey({ canEdit: false, neverPublished: false })).toBe("page.empty");
-    expect(bodyEmptyMessageKey({ canEdit: true, neverPublished: true })).toBe("page.emptyEditable");
+    expect(bodyEmptyMessageKey({ canEdit: true, neverPublished: false })).toBe("page.emptyEditable");
+  });
+  it("does not call a draft empty to its editor either", () => {
+    expect(bodyEmptyMessageKey({ canEdit: true, neverPublished: true })).toBe("page.emptyUnpublished");
   });
 });
 
