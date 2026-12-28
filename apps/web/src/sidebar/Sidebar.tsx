@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { copyText } from "../ui/clipboard";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -282,10 +283,7 @@ function SidebarImpl() {
   const copyPageLink = (id: string) => {
     const url = `${canonicalOrigin ?? window.location.origin}/p/${id}`;
     // The member URL grants nothing, and the label and toast say it is for members only.
-    navigator.clipboard.writeText(url).then(
-      () => notify.success(t("toast.memberLinkCopied")),
-      () => notify.error(t("toast.actionFailed")),
-    );
+    void copyText(url, { success: t("toast.memberLinkCopied") });
   };
 
   // Page-row actions in one "…" menu, shown only when the space is editable.

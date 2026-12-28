@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { CopyButton } from "./CopyButton";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, Copy, Trash2 } from "lucide-react";
+import { ChevronRight, Trash2 } from "lucide-react";
 import { ListState } from "./ListState";
 import { useShareLinks, useCreateShareLink, useRevokeShareLink, useEntitlements, type ShareLink } from "../data/queries";
 import { notify } from "./toast";
@@ -187,17 +188,7 @@ export function GuestLinkPanel({ resource, origin, open = true, testId = "guest-
                 {linkSummary(l, t).capability} · {linkSummary(l, t).expiry}
               </span>
               <Input inputSize="sm" className="min-w-0 flex-1 text-xs" readOnly value={linkUrl(l.id)} aria-label={t("shareDialog.shareUrl")} />
-              <IconButton
-                aria-label={t("shareDialog.copyUrl")}
-                data-tip={t("shareDialog.copyUrl")}
-                data-testid="copy-link"
-                onClick={() => {
-                  navigator.clipboard?.writeText(linkUrl(l.id));
-                  notify.success(t("toast.copied"));
-                }}
-              >
-                <Copy size={14} />
-              </IconButton>
+              <CopyButton value={linkUrl(l.id)} testId="copy-link" label={t("shareDialog.copyUrl")} copiedMessage={t("toast.copied")} />
               {/* Revoking kills the URL for everyone, so confirm first. */}
               <IconButton
                 aria-label={t("shareDialog.revoke")}

@@ -154,6 +154,7 @@
     "apiKeyRevoked": "Chiave API revocata",
     "copied": "Link copiato negli appunti",
     "memberLinkCopied": "Link per i membri copiato. Solo i membri di questo spazio di lavoro possono aprirlo.",
+    "copyFailed": "Impossibile copiare negli appunti",
     "signOutFailed": "Impossibile uscire. La sessione è ancora attiva.",
     "actionFailed": "Si è verificato un errore",
     "taskToggleDirty": "Pubblica prima le tue modifiche in bozza per selezionare questo",

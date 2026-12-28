@@ -1,9 +1,9 @@
 import { Copy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { IconButton } from "./Button";
-import { notify } from "./toast";
+import { copyText } from "./clipboard";
 
-// The shared copy button: writes to the clipboard and toasts. Callers copying a link pass
+// The shared copy button: copies and toasts the outcome. Callers copying a link pass
 // `copiedMessage`.
 export function CopyButton({ value, testId, label, copiedMessage }: { value: string; testId?: string; label?: string; copiedMessage?: string }) {
   const { t } = useTranslation();
@@ -13,7 +13,7 @@ export function CopyButton({ value, testId, label, copiedMessage }: { value: str
       aria-label={tip}
       data-tip={tip}
       data-testid={testId}
-      onClick={() => { navigator.clipboard?.writeText(value); notify.success(copiedMessage ?? t("toast.copiedText")); }}
+      onClick={() => { void copyText(value, { success: copiedMessage ?? t("toast.copiedText") }); }}
     >
       <Copy size={14} />
     </IconButton>

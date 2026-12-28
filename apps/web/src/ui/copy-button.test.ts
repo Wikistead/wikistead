@@ -12,22 +12,21 @@ const { CopyButton } = await import("./CopyButton");
 
 let host: HTMLDivElement; let root: Root;
 afterEach(() => { act(() => root.unmount()); host.remove(); success.mockReset(); });
-const click = (props: Record<string, unknown>) => {
-  Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn() }, configurable: true });
+const click = async (props: Record<string, unknown>) => {
+  Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true });
   host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host);
   act(() => root.render(createElement(CopyButton, { value: "secret", testId: "c", ...props } as never)));
-  act(() => { (host.querySelector('[data-testid="c"]') as HTMLButtonElement).click(); });
+  await act(async () => { (host.querySelector('[data-testid="c"]') as HTMLButtonElement).click(); });
 };
 
 describe("the copy toast says what was copied", () => {
-  it("a secret or value shows the plain message", () => {
-
-    click({});
+  it("a secret or value shows the plain message", async () => {
+    await click({});
     expect(success).toHaveBeenCalledWith("toast.copiedText");
     expect(success).not.toHaveBeenCalledWith("toast.copied");
   });
-  it("a caller copying a link can say so", () => {
-    click({ copiedMessage: "link!" });
+  it("a caller copying a link can say so", async () => {
+    await click({ copiedMessage: "link!" });
     expect(success).toHaveBeenCalledWith("link!");
   });
 });

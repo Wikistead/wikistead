@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { copyText } from "./clipboard";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { ChevronRight, Globe, Link2, Lock, Users } from "lucide-react";
@@ -522,10 +523,7 @@ export function GeneralAccessSection({ pageId, page, open, origin, onOpenFreeze,
       : "toast.actionFailed"));
   };
   const publicUrl = `${origin}/pub/${pageId}`;
-  const copyPublicUrl = async () => {
-    try { await navigator.clipboard.writeText(publicUrl); notify.success(t("toast.copied")); }
-    catch { notify.error(t("toast.actionFailed")); }
-  };
+  const copyPublicUrl = () => copyText(publicUrl, { success: t("toast.copied") });
 
   // "Anyone with the link" chosen before a link exists: the link settings show first, since permission
   // and expiry are fixed at creation.

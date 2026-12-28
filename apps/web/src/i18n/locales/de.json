@@ -154,6 +154,7 @@
     "apiKeyRevoked": "API-Schlüssel widerrufen",
     "copied": "Link in die Zwischenablage kopiert",
     "memberLinkCopied": "Mitgliederlink kopiert. Nur Mitglieder dieses Arbeitsbereichs können ihn öffnen.",
+    "copyFailed": "Kopieren in die Zwischenablage fehlgeschlagen",
     "signOutFailed": "Abmelden fehlgeschlagen. Sie sind weiterhin angemeldet.",
     "actionFailed": "Etwas ist schiefgelaufen",
     "taskToggleDirty": "Veröffentlichen Sie zuerst Ihre Entwurfsänderungen, um dieses Kästchen anzukreuzen",
