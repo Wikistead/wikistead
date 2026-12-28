@@ -555,9 +555,7 @@ variable, and restart `collab`.
   every live page) and the server's outbox worker rebuilds it — or drain it at once
   with `pnpm search:sync`. Search returns fewer results until the rebuild finishes.
   Delete the old `/meili_data/data.ms` afterwards to reclaim the space.
-- **Backups**: back up Postgres (the app database and the OpenFGA database) and the
-  object-storage bucket together. A step-by-step backup/restore runbook is not
-  published yet.
+- **Backups**: see [Backing up and restoring](#backing-up-and-restoring) below.
 - **Version**: `GET /api/healthz` answers `{"ok":true,"version":"X.Y.Z"}` — the release the server
   runs, the same version the account menu shows at its foot and MCP's `initialize` reports as
   `serverInfo.version`. A workspace admin also sees the commit (`GET /api/admin/version`). Images built
@@ -623,6 +621,58 @@ variable, and restart `collab`.
   verified in a real environment — cookie scoping across tenant subdomains,
   XFF trust, WS timeouts, noindex behaviour, and rate-limit fan-out across
   replicas.
+
+### Backing up and restoring
+
+Three things hold your data. Back them up together, and keep a copy on another machine:
+
+- **Postgres**: pages, history, comments, members and settings (the `app` database) and permissions (the `openfga`
+  database).
+- **Object storage**: uploaded files and images.
+- **`.env`** (or the Kubernetes Secrets): without `OIDC_SECRET_ENC_KEY`, the secrets stored in the database cannot
+  be read.
+
+The search index is not needed, because it is rebuilt from Postgres. On Kubernetes, use the backup function of your
+Postgres and of your object storage. With the Docker Compose bundle, run this in the directory with your `.env`. The
+site is down while it runs:
+
+```bash
+docker compose stop
+docker run --rm --volumes-from "$(docker compose ps -aq postgres)" -v "$PWD:/backup" postgres:16 \
+  tar czf /backup/pgdata.tgz -C /var/lib/postgresql/data .
+docker run --rm --volumes-from "$(docker compose ps -aq seaweedfs)" -v "$PWD:/backup" postgres:16 \
+  tar czf /backup/files.tgz -C /data .
+docker compose start
+```
+
+Keep `pgdata.tgz`, `files.tgz` and `.env`. Anyone who has them can read everything, so store them accordingly.
+
+To restore, put the three files and the bundle's `docker-compose.yml`, `Caddyfile` and `install.sh`, in the version
+you backed up, into an empty directory. First check that no data of this project is left on the machine. This must
+print nothing:
+
+```bash
+docker volume ls -q --filter "label=com.docker.compose.project=$(docker compose config | sed -n 's/^name: //p')"
+```
+
+If it prints volumes, they belong to an installation with the same directory name. Use another directory name rather
+than writing over them. Then:
+
+```bash
+docker compose create postgres seaweedfs
+docker run --rm --volumes-from "$(docker compose ps -aq postgres)" -v "$PWD:/backup" postgres:16 \
+  tar xzf /backup/pgdata.tgz -C /var/lib/postgresql/data
+docker run --rm --volumes-from "$(docker compose ps -aq seaweedfs)" -v "$PWD:/backup" postgres:16 \
+  tar xzf /backup/files.tgz -C /data
+./install.sh
+docker compose run --rm server node dist/search-sync.js --all
+```
+
+Open a few pages and a file to check the result. If your object storage is newer than the database backup, also run
+`docker compose run --rm server node dist/scripts/erasure-journal-replay.js` before people use the site again. It
+repeats the permanent deletions made after the backup.
+
+Try a restore once before you depend on it.
 
 ### Changing passwords
 

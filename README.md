@@ -9,7 +9,7 @@
 
 **Share a link, write together.**
 
-A Markdown-first collaborative knowledge base — real-time, and open to people who don't have an account.
+A self-hosted Markdown wiki with live editing, free single sign-on, page permissions, Vim mode and an MCP server.
 
 [Website](https://wikistead.com) · [Documentation](https://docs.wikistead.com) · [Self-hosting](docs/self-hosting.md) · [API reference](docs/api-reference.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
@@ -49,6 +49,19 @@ not a separate editor.
 - **An API and an MCP endpoint** — scoped API keys, and assistants that read and write pages under the same permission checks a person gets.
 - **Multi-tenant** — one deployment serves many tenants, isolated at the database.
 - **Twelve interface languages** — English, Japanese, German, Spanish, French, Italian, Korean, Dutch, Brazilian Portuguese, Russian, Ukrainian and Simplified Chinese.
+
+## Before you install
+
+- **Releases**: every version is on the [releases page](https://github.com/wikistead/wikistead/releases), with its
+  changes in the [changelog](CHANGELOG.md). [Upgrading](docs/self-hosting.md#upgrading) explains how to move to a newer one.
+- **Docker images**: `ghcr.io/wikistead/wikistead-server`, `-web` and `-collab`, for amd64 and arm64. There is also a
+  [Helm chart](docs/self-hosting.md#production-kubernetes).
+- **Sign-in**: email and password, passkeys, two-factor login, and any OpenID Connect provider, such as Keycloak,
+  Authentik, Entra ID or Google. There is no limit on users.
+- **Backup**: your data is in Postgres and an S3-compatible file store. The guide has the
+  [commands to back up and restore](docs/self-hosting.md#backing-up-and-restoring).
+- **Size**: an idle installation used about 550 MiB of memory
+  ([how it was measured](docs/self-hosting.md#requirements)).
 
 ## Getting started
 
