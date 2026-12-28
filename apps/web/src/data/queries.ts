@@ -430,9 +430,13 @@ export function useBulkSetPageVisibility() {
         method: "POST",
         body: JSON.stringify({ pageIds: args.pageIds, private: args.makePrivate }),
       }),
-    onSuccess: (_r, args) => {
+    onSettled: (_r, _e, args) => {
       qc.invalidateQueries({ queryKey: ["pages-overview", args.spaceId] });
       qc.invalidateQueries({ queryKey: ["pages", args.spaceId] });
+      // The change reaches sub-pages, so the sharing state of any page may have moved.
+      for (const key of ["page", "page-private", "page-public", "page-access", "share-links"]) {
+        qc.invalidateQueries({ queryKey: [key] });
+      }
     },
   });
 }
@@ -711,6 +715,7 @@ export interface ShareLinksPage { links: ShareLink[]; nextCursor: string | null 
 export function useShareLinks(resource: ShareResource | null, enabled = true) {
   const { token } = useSession();
   return useQuery({
+    ...SHARING_STATE,
     queryKey: ["share-links", resource?.type, resource?.id],
     // Fetch every page: this dialog is the only place to revoke a link.
     queryFn: () =>
@@ -1180,11 +1185,16 @@ export function useUnrestrict(pageId: string) {
   });
 }
 
+// Who can open a page changes from other tabs, the API and bulk actions, so these reads are not held
+// as fresh: they are read again when a dialog opens and when the window is focused.
+const SHARING_STATE = { staleTime: 0, refetchOnWindowFocus: "always" } as const;
+
 // Private pages drop space inheritance (direct grants only). Making a page private also removes public
 // access.
 export function usePagePrivate(pageId: string, enabled = true) {
   const { token } = useSession();
   return useQuery({
+    ...SHARING_STATE,
     queryKey: ["page-private", pageId],
     queryFn: () => apiFetch<{ private: boolean }>(`/pages/${encodeURIComponent(pageId)}/private`, token).then((r) => r?.private ?? false),
     enabled: enabled && pageId.length > 0,
@@ -1196,8 +1206,9 @@ export function useSetPrivate(pageId: string) {
   return useMutation({
     mutationFn: (makePrivate: boolean) =>
       apiFetch<null>(`/pages/${encodeURIComponent(pageId)}/private`, token, { method: makePrivate ? "POST" : "DELETE" }),
-    // The access list and the lock badges (tree and title) change with privacy.
-    onSuccess: () => {
+    // The access list and the lock badges (tree and title) change with privacy. On failure too: the
+    // server can apply part of the change before it reports an error.
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ["page-private", pageId] });
       qc.invalidateQueries({ queryKey: ["page-access", pageId] });
       qc.invalidateQueries({ queryKey: ["page", pageId] });
@@ -1228,6 +1239,7 @@ export function useSetFrozen(pageId: string) {
 export function usePagePublic(pageId: string, enabled = true) {
   const { token } = useSession();
   return useQuery({
+    ...SHARING_STATE,
     queryKey: ["page-public", pageId],
     // `public` is the page's own grant. `effectivePublic` also counts a public space.
     queryFn: () =>
@@ -1244,7 +1256,7 @@ export function useSetPublic(pageId: string) {
   return useMutation({
     mutationFn: (makePublic: boolean) =>
       apiFetch<null>(`/pages/${encodeURIComponent(pageId)}/public`, token, { method: makePublic ? "POST" : "DELETE" }),
-    onSuccess: () => {
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ["page-public", pageId] });
       qc.invalidateQueries({ queryKey: ["page", pageId] });
       qc.invalidateQueries({ queryKey: ["admin-public-pages"] }); // the admin console's public-pages list
