@@ -4,7 +4,7 @@ Notable changes to Wikistead, newest first.
 
 ## 0.4.2 (2026-12-28)
 
-This release fixes two ways to damage a page's text and several permission problems. Updating is
+This release fixes several ways to lose text or files, and several permission problems. Updating is
 recommended for everyone.
 
 ### Before you upgrade
@@ -22,6 +22,8 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
   deleted, stays private. A page under a private page can no longer be published to the web.
 - **Unpublished drafts.** The real-time editing server now only admits people who can edit the page.
   Readers see the published version, as before.
+- **Files in a draft.** A file attached while editing stays as private as the draft. Readers, share-link
+  guests and visitors to a public page can only list and download the files a published page uses.
 - **Paused seats.** A member whose seat is paused loses access at once, including in tabs that are
   already open. They can still export their data, delete their account or leave the workspace.
 
@@ -31,6 +33,11 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
   text after that block could be deleted too.
 - A page that had been edited for a long time could show its whole text twice after a tab left open
   reconnected, for example when a computer woke from sleep. Reconnecting no longer duplicates the text.
+- A duplicated page, or one made from a template, used the original page's files, so deleting the original
+  for good also deleted the files the new page showed. The new page now gets its own copies. Pages
+  duplicated before this update still use the original's files: keep the original, or duplicate it again.
+- Exporting or printing a code block inside a list or a quote kept only its first line. The page itself
+  was not affected.
 - The compose bundle ignored several documented settings when they were put in `.env`. It now passes
   them on: an identity provider on a private address (`OIDC_ALLOW_PRIVATE_ISSUER`), your own AI
   endpoint (`AI_ALLOW_CUSTOM_ENDPOINT`), metrics, tracing and error reports. `.env.example` lists them.
