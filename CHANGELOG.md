@@ -95,6 +95,16 @@ images, and restart the proxy at the end, as the guide says.
 - Importing a Word file reports comments, page headers and page footers, which are not imported.
 - Two code spans with a dollar sign in one paragraph, such as `$HOME` and `$PATH`, lost the text between them
   inside callouts, columns, tabs and table cells, and in the HTML export.
+- Editing a table cell could damage what else was in it: mentions, attachment links, formulas, highlights,
+  footnote marks and link titles turned into plain text or disappeared. They are now kept, and opening a cell without
+  changing it no longer rewrites the table.
+- A table written without the outer `|` opened empty in the table editor, and the first edit replaced it. It now opens
+  with its content. A `|` inside a cell no longer splits the cell, and column alignment is kept.
+- Editing a cell of a `:::table` could delete HTML the table editor cannot show, or break a quote or list around
+  a table. Such tables now open as text.
+- `<br>` in a table cell is a line break everywhere. It used to show as the text `<br>`.
+- Text written with a backslash, such as `1\.` or `\*`, no longer shows the backslash on pages, in exports or in tables.
+- Square brackets without a link address, such as `[text]`, no longer disappear in exports and printed pages.
 - Comments show bold, italics, code and links as formatting, and a mention shows the person's full name.
 - Search results show a page's words as you read them, without Markdown marks, file references or hidden comments.
 - The share dialog no longer says a page is published after it was made private elsewhere, and on a phone it
@@ -131,7 +141,7 @@ images, and restart the proxy at the end, as the guide says.
 ### Changed
 
 - Diagrams, embeds, images and page lists show one animated placeholder while they load, and a message with a
-  retry button when they cannot be loaded.
+  button to load them again when that fails.
 - The images run as an unprivileged user instead of root: uid 1000 for `server` and `collab`, uid 101 for
   `web`. The compose files and the Helm chart also start them with a read-only file system. In the chart,
   `podSecurityContext` and `securityContext` change these settings.
