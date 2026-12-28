@@ -97,7 +97,7 @@ describe('a Notion export imports end to end', () => {
     expect(handbook, 'the notion.so URL resolved as well').toContain(`[same page](/p/${idOf('Roadmap')})`)
     expect(handbook, 'an external link is left alone').toContain('(https://example.com/docs)')
     expect(handbook, 'a link to something outside the export keeps its text').toContain('Archive%2000000000000000000000000000000000.md')
-    expect(report.deadCrossLinks, 'and that one is counted').toBeGreaterThan(0)
+    expect(report.deadCrossLinks, 'and only that one is counted').toBe(1)
 
     const tasks = await bodyOf('Tasks')
     expect(tasks, 'header row').toContain('| Name | Status | Notes |')
