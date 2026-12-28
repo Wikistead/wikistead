@@ -63,8 +63,10 @@ chmod +x install.sh && ./install.sh             # or ./install.sh wiki.example.c
 
 `install.sh` generates the secrets into `.env` (and never overwrites one already set), runs
 `docker compose up -d`, waits for the server to be healthy, and prints the address to open with the
-one-time setup token. Open **https://localhost/setup**, enter the token, name the workspace and
-create the first administrator. If you would rather fill `.env` yourself, `docker compose up -d`
+one-time setup token. The certificate for `localhost` is the proxy's own, so the browser warns: accept
+the warning at **https://localhost/setup** and, once, at **https://s3.localhost** (an error page there is
+normal), or images and files will not load. Then enter the token, name the workspace and create the
+first administrator. If you would rather fill `.env` yourself, `docker compose up -d`
 starts the same stack; it refuses to start while a required secret is empty.
 
 > The stack runs the published images `ghcr.io/wikistead/wikistead-{server,web,collab}`, at the version
