@@ -77,7 +77,7 @@ export function TocChrome({
           // not hide its last rows).
           className="top-auto bottom-0 left-0 w-full max-w-none translate-x-0 translate-y-0 gap-2 rounded-b-none p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:w-full sm:max-w-none max-h-[70dvh] grid-rows-[auto_minmax(0,1fr)] data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom"
         >
-          <DialogTitle className="m-0 pr-8 text-[length:var(--text-ui)] font-semibold">{t("toc.title")}</DialogTitle>
+          <DialogTitle className="m-0 text-[length:var(--text-ui)] font-semibold">{t("toc.title")}</DialogTitle>
           <Toc headings={headings} activeFrom={activeFrom} visibleFroms={visibleFroms} depth={depth}
             onJump={(f) => { onSheetOpenChange?.(false); onJump(f); }} variant="sheet" />
         </DialogContent>

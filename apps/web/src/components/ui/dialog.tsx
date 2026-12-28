@@ -98,6 +98,8 @@ function DialogContent({
           // Clicks are swallowed until the `--dur-fast` exit animation ends (see DialogOverlay).
           // Height is bounded in dvh, which follows the on-screen keyboard, and the content scrolls.
           "fixed left-[50%] z-50 grid max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-[calc(100vw-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] overflow-y-auto sm:w-[calc(100vw-4rem)] translate-x-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-[var(--dur-fast)] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 sm:max-w-lg [&>[data-slot=dialog-close-anchor]+*]:-mt-4",
+          // Keeps every title out from under the close button. A centred phone header pads both sides.
+          showCloseButton && "[&_[data-slot=dialog-title]]:pr-6 max-sm:[&_[data-slot=dialog-header]_[data-slot=dialog-title]]:pl-6",
           position === "top" ? "top-[10%] max-h-[calc(90dvh-1rem)] translate-y-0" : "top-[50%] translate-y-[-50%]", // top-pin vs center
           effectiveSize && DIALOG_SIZE_CLASS[effectiveSize],
           className
@@ -106,9 +108,10 @@ function DialogContent({
         {...props}
       >
         {showCloseButton && (
-          // Zero-size sticky anchor keeps the close button in the corner while the dialog scrolls. The
-          // dialog's sibling selector cancels the grid gap after it.
-          <div data-slot="dialog-close-anchor" className="sticky top-0 z-10 h-0 w-0 justify-self-end">
+          // Zero-height sticky anchor keeps the close button in the corner while the dialog scrolls. It
+          // spans the dialog so the button sits right in grid and flex-column dialogs alike. The
+          // dialog's sibling selector cancels the gap after it.
+          <div data-slot="dialog-close-anchor" className="sticky top-0 z-10 h-0 w-full">
             <DialogPrimitive.Close
               data-slot="dialog-close"
               className="absolute -top-2 -right-2 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
