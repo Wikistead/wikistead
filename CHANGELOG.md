@@ -69,6 +69,12 @@ images, and restart the proxy at the end, as the guide says.
 - The close button of a dialog no longer covers its title, callouts are readable in light and dark themes, code
   is readable when the system uses a dark theme, and avatar colours, the date under a title and the Vim cursor look right.
 - The browser tab icon can now be seen on a dark tab.
+- Importing an Obsidian vault or a Notion export put every page at one level. Folders are now kept, a Notion database
+  stays under its page with its rows, Notion callouts stay callouts, and notes in Obsidian's `.trash` are left out.
+- Obsidian links written with a folder path, to an attached file, inside a table or within the same note were broken
+  after an import. They now work, and imported pages no longer show their title twice.
+- Obsidian notes that contain `%%` comments are now imported as drafts, because publishing them would show the comments.
+  If you imported a vault before this update, search your published pages for `%%`.
 - Comments show bold, italics, code and links as formatting, and a mention shows the person's full name.
 - Search results show a page's words as you read them, without Markdown marks, file references or hidden comments.
 - The share dialog no longer says a page is published after it was made private elsewhere, and on a phone it
