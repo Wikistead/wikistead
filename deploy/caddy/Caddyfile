@@ -102,11 +102,9 @@
 		}
 	}
 
-	# Static SPA. Fingerprinted assets are cached as immutable. The HTML shell is revalidated
-	# so a deploy takes effect immediately.
+	# Static SPA. The web image sends the cache headers: fingerprinted files that exist are kept for a
+	# year, a missing file is not, and the HTML shell is revalidated so a deploy takes effect immediately.
 	handle {
-		@assets path /assets/*
-		header @assets Cache-Control "public, max-age=31536000, immutable"
 		reverse_proxy {$WEB_UPSTREAM:web:8080}
 	}
 }
