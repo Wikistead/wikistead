@@ -276,10 +276,12 @@ function walkBlock(st: WalkState, node: MdNode): number | void {
     // A task item has no Paragraph child, so walk it as inline content.
     case "Task": walkInlineChildren(st, node); return;
     case "FencedCode": case "CodeBlock": {
-      const t = node.getChild("CodeText");
+      // Inside a list item or a quote the parser emits one CodeText per line, each past the container
+      // prefix (the newlines ride along), so the body is all of them joined.
+      const body = node.getChildren("CodeText").map((t) => txt(src, t)).join("");
       const info = node.name === "FencedCode" ? node.getChild("CodeInfo") : null;
       const lang = info ? txt(src, info).trim().split(/\s+/)[0] ?? null : null;
-      sink.fence({ blockName: node.name, info: info ? txt(src, info) : null, body: t ? txt(src, t) : "", nodeFrom: node.from });
+      sink.fence({ blockName: node.name, info: info ? txt(src, info) : null, body, nodeFrom: node.from });
       sink.stamp?.({ kind: "fence", name: lang });
       return;
     }

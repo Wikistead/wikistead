@@ -610,3 +610,18 @@ describe("attachment images go through the image host only", () => {
     expect(d.querySelector("img")).toBeNull();
   });
 });
+
+// In a list item or a quote the parser splits the code into one CodeText per line, and the static
+// renderers kept only the first, so a nested multi-line fence lost every line after its first.
+describe("a fence nested in a list item or a quote keeps every line", () => {
+  const SRC = "7. Erase it.\n   ```bash\n   pnpm erase\n     two\n   ```\n\n> ```js\n> q1\n>\n> q2\n> ```\n";
+  const fromHtml = (src: string) => { const d = document.createElement("div"); d.innerHTML = String(renderMarkdownToHtml(src)); return d; };
+  const codes = (d: HTMLElement) => Array.from(d.querySelectorAll("pre")).map((p) => p.textContent);
+
+  it("in the DOM renderer", () => {
+    expect(codes(root(SRC))).toEqual(["pnpm erase\n  two", "q1\n\nq2"]);
+  });
+  it("in the HTML renderer", () => {
+    expect(codes(fromHtml(SRC))).toEqual(["pnpm erase\n  two", "q1\n\nq2"]);
+  });
+});
