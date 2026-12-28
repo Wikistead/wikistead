@@ -445,7 +445,19 @@ function rewriteBody(
       what: 'embed display size or caption dropped', detail: url, params: { target: url.slice(0, cut), label: url.slice(cut) } })
     return `![${alt}](wks-attachment:${newId})`
   })
-  // Notion's page links come first: a database link ends in `.csv`, which the next pass would take
+  // Before the passes that write links to the new pages, or it would count those as dead.
+  md = md.replace(INTERNAL_LINK, (m, oldId: string, offset: number) => {
+    // Skip `/p/<id>` inside an absolute URL: it belongs to another site (e.g. a Docmost page that
+    // was not exported) and is not a dead link of ours.
+    let start = offset
+    while (start > 0 && !/[\s()<>[\]]/.test(md[start - 1]!)) start--
+    if (md.slice(start, offset).includes('://')) return m
+    const newId = pageIdMap.get(oldId)
+    if (newId) return `/p/${newId}`
+    report.deadCrossLinks++
+    return m
+  })
+  // Notion's page links come before file links: a database link ends in `.csv`, which the next pass would take
   // for the CSV file.
   if (notionHrefByHex && notionHrefByHex.size) {
     const r = rewriteNotionLinks(md, notionHrefByHex)
@@ -465,17 +477,6 @@ function rewriteBody(
       report.degraded.push({ node: wiki?.node.title ?? '', code: 'attachmentLinkMissing',
         what: 'link to an attached file the export does not carry', detail: file, params: { file } })
     }
-    return m
-  })
-  md = md.replace(INTERNAL_LINK, (m, oldId: string, offset: number) => {
-    // Skip `/p/<id>` inside an absolute URL: it belongs to another site (e.g. a Docmost page that
-    // was not exported) and is not a dead link of ours.
-    let start = offset
-    while (start > 0 && !/[\s()<>[\]]/.test(md[start - 1]!)) start--
-    if (md.slice(start, offset).includes('://')) return m
-    const newId = pageIdMap.get(oldId)
-    if (newId) return `/p/${newId}`
-    report.deadCrossLinks++
     return m
   })
   if (docmost) {
@@ -812,8 +813,8 @@ export function prepareFiles(
     delete files[DOCMOST_MANIFEST]
   }
   // Outline: its fingerprint is a link shape in the bodies, since its layout looks like a vault.
-  // Only checked when no other dialect matched.
-  if (sourceKind === 'native' && looksLikeOutlineExport(Object.keys(files), (p) => {
+  // Only checked when no other dialect matched: a Notion export has the same link shape.
+  if (sourceKind === 'native' && !matchesAdapter('notion', Object.keys(files)) && looksLikeOutlineExport(Object.keys(files), (p) => {
     const b = files[p]
     return b ? strFromU8(b) : ''
   })) {
