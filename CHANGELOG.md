@@ -50,6 +50,18 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
 - `search-sync` now prints why an entry could not be indexed, not only how many are left.
 - Pages exported as HTML had no images in them. The same browser security setting also blocked images in
   print and the PDF preview.
+- Exporting a page with one very large image could stop the server for everybody. The size is now checked
+  before the file is read.
+- When the search engine stopped, the whole site stopped with it. Pages now keep opening, saving and
+  publishing, and search says it is unavailable instead of showing no results. Changes made in the
+  meantime become searchable once it is back. `/api/readyz` no longer fails when only search is down: watch
+  `deps.search` in its answer, or the new `search_up` metric.
+- Without a mail server, Wikistead no longer says it emailed an invitation or a link, and tells you what to
+  do instead.
+- A list of sub-pages or tagged pages stayed empty for readers when the page was published first and made
+  public later.
+- Pages with an Excalidraw drawing tried to load fonts from an outside server. The browser blocked it, but
+  filled its console with errors. The fonts now come only from your own site.
 - Exporting or printing a code block inside a list or a quote kept only its first line. The page itself
   was not affected.
 - The compose bundle ignored several documented settings when they were put in `.env`. It now passes
@@ -58,6 +70,14 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
 - `./install.sh wiki.lan`, or any other name that exists only on your own network, gave a site no browser
   could open. Such a name now gets a certificate from the bundled proxy itself. An IP address is refused
   with an explanation, because attachments need a host name.
+- After a change of `POSTGRES_PASSWORD`, `install.sh` waited without end. It now stops and says why. The guide
+  has the steps for changing the password.
+- With another `OIDC_SECRET_ENC_KEY` than the one the database was used with, the server started and then
+  sign-in connections, authenticator codes and webhooks failed one by one. It now refuses to start and says why.
+- Running `install.sh` again after setup no longer prints the old setup token, and people who cannot create
+  spaces are no longer told to create one.
+- The permission store's log no longer contains the ids of share links.
+- With Helm, a slow database made the migration fail and the pods restart. They now wait for it.
 - The documented Helm command could not start, because nothing created the secrets it needs. It now
   includes `secrets.generate=true`.
 - The guide gave a PlantUML address that did not work with the apps profile, and a setting for links in
@@ -66,6 +86,8 @@ that instead. Without this it gets a 401. Scripts that already use an API key ne
 
 ### Changed
 
+- Diagrams, embeds, images and page lists show one animated placeholder while they load, and a message with a
+  retry button when they cannot be loaded.
 - The `server` and `collab` images run as an unprivileged user (uid 1000) instead of root.
 - The images carry the standard OCI labels, including the commit they were built from.
 
