@@ -358,7 +358,8 @@ export async function extensionsPlugin(app: FastifyInstance) {
     if (!onFrameHost(req)) return problem(reply, 404, 'not_found', 'not found')
     reply.header('Content-Type', 'text/javascript; charset=utf-8')
     reply.header('Cache-Control', 'public, max-age=300')
-    reply.header('Cross-Origin-Resource-Policy', 'same-origin')
+    // The shell is sandboxed without allow-same-origin, so its own script is a cross-origin load.
+    reply.header('Cross-Origin-Resource-Policy', 'cross-origin')
     return reply.send(FRAME_BOOT_JS)
   })
 

@@ -59,6 +59,9 @@ images, and restart the proxy at the end, as the guide says.
   permissions could stay, and they would apply again if the person came back. Such a removal is now
   retried until it succeeds.
 - `search-sync` now prints why an entry could not be indexed, not only how many are left.
+- Macros added by extensions did not start in the browser and stayed empty. They now run.
+- On a slow device or a very long page, the editor could leave heading link icons, formulas, mentions and struck-out
+  links wrong until you typed. It now updates them once it has read the whole page.
 - Deleting the page you had open from the sidebar brought you back to the deleted page. You now go to another page.
 - When signing out failed, the screen still looked signed out although the session was open. You now stay
   signed in and can try again.

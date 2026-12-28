@@ -180,6 +180,9 @@ describe('the frame shell', () => {
     expect(csp).toMatch(/frame-ancestors https?:\/\//)
     expect(csp).not.toContain("frame-ancestors 'self'")
     expect(r.body).not.toContain('wks.root')
+    // The sandboxed shell has an opaque origin, so a same-origin resource policy would refuse its script.
+    const boot = await app.inject({ method: 'GET', url: '/ext-frame/v1/boot.js', headers: { host: 'textroutesa.usercontent.localhost' } })
+    expect(boot.headers['cross-origin-resource-policy']).toBe('cross-origin')
     // connect-src comes from the grant column, whatever the manifest says.
     await admin`UPDATE extension_installs SET manifest = jsonb_set(manifest, '{network,connectDomains}', '["evil.example.net"]') WHERE tenant_id = ${A.id}`
     const r2 = await app.inject({ method: 'GET', url: `/ext-frame/v1/${id}`, headers: { host: 'textroutesa.usercontent.localhost' } })
