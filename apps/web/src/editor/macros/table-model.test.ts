@@ -65,6 +65,13 @@ describe("parses and serializes tables in table-model", () => {
     expect(toPipe(g)).toBe("| A | B |\n| --- | --- |\n| 1 | 2 |");
   });
 
+  it("keeps an escaped pipe inside its cell", () => {
+    const src = "| a \\| b | `c\\|d` \\| |\n| --- | --- |\n| 1 | 2 |";
+    const g = parsePipe(src);
+    expect(g[0]!.map((c) => c!.text)).toEqual(["a | b", "`c|d` |"]);
+    expect(toPipe(g)).toBe(src);
+  });
+
   it("parses an HTML table with colspan/rowspan into a logical grid", () => {
     const g = parseHtml('<table><tr><th>A</th><th>B</th></tr><tr><td colspan="2">m</td></tr></table>');
     expect(g[0]!.length).toBe(2);
