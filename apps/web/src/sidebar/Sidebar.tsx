@@ -467,7 +467,8 @@ function SidebarImpl() {
       ) : spacesQ.isError ? (
         <div className="p-3 text-fg-dim">{t("sidebar.loadFailed")} <button type="button" className="cursor-pointer text-[var(--accent)]" onClick={() => spacesQ.refetch()}>{t("sidebar.retry")}</button></div>
       ) : spaces.length === 0 ? (
-        <div className="p-3 text-fg-dim">{t("sidebar.noSpaces")}</div>
+        // "Create one above" only for someone who has that button. The main pane tells the others whom to ask.
+        <div className="p-3 text-fg-dim">{myCaps.data?.canCreateSpaces === true ? t("sidebar.noSpaces") : t("home.emptyTitle")}</div>
       ) : current.kind === "pending" ? (
         /* Before the error and empty branches, or "No pages yet" would flash while the space is unknown. */
         <SidebarTreeSkeleton />

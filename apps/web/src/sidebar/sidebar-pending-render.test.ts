@@ -23,13 +23,14 @@ vi.mock("react-i18next", () => import("../test/i18n-mock"));
 vi.mock("../session/SessionProvider", () => ({ useSession: () => ({ token: "tok" }) }));
 // No stored preference, so the space is derived from the page.
 vi.mock("../app/ActiveSpace", () => ({ useActiveSpace: () => ({ activeSpaceId: null, setActiveSpaceId: vi.fn() }) }));
+const who = vi.hoisted(() => ({ canCreate: true, spaces: [{ id: "space-zero", name: "Space Zero" }] }));
 vi.mock("../data/queries", () => ({
-  useSpacesPage: () => noopQuery({ spaces: [{ id: "space-zero", name: "Space Zero" }], hasMore: false }),
+  useSpacesPage: () => noopQuery({ spaces: who.spaces, hasMore: false }),
   useResolvedSpaces: () => noopQuery({}),
   usePins: () => noopQuery([]),
   usePage: () => pageQState,
   useCreateSpace: () => ({ mutate: vi.fn(), isPending: false }),
-  useMyCapabilities: () => noopQuery({ canCreateSpaces: true }),
+  useMyCapabilities: () => noopQuery({ canCreateSpaces: who.canCreate }),
   useRenameSpace: () => ({ mutate: vi.fn() }),
   useCreatePage: () => ({ mutate: vi.fn() }),
   useRenamePage: () => ({ mutate: vi.fn() }),
@@ -126,5 +127,16 @@ describe("Sidebar's render contract while current is pending", () => {
     expect(navigateMock, "must navigate to the page's own space").toHaveBeenCalledWith("/spaces/space-page");
     expect(container.querySelector('[data-testid="space-switcher"]')?.getAttribute("data-pending"), "pending must be false once current has resolved").toBe("false");
     expect(navigateMock, "must never fall back to spaces[0]'s id").not.toHaveBeenCalledWith("/spaces/space-zero");
+  });
+});
+
+describe("a sidebar with no spaces", () => {
+  it.each([[true, "sidebar.noSpaces"], [false, "home.emptyTitle"]] as const)("points at the create button only for those who have it (%s)", (canCreate, key) => {
+    who.canCreate = canCreate;
+    who.spaces = [];
+    pageQState = { status: "success", data: undefined, isPending: false };
+    const { container } = renderSidebar();
+    expect(container.textContent).toContain(key);
+    if (!canCreate) expect(container.textContent).not.toContain("sidebar.noSpaces");
   });
 });
