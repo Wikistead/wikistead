@@ -52,6 +52,15 @@ images, and restart the proxy at the end, as the guide says.
   permissions could stay, and they would apply again if the person came back. Such a removal is now
   retried until it succeeds.
 - `search-sync` now prints why an entry could not be indexed, not only how many are left.
+- When signing out failed, the screen still looked signed out although the session was open. You now stay
+  signed in and can try again.
+- Copy buttons reported success even when nothing was copied. They now say when a copy fails, and they
+  work on a server reached over plain http. Cut in the editor menu keeps the text if it cannot be copied.
+- Unlocking a page, lifting page privacy and restoring from the trash could report success while the
+  restriction stayed, for example while the permission store was unavailable. They now report an error.
+- The members list could crash when a person gained their first role through a group.
+- `storage:gc` and `revisions:gc` counted a file as removed even when removing it failed, and could lose
+  track of it. They now try again on the next run and exit with an error.
 - Pages exported as HTML had no images in them. The same browser security setting also blocked images in
   print and the PDF preview.
 - Exporting a page with one very large image could stop the server for everybody. The size is now checked
