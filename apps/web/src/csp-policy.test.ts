@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import {
-  CSP_DIRECTIVES, CSP_POLICY, injectCspMeta, cspMetaPlugin, excalidrawFontsDir, excalidrawProdDir, excalidrawFontsPlugin, excalidrawFontSourcePlugin, excalidrawWorkerChunks,
+  CSP_DIRECTIVES, CSP_POLICY, injectCspMeta, cspMetaPlugin, excalidrawFontsDir, excalidrawProdDir, excalidrawFontsPlugin, excalidrawChangesPlugin, excalidrawWorkerChunks,
   listFilesUnder, EXCALIDRAW_ASSET_PATH,
 } from "../csp-policy";
 import viteConfig from "../vite.config";
@@ -55,7 +55,7 @@ describe("build plugins", () => {
     const names = plugins.flat(Infinity).filter((p): p is { name?: string } => !!p && typeof p === "object").map((p) => p.name);
     expect(names, "cspMetaPlugin missing from the build").toContain("wikistead:csp-meta");
     expect(names, "excalidrawFontsPlugin missing from the build").toContain("wikistead:excalidraw-fonts");
-    expect(names, "excalidrawFontSourcePlugin missing from the build").toContain("wikistead:excalidraw-font-source");
+    expect(names, "excalidrawChangesPlugin missing from the build").toContain("wikistead:excalidraw-changes");
   });
 });
 
@@ -105,13 +105,15 @@ describe("self-hosted Excalidraw fonts", () => {
   });
 
   it("the build drops Excalidraw's CDN font source when an asset path is set", () => {
-    const { transform } = excalidrawFontSourcePlugin();
+    const { transform } = excalidrawChangesPlugin();
     const run = transform as unknown as (this: { error(message: string): never }, code: string, id: string) => { code: string } | null;
     const ctx = { error: (message: string): never => { throw new Error(message); } };
     const changed = listFilesUnder(join(excalidrawProdDir(), "..", "prod"))
       .filter((f) => f.endsWith(".js"))
       .flatMap((f) => run.call(ctx, readFileSync(f, "utf8"), f)?.code ?? []);
     expect(changed.length, "expected exactly one chunk with the font sources").toBe(1);
+
+    expect(changed[0], "the font worker gets 30 seconds").toMatch(/\.workerTTL=\w+\.ttl\|\|30000/);
 
     // Run the library's own method.
     const method = /static (createUrls\(.*?)static getFormat/s.exec(changed[0]!)![1]!;
@@ -127,8 +129,8 @@ describe("self-hosted Excalidraw fonts", () => {
     expect(urlsFor(), "without an asset path the CDN is still used").toEqual(["https://cdn.example/fonts/a.woff2"]);
   });
 
-  it("the build stops when Excalidraw's font source code changes", () => {
-    const { transform } = excalidrawFontSourcePlugin();
+  it("the build stops when the Excalidraw code it changes is gone", () => {
+    const { transform } = excalidrawChangesPlugin();
     const ctx = { error: (message: string): never => { throw new Error(message); } };
     expect(() => (transform as unknown as (this: typeof ctx, code: string, id: string) => unknown).call(ctx, "x.ASSETS_FALLBACK_URL", "/node_modules/@excalidraw/excalidraw/dist/prod/a.js")).toThrow(/has changed/);
   });
