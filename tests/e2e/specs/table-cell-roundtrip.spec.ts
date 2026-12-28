@@ -32,9 +32,9 @@ async function source(page: Page): Promise<string> {
   return page.locator("[data-pane=preview] .cm-content").innerText();
 }
 
-test("typing after a mention keeps its destination, and Backspace deletes it whole", async ({ browser }) => {
+test("typing beside a mention, a blocked link or math keeps its source", async ({ browser }) => {
   const page = await (await newContext(browser)).newPage();
-  await openEditor(page, ["| A | B |", "| --- | --- |", `| ask ${MENTION} | x ${MENTION} |`, "| [run](javascript:x) | $x^2$ |"]);
+  await openEditor(page, ["| A | B |", "| --- | --- |", `| ask ${MENTION} | b |`, "| [run](javascript:x) | $x^2$ |"]);
 
   await expect(cellAt(page, 0).locator(".cm-lp-mention")).toHaveText("@Alice");
   await cellAt(page, 0).dblclick({ position: { x: 5, y: 5 } });
@@ -42,14 +42,6 @@ test("typing after a mention keeps its destination, and Backspace deletes it who
   await page.keyboard.type(" now");
   await page.keyboard.press("Home");
   await page.keyboard.type("please ");
-  await page.keyboard.press("Enter");
-  await sleep(200);
-
-  await cellAt(page, 1).dblclick({ position: { x: 5, y: 5 } });
-  await page.keyboard.press("End");
-  await page.keyboard.press("Backspace");
-  await expect(cellAt(page, 1).locator(".cm-lp-mention")).toHaveCount(0);
-  await page.keyboard.type("y");
   await page.keyboard.press("Enter");
   await sleep(200);
 
@@ -62,8 +54,21 @@ test("typing after a mention keeps its destination, and Backspace deletes it who
   }
 
   const src = await source(page);
-  expect(src).toContain(`| please ask ${MENTION} now | x y |`);
+  expect(src).toContain(`| please ask ${MENTION} now | b |`);
   expect(src).toContain("| [run](javascript:x)! | $x^2$! |");
+});
+
+test("Backspace after a mention deletes it whole", async ({ browser }) => {
+  const page = await (await newContext(browser)).newPage();
+  await openEditor(page, ["| A |", "| --- |", `| x ${MENTION} |`]);
+  await cellAt(page, 0).dblclick({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("End");
+  await page.keyboard.press("Backspace");
+  await expect(cellAt(page, 0).locator(".cm-lp-mention")).toHaveCount(0);
+  await page.keyboard.type("y");
+  await page.keyboard.press("Enter");
+  await sleep(200);
+  expect(await source(page)).toContain("| x y |");
 });
 
 test("typing beside an image keeps the image", async ({ browser }) => {
