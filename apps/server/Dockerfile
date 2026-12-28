@@ -60,6 +60,7 @@ COPY infra/db/migrations/legacy-checksums.json /app/migrations/legacy-checksums.
 # was built with, so it ships beside the package and has no override.
 COPY infra/openfga/model.fga /app/model.fga
 COPY LICENSE NOTICE /app/
-# The base image ships this user. Nothing in /app needs to be written.
-USER node
+# The base image's `node` user, by number so Kubernetes can check runAsNonRoot. Nothing in /app needs to be
+# written.
+USER 1000:1000
 CMD ["node", "dist/index.js"]
