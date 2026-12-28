@@ -43,6 +43,9 @@ Two invariants shape every deployment:
   [was retired in March 2026](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) and gets no
   more security fixes, so do not set it up for a new cluster. Support for the Gateway API is planned; until
   then, Docker Compose, which uses Caddy, is the simpler choice for a new install.
+- For a sense of size: an idle installation of version 0.4.1 with Docker Compose used about 551 MiB of memory for
+  all containers together. Its images were about 720 MB to download and took 1.8 GB of disk space. These are
+  measurements of an idle installation, not a minimum. People, pages and files need more.
 - Node.js 22+ and pnpm only if you build images yourself. Running migrations does
   not need them — the server image carries the schema and can apply it.
 - Optional: an OIDC identity provider for member login (anything spec-compliant: Authentik,
