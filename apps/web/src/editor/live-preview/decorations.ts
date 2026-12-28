@@ -930,7 +930,7 @@ class ImageWidget extends WidgetType {
       key: `img-inline:${this.id}`,
       label: macroPlaceholder(i18n.t("palette.image"), "loading"),
       sibling: false,
-      failure: { message: macroPlaceholder(i18n.t("palette.image"), "unreachable"), retry: { label: i18n.t("common.loadRetry"), run: () => load(true) } },
+      failure: { sentence: macroPlaceholder(i18n.t("palette.image"), "unreachable"), retry: { label: i18n.t("common.loadRetry"), run: () => load(true) } },
     });
     let retried = false;
     img.addEventListener("error", () => {
@@ -1319,7 +1319,7 @@ class StandaloneImageWidget extends WidgetType {
       key: `img:${this.id}`,
       label: macroPlaceholder(i18n.t("palette.image"), "loading"),
       sibling: true,
-      failure: { message: macroPlaceholder(i18n.t("palette.image"), "unreachable"), retry: { label: i18n.t("common.loadRetry"), run: () => load(true) } },
+      failure: { sentence: macroPlaceholder(i18n.t("palette.image"), "unreachable"), retry: { label: i18n.t("common.loadRetry"), run: () => load(true) } },
     });
     let retried = false;
     img.addEventListener("error", () => { if (retried) { loading.failed(); return; } retried = true; load(true); });

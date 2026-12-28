@@ -10,7 +10,7 @@ import {
 beforeEach(() => { vi.useFakeTimers(); resetSizesForTests(); document.body.replaceChildren(); });
 afterEach(() => { vi.useRealTimers(); });
 
-const failure = { message: "Image: could not be shown", retry: { label: "Retry", run: () => {} } };
+const failure = { sentence: "Image: could not be shown", retry: { label: "Retry", run: () => {} } };
 const host = () => document.body.appendChild(document.createElement("div"));
 
 describe("loadingBlock", () => {
@@ -88,7 +88,7 @@ describe("images", () => {
   it("says so and retries when the source never arrives", () => {
     const run = vi.fn();
     const img = host().appendChild(document.createElement("img"));
-    imageLoading(img, { key: "img:2", label: "x", sibling: true, failure: { message: "could not be shown", retry: { label: "Retry", run } } }).failed();
+    imageLoading(img, { key: "img:2", label: "x", sibling: true, failure: { sentence: "could not be shown", retry: { label: "Retry", run } } }).failed();
     expect(document.querySelector(".wks-loading")).toBeNull();
     expect(img.previousElementSibling!.textContent).toContain("could not be shown");
     document.querySelector<HTMLButtonElement>(".wks-failed-retry")!.click();

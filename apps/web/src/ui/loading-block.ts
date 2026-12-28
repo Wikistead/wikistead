@@ -167,7 +167,7 @@ export function coverFrame(frame: HTMLIFrameElement, label: string): () => void 
  * thumbnail CodeMirror owns. `key` remembers the size for the next mount. `failed()` is for a source
  * that never arrives: a block says so and offers `retry`; a thumbnail keeps its alt text.
  */
-export function imageLoading(img: HTMLImageElement, opts: { key: string; label: string; sibling: boolean; failure: { message: string; retry: Retry } }): { failed: () => void } {
+export function imageLoading(img: HTMLImageElement, opts: { key: string; label: string; sibling: boolean; failure: { sentence: string; retry: Retry } }): { failed: () => void } {
   const size = recallSize(opts.key);
   let block: HTMLElement | null = null;
   let over = false;
@@ -194,8 +194,8 @@ export function imageLoading(img: HTMLImageElement, opts: { key: string; label: 
   const failed = () => {
     if (over) return;
     settle();
-    if (!block) { if (!img.alt) img.alt = opts.failure.message; return; }
-    notice = failedNotice(opts.failure.message, {
+    if (!block) { if (!img.alt) img.alt = opts.failure.sentence; return; }
+    notice = failedNotice(opts.failure.sentence, {
       label: opts.failure.retry.label,
       run: () => {
         img.classList.remove("wks-loading-target");
