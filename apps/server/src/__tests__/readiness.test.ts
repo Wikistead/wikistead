@@ -50,7 +50,7 @@ describe('/readyz and /healthz on the real stack', () => {
   it('readyz reports every dependency ready without internal details', async () => {
     const res = await app.inject({ method: 'GET', url: '/readyz', headers: { host: 'dev.localhost' } })
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ ok: true, deps: { db: true, fga: true, valkey: true, search: true } })
+    expect(res.json()).toEqual({ ok: true, deps: { db: true, requests: true, fga: true, valkey: true, search: true } })
   })
 
   it('search down leaves readyz at 200 and shows in deps', async () => {
@@ -60,7 +60,7 @@ describe('/readyz and /healthz on the real stack', () => {
       await app.searchHealth.check()
       const res = await app.inject({ method: 'GET', url: '/readyz', headers: { host: 'dev.localhost' } })
       expect(res.statusCode).toBe(200)
-      expect(res.json()).toEqual({ ok: true, deps: { db: true, fga: true, valkey: true, search: false } })
+      expect(res.json()).toEqual({ ok: true, deps: { db: true, requests: true, fga: true, valkey: true, search: false } })
       expect(ensure, 'a probe must not write to the search engine').not.toHaveBeenCalled()
     } finally {
       check.mockRestore()
@@ -75,7 +75,7 @@ describe('/readyz and /healthz on the real stack', () => {
     try {
       const res = await app.inject({ method: 'GET', url: '/readyz', headers: { host: 'dev.localhost' } })
       expect(res.statusCode).toBe(503)
-      expect(res.json()).toEqual({ ok: false, deps: { db: true, fga: true, valkey: true, search: true, [dep]: false } })
+      expect(res.json()).toEqual({ ok: false, deps: { db: true, requests: true, fga: true, valkey: true, search: true, [dep]: false } })
     } finally {
       app.readinessPings[dep] = real
     }

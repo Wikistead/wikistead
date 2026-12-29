@@ -268,7 +268,7 @@ managers create pages). Other refusals that name their cause: `402 storage_quota
 workspace's storage), `402 webhooks_not_entitled`, `400 webhook_url_invalid` / `webhook_url_not_https`,
 `413 image_too_large` / `400 unsupported_image` (an avatar over 512 KB or not PNG, JPEG, WebP or GIF),
 `402 ai_allowance_reached` and `503 ai_not_configured` (AI routes),
-`503 search_unavailable` with `Retry-After` (search, similar pages and AI answers while the search engine is down; never an empty result); a failure mid-stream on an AI stream sends
+`503 search_unavailable` with `Retry-After` (search, similar pages and AI answers while the search engine is down; never an empty result), `503 server_busy` with `Retry-After` (any route that finds no free database connection for five seconds); a failure mid-stream on an AI stream sends
 `{ "error": ..., "code": "ai_provider_upstream_error" }` as its event. The AI provider settings
 (`PUT /admin/ai-provider`) refuse with `model_required`, `model_invalid`, `invalid_provider`,
 `custom_endpoint_disabled`, `base_url_required`, `base_url_invalid`, `base_url_not_allowed`,

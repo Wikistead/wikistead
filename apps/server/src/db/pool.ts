@@ -1,6 +1,7 @@
 import postgres from 'postgres'
 import { assertRuntimeRoleRestricted } from '@wikistead/auth'
 import { readIntEnv } from '../env-number.js'
+import { DeadlineError, withDeadline } from '../with-deadline.js'
 
 // Runtime pool: connects as the restricted 'app' role (NOSUPERUSER, NOBYPASSRLS).
 // RLS policies apply to every query on this pool. Never use DATABASE_ADMIN_URL here.
@@ -15,7 +16,12 @@ export const pool = connect(10)
 // The connection each request holds until it is answered comes from a pool of its own. A request that
 // writes takes a second one for the transaction. With one pool for both, as many simultaneous writes as
 // it has connections would each hold one and wait for the other forever.
-const requestPool = connect(20)
+export const REQUEST_CONNECTIONS = 20
+const requestPool = connect(REQUEST_CONNECTIONS)
+
+/** Every request connection stayed in use for as long as a request may wait for one. */
+export class NoFreeConnectionError extends Error {}
+const MAX_WAIT_MS = 5_000
 
 // Ending the pool while a reserved connection is on its way back deadlocks: `release()` resets
 // app.tenant_id with a query, and queries issued after `end()` never run. Releases normally arrive
@@ -24,16 +30,29 @@ const requestPool = connect(20)
 // `reserveTracked` is the only way to reserve a connection, and a test checks for `.reserve()` calls
 // elsewhere.
 let reserved = 0
+let fullSince: number | undefined
 
 export function reservedCount(): number {
   return reserved
 }
 
+/** For how long every request connection has been in use without one coming back. 0 while one is free. */
+export function fullForMs(): number {
+  return fullSince === undefined ? 0 : Date.now() - fullSince
+}
+
 type Reserved = Awaited<ReturnType<typeof requestPool.reserve>>
 
-export async function reserveTracked(): Promise<Reserved> {
-  const handle = await requestPool.reserve()
+export async function reserveTracked(maxWaitMs = MAX_WAIT_MS): Promise<Reserved> {
+  const turn = requestPool.reserve()
+  const handle = await withDeadline(turn, maxWaitMs).catch((err: unknown) => {
+    if (!(err instanceof DeadlineError)) throw err
+    // The place in the queue cannot be given up, so a connection that still arrives goes straight back.
+    turn.then((late) => late.release(), () => {})
+    throw new NoFreeConnectionError(`no database connection was free within ${maxWaitMs} ms`)
+  })
   reserved++
+  if (reserved === REQUEST_CONNECTIONS) fullSince = Date.now()
   let released = false
   const giveBack = handle.release.bind(handle)
   // Ignore a double release so the count cannot drop below the real number of handles out.
@@ -41,6 +60,7 @@ export async function reserveTracked(): Promise<Reserved> {
     if (released) return
     released = true
     reserved--
+    fullSince = undefined
     giveBack()
   }
   return handle

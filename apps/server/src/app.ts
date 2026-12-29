@@ -6,8 +6,8 @@ import formbody from '@fastify/formbody'
 import type { Tenant, ResourceRef, Capability } from '@wikistead/types'
 import { resolveTenantFromHost, loadTenant } from './tenant.js'
 import { acquireTenantDb } from './db/index.js'
-import { releaseRequestDb } from './request-db.js'
-import { pool } from './db/pool.js'
+import { connectionTimeouts, releaseRequestDb } from './request-db.js'
+import { fullForMs, NoFreeConnectionError, pool } from './db/pool.js'
 import { checkReadiness, type ReadinessPings } from './readiness.js'
 import { FailureReporter } from './failure-reporter.js'
 import { SearchHealth } from './search/health.js'
@@ -241,6 +241,12 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
       reply.header('Retry-After', '30')
       return problem(reply, 503, 'search_unavailable', 'search is unavailable right now; try again in a little while')
     }
+    if (err instanceof NoFreeConnectionError) {
+      connectionTimeouts.inc()
+      req.log.warn({ err }, 'a request got no database connection')
+      reply.header('Retry-After', '5')
+      return problem(reply, 503, 'server_busy', 'the server is busy right now; try again in a few seconds')
+    }
     // Report 5xx only, tagged with the route template and an opaque tenant id.
     if (status >= 500) captureError(err, { tenantId: (req as { tenant?: { id?: string } }).tenant?.id, route: req.routeOptions?.url })
     const speaksFga = /FGA API|openfga|tuple to be written|cannot delete a tuple|relation '[^']*' not found/i.test(String((err as Error | undefined)?.message ?? ''))
@@ -375,10 +381,16 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
   // request needs: each pod shares these stores, so failing on an optional one would take the whole site down.
   // `deps.search` is the last background check and never changes the status. Only booleans are returned
   // (unauthenticated endpoint). The version is public.
+  const STUCK_AFTER_MS = 30_000
   const readinessReporter = new FailureReporter(app.log)
   app.get('/healthz', async () => ({ ok: true, version: buildInfo().version }))
   app.decorate('readinessPings', {
     db: () => pool`SELECT 1`.then(() => undefined),
+    // A full pool is normal under load. One that gives nothing back for this long serves nobody, and
+    // another pod may. It counts as ready again with the first connection that returns.
+    requests: async () => {
+      if (fullForMs() >= STUCK_AFTER_MS) throw new Error('every request connection is in use and none comes back')
+    },
     fga: () => fgaClient.readAuthorizationModels({ pageSize: 1 }).then(() => undefined),
     valkey: () => valkey.ping().then(() => undefined),
   })

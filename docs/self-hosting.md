@@ -567,7 +567,10 @@ variable, and restart `collab`.
   and Valkey, and 503 naming which one failed otherwise (the readiness probe). Search does
   not decide it: while the search engine is down, pages open, save and publish as usual,
   search says it is unavailable, and the index catches up afterwards. Watch `deps.search`
-  in the answer or the `search_up` metric (1 or 0).
+  in the answer or the `search_up` metric (1 or 0). `/api/readyz` also answers 503, with
+  `deps.requests: false`, when every database connection for requests has been in use for 30
+  seconds without one coming back. The metrics `db_request_connections_in_use`,
+  `db_request_connections_max` and `db_request_connection_timeouts_total` show the same.
 - **Metrics**: `server` exposes Prometheus text on **its own listener**,
   `:9464/metrics` (`METRICS_PORT`), bearer-gated by `METRICS_TOKEN`. It is a separate
   port on purpose: the ingress publishes only the API port, so the exposition is
