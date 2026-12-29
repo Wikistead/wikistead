@@ -2,7 +2,7 @@
 export { SafeHtml, html, joinSafe, unsafeHtml, escapeHtml } from "./safe-html.js";
 export { safeHref } from "./url-safety.js";
 export { HEADINGS, footnoteRefLabel } from "./md-nodes.js";
-export { parseDirectiveOpen, isDirectiveClose, directiveExtension, resolveDirectiveRanges, parseDirectiveAttrs, serializeDirectiveAttrs, type ResolvedDirective } from "./directive-parser.js";
+export { MAX_DIRECTIVE_DEPTH, parseDirectiveOpen, isDirectiveClose, directiveExtension, resolveDirectiveRanges, parseDirectiveAttrs, serializeDirectiveAttrs, type ResolvedDirective } from "./directive-parser.js";
 export { highlightExtension } from "./highlight-ext.js";
 export { cjkFriendlyEmphasisExtension, cjkFriendlyFlanking, classifyCodePoint, isCjkCodePoint, type FlankClass } from "./cjk-emphasis-ext.js";
 export { footnoteExtension } from "./footnote-ext.js";
