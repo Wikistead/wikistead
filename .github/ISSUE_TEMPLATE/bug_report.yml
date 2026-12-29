@@ -30,14 +30,14 @@ body:
   - type: input
     id: version
     attributes:
-      label: Version / commit
-      description: The release tag or `git rev-parse HEAD` you are running.
+      label: Version
+      description: At the bottom of the account menu, or `https://<your host>/api/healthz`. From source, `git rev-parse HEAD`.
     validations:
       required: true
   - type: textarea
     id: environment
     attributes:
       label: Environment
-      description: Deployment shape (self-hosted / dev), OS, browser, and any relevant middleware versions.
+      description: How you run it (Docker Compose, Helm, from source, or Wikistead Cloud), operating system and browser.
     validations:
       required: false
