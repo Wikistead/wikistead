@@ -30,6 +30,19 @@ const NOT_READY_BACKOFF_BASE_S = 5
 
 export const bodyMentionBucketKey = (tenantId: string, actorSub: string): string => `rl:body-mention:${tenantId}:${actorSub}`
 
+// A text that cannot be read notifies nobody. Failing here would undo the publish.
+function addedMentions(args: { tenantId: string; pageId: string; previousMd: string | null; nextMd: string }): string[] {
+  try {
+    const before = new Set(extractMemberMentions(args.previousMd ?? ''))
+    return extractMemberMentions(args.nextMd).filter((id) => !before.has(id))
+  } catch (e) {
+    captureError(e, { worker: 'mention-scan', tenantId: args.tenantId })
+    // For a server without error tracking. The message could quote the text, so only the kind of error is named.
+    console.error('[mention-scan] could not read the mentions of a page', { pageId: args.pageId, error: e instanceof Error ? e.name : typeof e })
+    return []
+  }
+}
+
 /**
  * Called inside the publish transaction, after the page row is locked and before `published_md` is
  * overwritten. `previousMd` must be read under that lock. Returns the outbox row to drain after commit
@@ -39,8 +52,7 @@ export async function enqueueBodyMentions(
   tx: Sql,
   args: { tenantId: string; pageId: string; revisionId: string; actorSub: string; previousMd: string | null; nextMd: string; valkey: IORedis },
 ): Promise<{ outboxId: string | null; notNotified: number }> {
-  const before = new Set(extractMemberMentions(args.previousMd ?? ''))
-  const added = extractMemberMentions(args.nextMd).filter((id) => !before.has(id))
+  const added = addedMentions(args)
   if (added.length === 0) return { outboxId: null, notNotified: 0 }
   // Live members of this tenant (RLS-scoped), excluding the author. Document order is kept so the cap
   // drops the last names.
