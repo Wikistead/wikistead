@@ -4,6 +4,9 @@ import { mdParser } from "./render.js";
 // Heading slugs and section extraction, shared by the editor and the server so both agree on
 // anchors and section boundaries.
 
+// Where the numbering of a repeated heading goes on. The numbers below it are in `seen` already.
+const nextNumber = new WeakMap<Set<string>, Map<string, number>>();
+
 // GitHub-style slug. Unicode letters and digits are kept (like github-slugger), and repeats get a
 // `-2`, `-3`… suffix via `seen`.
 export function slugify(text: string, seen: Set<string>): string {
@@ -14,9 +17,12 @@ export function slugify(text: string, seen: Set<string>): string {
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "") || "section";
+  let counts = nextNumber.get(seen);
+  if (!counts) nextNumber.set(seen, counts = new Map());
   let slug = base;
-  let n = 2;
+  let n = counts.get(base) ?? 2;
   while (seen.has(slug)) slug = `${base}-${n++}`;
+  counts.set(base, n);
   seen.add(slug);
   return slug;
 }
@@ -107,14 +113,35 @@ export function findSectionsByTitle(md: string, title: string): MdSection[] {
   if (!target) return [];
   const heads = extractHeadingsFromMarkdown(md);
   if (!heads.some((h) => norm(h.text) === target)) return [];
+  const containers = headingContainers(md, heads);
+  const out: MdSection[] = [];
+  // From the end: the nearest heading of each level that was seen in each container.
+  const nearest = new Map<ResolvedDirective | undefined, number[]>();
+  for (let i = heads.length - 1; i >= 0; i--) {
+    const heading = heads[i]!;
+    const container = containers[i];
+    let after = nearest.get(container);
+    if (!after) nearest.set(container, after = Array<number>(7).fill(md.length));
+    const next = Math.min(...after.slice(1, heading.level + 1));
+    if (norm(heading.text) === target) out.push({ heading, from: heading.from, to: Math.min(next, container?.bodyTo ?? md.length) });
+    after[heading.level] = heading.from;
+  }
+  return out.reverse();
+}
+
+/** The innermost `:::` block around each heading, undefined for one outside of any. `heads` are in document order. */
+export function headingContainers(md: string, heads: readonly MdHeading[]): (ResolvedDirective | undefined)[] {
   const directives = resolveDirectiveRanges(maskCodeBlocks(md));
-  const containerOf = (at: number): ResolvedDirective | undefined =>
-    directives.filter((d) => d.bodyFrom <= at && at < d.bodyTo).sort((a, b) => b.depth - a.depth)[0];
-  return heads.flatMap((heading, i) => {
-    if (norm(heading.text) !== target) return [];
-    const container = containerOf(heading.from);
-    const next = heads.slice(i + 1).find((h) => h.level <= heading.level && containerOf(h.from) === container);
-    return [{ heading, from: heading.from, to: Math.min(next?.from ?? md.length, container?.bodyTo ?? md.length) }];
+  const open: ResolvedDirective[] = [];
+  let next = 0;
+  const closeBefore = (at: number) => { while (open.length && open[open.length - 1]!.bodyTo <= at) open.pop(); };
+  return heads.map(({ from: at }) => {
+    for (; next < directives.length && directives[next]!.bodyFrom <= at; next++) {
+      closeBefore(directives[next]!.from);
+      open.push(directives[next]!);
+    }
+    closeBefore(at);
+    return open[open.length - 1];
   });
 }
 
@@ -132,10 +159,13 @@ export function sliceBlockByAnchor(md: string, id: string): string | null {
   const markerPos = m.index; // the whitespace just before `^`
   const tree = mdParser.parse(md);
   let best: { from: number; to: number } | null = null;
+  const parents: string[] = [];
   tree.iterate({
+    leave: () => { parents.pop(); },
     enter: (node) => {
-      if (!BLOCK_REF_NODES.has(node.name)) return;
-      if (!BLOCK_REF_PARENTS.has(node.node.parent?.name ?? "")) return;
+      const parent = parents[parents.length - 1] ?? "";
+      parents.push(node.name);
+      if (!BLOCK_REF_NODES.has(node.name) || !BLOCK_REF_PARENTS.has(parent)) return;
       if (node.from <= markerPos && node.to >= markerPos) {
         if (!best || node.to - node.from < best.to - best.from) best = { from: node.from, to: node.to };
       }
