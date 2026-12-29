@@ -4,11 +4,13 @@ import { highlightExtension } from "./highlight-ext.js";
 import { cjkFriendlyEmphasisExtension } from "./cjk-emphasis-ext.js";
 import { footnoteExtension } from "./footnote-ext.js";
 import { safeHref } from "./url-safety.js";
-import { findMathSpans } from "./math.js";
+import { findMathSpans, lastRangeFrom } from "./math.js";
 import { HEADINGS, footnoteRefLabel } from "./md-nodes.js";
 import { unendedHtmlExtension } from "./unended-html-ext.js";
 import { linkEndExtension } from "./link-end-ext.js";
-import { markerLimitExtension } from "./marker-limit-ext.js";
+import { linkReferenceExtension } from "./link-reference-ext.js";
+import { quoteMarksExtension } from "./quote-marks-ext.js";
+import { markerLimitExtension, withStepLimit } from "./marker-limit-ext.js";
 import { nestingLimitExtension } from "./nesting-limit-ext.js";
 import { spaceRunExtension } from "./space-run-ext.js";
 
@@ -17,7 +19,9 @@ import { spaceRunExtension } from "./space-run-ext.js";
 // and `text` is always inert (textContent or escaped). Per-sink differences such as macro dispatch
 // live behind the `fence` / `directive` hooks.
 
-export const mdParser = parser.configure([directiveExtension, Strikethrough, Table, TaskList, highlightExtension, footnoteExtension, cjkFriendlyEmphasisExtension, spaceRunExtension, unendedHtmlExtension, linkEndExtension, markerLimitExtension, nestingLimitExtension]);
+export const mdParser = parser.configure([directiveExtension, Strikethrough, Table, TaskList, highlightExtension, footnoteExtension, cjkFriendlyEmphasisExtension, spaceRunExtension, unendedHtmlExtension, linkEndExtension, linkReferenceExtension, quoteMarksExtension, markerLimitExtension, nestingLimitExtension]);
+const parseText = mdParser.parse.bind(mdParser);
+mdParser.parse = (input, ...rest) => withStepLimit(input.length, () => parseText(input, ...rest));
 export type MdNode = ReturnType<typeof mdParser.parse>["topNode"];
 
 // A body mention is a link to exactly `/members/<uuid>`: no query, fragment or trailing slash.
@@ -130,7 +134,8 @@ export function collectFootnotes(tree: MdNode, src: string): FootnoteData {
   const refOrder: string[] = [];
   const defs = new Map<string, MdNode>();
   const dirs = resolvedFor(src);
-  const insideMacro = (pos: number): boolean => dirs.some((d) => pos > d.from && pos < d.to);
+  const outermost = dirs.filter((d) => d.depth === 0);
+  const insideMacro = (pos: number): boolean => pos < (outermost[lastRangeFrom(outermost, pos - 1)]?.to ?? 0);
   tree.cursor().iterate((n) => {
     if (n.name === "FootnoteRef") {
       if (insideMacro(n.from)) return;
@@ -168,6 +173,8 @@ interface WalkState {
   breaks?: { from: number; to: number }[];
   // Set for cell text from walkCellMarkdown, where a newline is a line break.
   newlineBreaks?: boolean;
+  // The emphasis around the text being drawn.
+  inlineDepth?: number;
 }
 
 // Splits `$…$` / `$$…$$` out of prose as `math` leaves, so both sinks agree on the delimiter rules.
@@ -216,11 +223,15 @@ function walkInlineChildren(st: WalkState, parent: MdNode, keep?: "LinkMark", to
   };
   // Find math over the node's whole source. Searching per child would break up TeX, because the parser
   // splits text at every backslash `Escape`. Child nodes inside a span belong to the span.
-  const literal: MdNode[] = [];
-  parent.cursor().iterate((n) => { if (n.name === "InlineCode" || n.name === "URL") literal.push(n.node); });
-  const spans = findMathSpans(st.src.slice(parent.from, parent.to), (i) => literal.some((n) => i + parent.from >= n.from && i + parent.from < n.to))
+  const literal: { from: number; to: number }[] = [];
+  parent.cursor().iterate((n) => { if (n.name === "InlineCode" || n.name === "URL") literal.push({ from: n.from, to: n.to }); });
+  const within = <T extends { from: number; to: number }>(ranges: T[], at: number): T | undefined => {
+    const range = ranges[lastRangeFrom(ranges, at)];
+    return range && at < range.to ? range : undefined;
+  };
+  const spans = findMathSpans(st.src.slice(parent.from, parent.to), (i) => !!within(literal, i + parent.from))
     .map((m) => ({ ...m, from: m.from + parent.from, to: m.to + parent.from }));
-  const spanAt = (i: number) => spans.find((sp) => i >= sp.from && i < sp.to);
+  const spanAt = (i: number) => within(spans, i);
   // Emit source[pos, end) as prose, breaking out any math span it crosses.
   const flushTo = (end: number) => {
     while (pos < end) {
@@ -230,8 +241,8 @@ function walkInlineChildren(st: WalkState, parent: MdNode, keep?: "LinkMark", to
         pos = Math.min(here.to, end);
         continue;
       }
-      const next = spans.find((sp) => sp.from > pos && sp.from < end);
-      const stop = next ? next.from : end;
+      const next = spans[lastRangeFrom(spans, pos) + 1];
+      const stop = next ? Math.min(next.from, end) : end;
       pushText(st.src.slice(pos, stop));
       pos = stop;
     }
@@ -247,10 +258,23 @@ function walkInlineChildren(st: WalkState, parent: MdNode, keep?: "LinkMark", to
   if (pos < to) flushTo(to);
 }
 
+// Emphasis inside more emphasis than this is drawn as its source, as drawing it goes a few calls deeper each
+// time.
+export const MAX_EMPHASIS_DEPTH = 100;
+
 function walkInlineNode(st: WalkState, node: MdNode): void {
   flushBr(st);
   const wrap = INLINE_WRAP[node.name];
-  if (wrap) { st.sink.open(wrap, { source: wrapSource(st.src, node) }); walkInlineChildren(st, node); st.sink.close(wrap); return; }
+  if (wrap) {
+    const depth = st.inlineDepth ?? 0;
+    if (depth >= MAX_EMPHASIS_DEPTH) { emitProse(st, txt(st.src, node)); return; }
+    st.inlineDepth = depth + 1;
+    st.sink.open(wrap, { source: wrapSource(st.src, node) });
+    walkInlineChildren(st, node);
+    st.sink.close(wrap);
+    st.inlineDepth = depth;
+    return;
+  }
   switch (node.name) {
     case "FootnoteRef": {
       const n = st.fnNumbers?.get(footnoteRefLabel(st.src, node.from, node.to)) ?? null;
@@ -452,6 +476,10 @@ function emitFootnoteSection(st: WalkState, fn: FootnoteData): void {
 
 // topLevel collects footnotes into an end-of-document section. Nested macro bodies pass false.
 export function walkMarkdown(src: string, sink: MdSink, opts: { topLevel: boolean }): void {
+  withStepLimit(src.length, () => drawMarkdown(src, sink, opts));
+}
+
+function drawMarkdown(src: string, sink: MdSink, opts: { topLevel: boolean }): void {
   const tree = mdParser.parse(src);
   if (openDirectives === 0) addedCells = 0;
   const fn = opts.topLevel ? collectFootnotes(tree.topNode, src) : null;

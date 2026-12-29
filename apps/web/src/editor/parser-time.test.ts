@@ -53,11 +53,32 @@ const PATTERNS: Record<string, (n: number) => string> = {
   // Long enough to pass the limit on marks, below which matching them may cost more than their number.
   "marks that match nothing": (n) => `# word\n\n${"*a_ **b__ ".repeat(n)}\n`,
   "pairs of brackets": (n) => `# word\n\n${"[a]".repeat(n * 2)}\n`,
+  formulas: (n) => `# word\n\n${"$a$ ".repeat(n * 2)}\n`,
+  "formulas in blocks": (n) => `# word\n\n${"$$a$$ b$ ".repeat(n * 2)}\n`,
+  "dollar signs and brackets": (n) => `# word\n\n${"]$".repeat(n * 4)}\n`,
+  "dollar signs and code": (n) => `# word\n\n${"`$` $ ".repeat(n * 2)}\n`,
+  "tags without an end in a table": (n) => `# word\n\n:::table\n${"<a ".repeat(n * 8)}\n:::\n`,
+  "closing brackets alone": (n) => `# word\n\n${"\\[".repeat(n * 2)}a${"]".repeat(n * 4)}\n`,
+  "brackets in brackets": (n) => `# word\n\n${"[".repeat(n * 4)}a${"]".repeat(n * 4)}\n`,
+  "directives with a label that open in each other": (n) => `# word\n\n${":::note[a]\n".repeat(n)}`,
+  "marks that only close, in directives": (n) => `# word\n\n${":::note[a]\n;===\n".repeat(n)}`,
   "headings with the same words": (n) => "# word\n".repeat(n / 7),
   "headings in directives": (n) => ":::note\n# word\n:::\n".repeat(n / 20),
   "lists in lists": (n) => `# word\n\n${"- ".repeat(n)}a\n`,
   "quotes in quotes": (n) => `# word\n\n${">".repeat(n * 2)} a\n`,
   "directives that open in each other": (n) => `# word\n\n${":::note\na\n".repeat(n / 10)}`,
+  "a long word where a directive has its attributes": (n) => `# word\n\n:::note{${"a".repeat(n * 4)}}\n:::\n`,
+  "words with dashes there": (n) => `# word\n\n:::note{${"a-".repeat(n * 2)}}\n:::\n`,
+  "a definition whose title has no end": (n) => `# word\n\n[a]: b "\n${"x\n".repeat(n * 6)}`,
+  "a definition whose title in brackets has no end": (n) => `# word\n\n[a]: b (\n${"x\n".repeat(n * 6)}`,
+  "a definition with text after its long title": (n) => `# word\n\n[a]: b "${"x".repeat(n * 4)}" c\n${"x\n".repeat(n * 4)}`,
+  "a definition whose label has no end": (n) => `# word\n\n[\n${"x\n".repeat(n * 12)}`,
+  "emphasis over many lines of a quote": (n) => `# word\n\n> *a\n${"> a\n".repeat(n * 4)}> a*\n`,
+  "emphasis over many lines of quotes in quotes": (n) => `# word\n\n${">".repeat(6)} *a\n${`${">".repeat(6)} a\n`.repeat(n / 4)}${">".repeat(6)} a*\n`,
+  "code over many lines of a quote": (n) => `# word\n\n> \`a\n${"> a\n".repeat(n * 2)}> a\`\n`,
+  "formulas on many lines of a quote": (n) => `# word\n\n${"> $x$ a\n".repeat(n * 4)}`,
+  "an underlined heading over many lines of a quote": (n) => `# word\n\n> *a\n${"> a\n".repeat(n * 2)}> a*\n> ===\n`,
+  "footnotes and directives": (n) => `# word\n\n${":::note\n:::\n".repeat(n * 2)}\n${"[^a]".repeat(n * 6)}\n`,
   "directives side by side": (n) => `# word\n\n${":::note\na\n:::\n".repeat(n / 10)}`,
 };
 
@@ -89,6 +110,24 @@ function* generated(count: number): Generator<string> {
   const next = (max: number) => { seed = (seed * 48_271) % 2_147_483_647; return seed % max; };
   for (let i = 0; i < count; i++) yield Array.from({ length: 1 + next(40) }, () => PIECES[next(PIECES.length)]!).join("");
 }
+
+describe("definitions and quotes read as the parser's own rules read them", () => {
+  const PARTS = ["[a]: b", "[a]:", "[a", "]: b", " \"t", " 't", " (t", "\"", "'", ")", "\\", "\n", "\n", "\n> ", "\n> ", "\n>> ", "\n- ", "\n===", "\n\n", "> ", "*", "**", "`", "[x](y)", "<b>", "a", "b ", "|a|", "\n|-|", "www.", "https://", "a_b", ".c", "-", " ", "\t", "x".repeat(600)];
+
+  it("in generated documents", () => {
+    const own = parser.configure([Strikethrough, Table, TaskList]);
+    const ours = parser.configure([Strikethrough, Table, TaskList, macro.linkReferenceExtension, macro.quoteMarksExtension]);
+    let seed = 7, definitions = 0;
+    const next = (max: number) => { seed = (seed * 48_271) % 2_147_483_647; return seed % max; };
+    for (let i = 0; i < 30_000; i++) {
+      const text = (next(3) ? "" : "[a]: b") + Array.from({ length: 1 + next(16) }, () => PARTS[next(PARTS.length)]!).join("");
+      const tree = nodes(ours, text);
+      if (tree.includes("LinkReference")) definitions++;
+      if (tree !== nodes(own, text)) expect(tree, JSON.stringify(text)).toBe(nodes(own, text));
+    }
+    expect(definitions).toBeGreaterThan(1_000);
+  }, 120_000);
+});
 
 describe("pages read as the parser's own rules read them", () => {
   const without = parser.configure([
@@ -154,15 +193,50 @@ describe("the marks of one paragraph", () => {
   const LINK = "[Ann](/members/11111111-1111-4111-8111-111111111111)";
   const many = (n: number) => "**a** ".repeat(n);
 
-  it("are read up to the limit", () => {
-    const md = many(macro.MAX_INLINE_PARTS / 2 - 10) + LINK; // two marks each
-    expect(macro.extractMemberMentions(md)).toHaveLength(1);
+  it.each<[string, string]>([
+    ["bold words", many(2_500)],
+    ["lines that end in a hard break", "a **b** c\\\n".repeat(2_500)],
+    ["hard breaks before the marks", "a\\\n".repeat(5_000) + many(2_500)],
+    ["code and addresses", "`a` https://a.b/c ".repeat(2_500)],
+  ])("are all read in a long paragraph: %s", (_name, text) => {
+    expect(macro.extractMemberMentions(text + LINK)).toHaveLength(1);
   });
 
-  it("are plain text past it, in that paragraph only", () => {
-    const md = `${many(macro.MAX_INLINE_PARTS * 2)}${LINK}\n\n${LINK} b`;
+  it("are all read in many long paragraphs", () => {
+    expect(macro.extractMemberMentions(`${many(2_500)}${LINK}\n\n`.repeat(20))).toHaveLength(1);
+    expect(macro.readerText(`${many(2_500)}\n\n`.repeat(20))).not.toContain("*");
+  }, 60_000);
+
+  it("are plain text past the limit, in that paragraph only", () => {
+    const md = `${many(20_000)}${LINK}\n\n${LINK} b`;
     expect(macro.extractMemberMentions(md)).toHaveLength(1);
     expect(macro.readerText(md)).toContain(`**a** ${LINK} Ann b`);
+  });
+
+  it.each([[400], [3_000], [20_000]])("are read when they are inside each other: %i", (levels) => {
+    const md = `${"*a ".repeat(levels)}${"b* ".repeat(levels)}`;
+    for (const [name, read] of Object.entries(READERS)) expect(() => read(md), name).not.toThrow();
+    for (const text of [macro.readerText(md), String(READERS.HTML!(md))]) {
+      expect(text.replace(/<[^>]*>/g, "").match(/a/g)).toHaveLength(levels);
+      expect(text.replace(/<[^>]*>/g, "").match(/b/g)).toHaveLength(levels);
+    }
+  });
+
+  it.each([
+    ["a long run", (n: number) => `${"*".repeat(n * 2)}a${"*".repeat(n * 2)}`],
+    ["two kinds", (n: number) => `${"~~a *a ".repeat(n)}${"b* b~~ ".repeat(n)}`],
+    ["marks that close another kind in between", (n: number) => `${"*a b~~ ".repeat(n)}${"b* ".repeat(n)}`],
+    ["runs of different lengths", (n: number) => `${"**a *a ***a ".repeat(n)}${"b*** b* b** ".repeat(n)}`],
+  ])("are read when many wait for their other half: %s", (_name, text) => {
+    for (const n of [900, 2_500, 25_000]) {
+      for (const [name, read] of Object.entries(READERS)) expect(() => read(text(n)), `${name} ${n}`).not.toThrow();
+    }
+  });
+
+  it("are read when images are inside each other", () => {
+    for (const text of ["![".repeat(20_000) + "a" + "](b)".repeat(20_000), "![*a ".repeat(6_000) + "b*](c)".repeat(6_000), "[".repeat(20_000) + "a" + "]".repeat(20_000)]) {
+      for (const [name, read] of Object.entries(READERS)) expect(() => read(text), name).not.toThrow();
+    }
   });
 });
 

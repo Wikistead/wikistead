@@ -1,4 +1,4 @@
-import { parseFenceInfo, safeHref, walkMarkdown, walkInlineMarkdown, walkCellMarkdown, type MdSink, type MdOpenRole, type MdLeafRole, type MdRoleData, type MdInlineSource } from "@wikistead/macro-render";
+import { mathOptions, parseFenceInfo, safeHref, walkMarkdown, walkInlineMarkdown, walkCellMarkdown, type MdSink, type MdOpenRole, type MdLeafRole, type MdRoleData, type MdInlineSource } from "@wikistead/macro-render";
 import katex from "katex";
 import { parseDirectiveOpen } from "./directive-parser";
 import { findDirectiveMacro, findFenceMacro, isDiagramFence, type MacroContext, type MacroSource, type MacroTheme } from "./registry";
@@ -526,7 +526,7 @@ class DomSink implements MdSink {
         const el = document.createElement(data?.display ? "div" : "span");
         el.className = data?.display ? "cm-lp-math cm-lp-math-block" : "cm-lp-math cm-lp-math-inline";
         try {
-          katex.render(data?.tex ?? "", el, { displayMode: !!data?.display, throwOnError: false, trust: false, strict: "warn" });
+          katex.render(data?.tex ?? "", el, mathOptions(!!data?.display));
         } catch {
           el.textContent = data?.tex ?? ""; // fall back to TeX
         }

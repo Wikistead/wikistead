@@ -38,6 +38,12 @@ function withoutUnseen(src: string): string {
   return out + src.slice(at);
 }
 
+// Past the last `>` there is no tag, and looking for its end from every `<` would take the square of the length.
+function withoutTags(html: string): string {
+  const end = html.lastIndexOf(">") + 1;
+  return html.slice(0, end).replace(HTML_TAG, " ") + html.slice(end);
+}
+
 function collect(src: string, out: string[], topLevel: boolean): void {
   const gap = () => { out.push(" "); };
   const sink: MdSink = {
@@ -60,7 +66,7 @@ function collect(src: string, out: string[], topLevel: boolean): void {
       if (name && REFERENCE_DIRECTIVES.has(name)) return;
       if (label) { out.push(label); gap(); }
       if (name === "table") {
-        out.push(decodeEntities(body.replace(HTML_COMMENT, " ").replace(HTML_TAG, " ")));
+        out.push(decodeEntities(withoutTags(body.replace(HTML_COMMENT, " "))));
       } else if (name === "columns" || name === "tabs") {
         for (const item of parseLayoutItems(body, name === "tabs" ? "tab" : "column")) {
           if (item.label) { out.push(item.label); gap(); }
