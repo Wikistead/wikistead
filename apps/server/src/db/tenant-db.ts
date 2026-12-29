@@ -1,6 +1,6 @@
 import type { Sql } from 'postgres'
 import type { Tenant } from '@wikistead/types'
-import { pool, releaseOnce, reserveTracked } from './pool.js'
+import { pool, releaseOnce, reserveTracked, setUp } from './pool.js'
 import { acquireNamespace } from './namespace.js'
 
 // The only DB interface features ever see. Isolation strategy is invisible here.
@@ -32,7 +32,10 @@ async function acquireLogical(tenant: Tenant): Promise<TenantDb> {
   const reserved = await reserveTracked()
   // Session-level: holds for the lifetime of this reserved connection.
   // Cleared in release() before returning the connection to the pool.
-  await reserved`SELECT set_config('app.tenant_id', ${tenant.id}, false)`
+  const release = releaseOnce(reserved, () => reserved`SELECT set_config('app.tenant_id', '', false)`)
+  // The schema too: the connection may have served a workspace with one of its own, and its reset may have failed.
+  await setUp(release, () => reserved`
+    SELECT set_config('search_path', 'public', false), set_config('app.tenant_id', ${tenant.id}, false)`)
   return {
     sql: reserved as unknown as Sql,
     // tx() uses its own pool connection, independent of the reserved one. The tenant_id
@@ -43,6 +46,6 @@ async function acquireLogical(tenant: Tenant): Promise<TenantDb> {
         return fn(txSql as unknown as Sql)
       }) as Promise<T>
     },
-    release: releaseOnce(reserved, () => reserved`SELECT set_config('app.tenant_id', '', false)`),
+    release,
   }
 }
