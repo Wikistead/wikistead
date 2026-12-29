@@ -15,7 +15,7 @@ import { docName } from '@wikistead/types'
 import { flushDraft } from '../collab-flush.js'
 import { storeRevisionYdoc, readRevisionYdoc } from './revision-ydoc.js'
 import { assertStorageQuotaNotExceeded } from '../storage-quota.js'
-import { reconcileTaskChecks, requireModerate } from './pages.js'
+import { reconcileTaskChecks, requireModerate, requireNotTrashed } from './pages.js'
 import { problem, problemFromLegacy } from '../problem.js'
 import { openCursor, sealNext } from '../pagination-cursor.js'
 
@@ -284,6 +284,7 @@ export async function revertActorRun(
   args: { tenantId: string; pageId: string; actor: string; userId: string; plan: string },
 ): Promise<{ restoredToRevisionId: string; revertedCount: number }> {
   await requireModerate(fga, args.userId, args.pageId) // editors without moderate are refused
+  await requireNotTrashed(db, args.pageId)
   // Same retention window as the history list, so a baseline hidden by retention gives 'no-baseline'.
   const revs = await db.sql<RevisionRow[]>`
     SELECT id, tenant_id, page_id, title, created_by, created_at
