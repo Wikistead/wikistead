@@ -4,11 +4,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import http from 'node:http'
 import https from 'node:https'
-import { zipSync, strToU8 } from 'fflate'
+import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate'
 import { prepareImport, ImportTooLargeError, IMPORT_MAX_ENTRY_BYTES } from '../import/index.js'
 import { prepareAnyImport, sniffImportFile, ImportFileError, importMaxTextFileBytes, importMaxDocxBytes } from '../import/file-import.js'
 import { docxWorkerStats } from '../import/docx.js'
-import { buildDocx, heading, para, run, listItem, table, link, footnoteRef, picture, textBox, PNG_1PX, EMF_BYTES } from './helpers/docx-fixture.js'
+import { buildDocx, heading, para, run, listItem, table, link, footnoteRef, picture, textBox, docxWithTwoBodies, PNG_1PX, EMF_BYTES } from './helpers/docx-fixture.js'
 
 const OLE = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0])
 const fileCode = async (p: Promise<unknown>) => {
@@ -198,6 +198,14 @@ describe('DOCX', () => {
     const started = docxWorkerStats.started
     await expect(prepareAnyImport(bomb, 'bomb.docx')).rejects.toBeInstanceOf(ImportTooLargeError)
     expect(docxWorkerStats.started, 'mammoth should not run').toBe(started)
+  })
+
+  it('converts the parts that were checked, not what another reader finds in the file', async () => {
+    const crafted = docxWithTwoBodies(para(run('checked text')), para(run('unchecked text')))
+    expect(strFromU8(unzipSync(crafted)['word/document.xml']!), 'the directory should lead elsewhere').toContain('unchecked text')
+    const md = (await prepareAnyImport(crafted, 'crafted.docx')).ir.roots[0]!.markdown
+    expect(md).toContain('checked text')
+    expect(md).not.toContain('unchecked text')
   })
 
   it('refuses a corrupt DOCX as unreadable', async () => {

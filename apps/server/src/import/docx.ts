@@ -1,6 +1,7 @@
 // Converts Word (.docx) files to HTML with mammoth. The caller then sanitizes and converts the HTML
 // like a single HTML file.
-//  - The caller has already inflated the file through `streamingUnzip` under the import caps.
+//  - The caller passes an archive it packed itself from parts unpacked under the import limits, never
+//    the uploaded bytes, which could show mammoth other content than the limits were checked on.
 //  - mammoth can burn CPU and memory on crafted input, so it runs in a Worker with a heap ceiling and
 //    a timeout. Hitting either fails the import without taking down the request.
 //  - `externalFileAccess: false` is passed explicitly in case the default ever changes.
@@ -34,7 +35,7 @@ const { parentPort, workerData } = require('node:worker_threads');
 const mammoth = require(workerData.mammothPath);
 const images = [];
 const keep = workerData.imageExt;
-mammoth.convertToHtml({ buffer: Buffer.from(workerData.bytes) }, {
+mammoth.convertToHtml({ buffer: Buffer.from(workerData.bytes.buffer, workerData.bytes.byteOffset, workerData.bytes.byteLength) }, {
   externalFileAccess: false,
   convertImage: mammoth.images.imgElement(function (image) {
     const index = images.length + 1;

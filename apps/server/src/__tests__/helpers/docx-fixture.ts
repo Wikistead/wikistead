@@ -1,5 +1,5 @@
 // Builds small .docx files in memory so fixtures stay reviewable as text.
-import { zipSync, strToU8 } from 'fflate'
+import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate'
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
@@ -99,6 +99,33 @@ export function buildDocx(spec: DocxSpec): Uint8Array {
   for (const r of Object.values(rels)) if (r.type === 'image') files[`word/${r.target}`] = r.bytes
   Object.assign(files, spec.rawParts ?? {})
   return zipSync(files)
+}
+
+/**
+ * A file whose ZIP directory and whose entries read in order disagree about `word/document.xml`: read in
+ * order it is `shown`, through the directory it is `hidden`, which sits inside another, stored entry.
+ */
+export function docxWithTwoBodies(shown: string, hidden: string): Uint8Array {
+  const NAME = 'word/document.xml'
+  const view = (b: Uint8Array) => new DataView(b.buffer, b.byteOffset, b.byteLength)
+  const record = (zip: Uint8Array) => {
+    const v = view(zip)
+    for (let at = v.getUint32(zip.length - 6, true); v.getUint32(at, true) === 0x02014b50;) {
+      const length = 46 + v.getUint16(at + 28, true) + v.getUint16(at + 30, true) + v.getUint16(at + 32, true)
+      if (strFromU8(zip.subarray(at + 46, at + 46 + v.getUint16(at + 28, true))) === NAME) return { at, length }
+      at += length
+    }
+    throw new Error(`${NAME} is not in the directory`)
+  }
+  const other = unzipSync(buildDocx({ body: hidden }))[NAME]!
+  const inner = zipSync({ [NAME]: other })
+  const outer = zipSync({ ...unzipSync(buildDocx({ body: shown })), 'word/pad.bin': [inner, { level: 0 }] })
+  const start = Buffer.from(outer).indexOf(Buffer.from(inner))
+  const from = record(inner)
+  const to = record(outer)
+  outer.set(inner.subarray(from.at, from.at + from.length), to.at)
+  view(outer).setUint32(to.at + 42, start, true)
+  return outer
 }
 
 export const PNG_1PX = new Uint8Array(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'))
