@@ -1,15 +1,12 @@
-import { parser, type BlockContext, type Line, type MarkdownConfig } from "@lezer/markdown";
+import type { BlockContext, Line, MarkdownConfig } from "@lezer/markdown";
+import { builtinBlock } from "./builtin-rules.js";
 
 // Quotes and lists inside more blocks than this are plain text. Every line is matched against all the blocks
 // around it, and what walks the tree goes one call deeper for each. markdown-it has the same limit.
 export const MAX_BLOCK_DEPTH = 100;
 
-type BlockParse = (cx: BlockContext, line: Line) => boolean | null;
-const internals = parser as unknown as { blockParsers: Array<BlockParse | undefined>; blockNames: string[] };
-
 function limited(name: string) {
-  const builtin = internals.blockParsers[internals.blockNames.indexOf(name)];
-  if (!builtin) throw new Error(`@lezer/markdown has no built-in ${name} rule`);
+  const builtin = builtinBlock(name);
   return {
     // The name of the built-in rule, which it replaces in place.
     name,

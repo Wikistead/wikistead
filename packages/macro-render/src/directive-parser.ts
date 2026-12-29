@@ -16,7 +16,8 @@ const COLON = 58; // ':'
 export function parseDirectiveAttrs(inner: string): Record<string, string> | undefined {
   const out: Record<string, string> = {};
   let any = false;
-  const re = /([A-Za-z_][\w-]*)=(?:"([^"]*)"|([^\s"{}]+))/g;
+  // A match starts where a word starts. Inside one it would look for the `=` again from each letter.
+  const re = /(?<![\w-])[\d-]*([A-Za-z_][\w-]*)=(?:"([^"]*)"|([^\s"{}]+))/g;
   for (let m = re.exec(inner); m; m = re.exec(inner)) {
     out[m[1]!] = m[2] ?? m[3] ?? "";
     any = true;

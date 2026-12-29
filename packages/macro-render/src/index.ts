@@ -8,11 +8,13 @@ export { cjkFriendlyEmphasisExtension, cjkFriendlyFlanking, classifyCodePoint, i
 export { footnoteExtension } from "./footnote-ext.js";
 export { unendedHtmlExtension } from "./unended-html-ext.js";
 export { linkEndExtension } from "./link-end-ext.js";
-export { MAX_INLINE_PARTS, markerLimitExtension } from "./marker-limit-ext.js";
+export { linkReferenceExtension } from "./link-reference-ext.js";
+export { quoteMarksExtension } from "./quote-marks-ext.js";
+export { markerLimitExtension } from "./marker-limit-ext.js";
 export { MAX_BLOCK_DEPTH, nestingLimitExtension } from "./nesting-limit-ext.js";
 export { spaceRunExtension } from "./space-run-ext.js";
 export { renderMarkdownToHtml, renderMarkdownToHtmlWithReport, mdParser } from "./render.js";
-export { findMathSpans, renderMathHtml, type MathSpan } from "./math.js";
+export { findMathSpans, mathOptions, renderMathHtml, type MathSpan } from "./math.js";
 export type { MacroHtmlDescriptor, MacroHtmlRegistry } from "./render.js";
 export { MAX_ADDED_CELLS, walkMarkdown, walkInlineMarkdown, walkCellMarkdown, pipeCellToText, textToPipeCell, memberMentionId } from "./md-visitor.js";
 export { readerText, readerSnippet } from "./reader-text.js";

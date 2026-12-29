@@ -2,6 +2,7 @@ import { SafeHtml, html, joinSafe, unsafeHtml } from "./safe-html.js";
 import { walkMarkdown, mdParser, type MdSink, type MdOpenRole, type MdLeafRole, type MdRoleData } from "./md-visitor.js";
 import { parseFenceInfo } from "./fence-info.js";
 import { renderMathHtml } from "./math.js";
+import type { FormulaTotal } from "./math-limit.js";
 
 // DOM-free markdown → HTML renderer for published pages and static export, implemented as a sink
 // over md-visitor.ts. All user text goes through the SafeHtml `html` tag, which escapes it.
@@ -40,14 +41,19 @@ const PLAIN_TAGS: Partial<Record<MdOpenRole, string>> = {
 
 interface Frame { role: MdOpenRole | null; prefix: SafeHtml; suffix: SafeHtml; parts: SafeHtml[]; blockContainer: boolean }
 
+// Kept for a whole page: nested renders share it, so what is inside containers counts too.
+interface PageState {
+  /** Degraded macros in document order. */
+  degraded: string[];
+  formulas: FormulaTotal;
+}
+const newPage = (): PageState => ({ degraded: [], formulas: { tokens: 0 } });
+
 // A stack of frames: open pushes the role's prefix/suffix, close folds the frame into its parent.
 class HtmlSink implements MdSink {
   private stack: Frame[] = [{ role: null, prefix: html``, suffix: html``, parts: [], blockContainer: true }];
-  // Degraded macros in document order. Nested renders share the array so macros inside
-  // containers are counted too.
-  readonly degraded: string[];
-  private readonly note = (name: string) => { this.degraded.push(name) };
-  constructor(private macros: MacroHtmlRegistry, degraded: string[] = []) { this.degraded = degraded }
+  private readonly note = (name: string) => { this.page.degraded.push(name) };
+  constructor(private macros: MacroHtmlRegistry, readonly page: PageState = newPage()) {}
 
   result(): SafeHtml { return joinSafe(this.stack[0]!.parts); }
   private top(): Frame { return this.stack[this.stack.length - 1]!; }
@@ -92,7 +98,7 @@ class HtmlSink implements MdSink {
     switch (role) {
       // MathML, so the output needs no stylesheet or fonts. Falls back to the escaped TeX.
       case "math": {
-        const rendered = renderMathHtml(data?.tex ?? "", !!data?.display);
+        const rendered = renderMathHtml(data?.tex ?? "", !!data?.display, this.page.formulas);
         this.emit(rendered ?? html`${data?.tex ?? ""}`);
         return;
       }
@@ -134,7 +140,7 @@ class HtmlSink implements MdSink {
     const macro = args.name ? this.macros.directive(args.name) : undefined;
     if (macro) {
       // Nested bodies render with topLevel=false, so their footnotes stay literal.
-      const renderInner = (md: string): SafeHtml => renderDoc(md, this.macros, false, this.degraded);
+      const renderInner = (md: string): SafeHtml => renderDoc(md, this.macros, false, this.page);
       const align = args.name === "table" ? args.attrs?.align : undefined;
       try { this.emit(alignWrap(withFidelity(args.name!, macro.exportFidelity, macro.htmlRender(args.body, renderInner, args.label ?? undefined), this.note), align)); return; }
       catch { /* fall through to the generic box */ }
@@ -169,11 +175,11 @@ export function renderMarkdownToHtmlWithReport(
 ): { html: SafeHtml; degraded: string[] } {
   const sink = new HtmlSink(macros);
   walkMarkdown(src, sink, { topLevel: true });
-  return { html: sink.result(), degraded: sink.degraded };
+  return { html: sink.result(), degraded: sink.page.degraded };
 }
 
-function renderDoc(src: string, macros: MacroHtmlRegistry, topLevel: boolean, degraded?: string[]): SafeHtml {
-  const sink = new HtmlSink(macros, degraded);
+function renderDoc(src: string, macros: MacroHtmlRegistry, topLevel: boolean, page?: PageState): SafeHtml {
+  const sink = new HtmlSink(macros, page);
   walkMarkdown(src, sink, { topLevel });
   return sink.result();
 }

@@ -4,7 +4,7 @@ import { EditorView, Decoration, WidgetType, type DecorationSet } from "@codemir
 import { StateField, EditorState, RangeSetBuilder, type Range } from "@codemirror/state"
 import { syntaxTree } from "@codemirror/language"
 import katex from "katex"
-import { findMathSpans, type MathSpan } from "@wikistead/macro-render"
+import { findMathSpans, mathOptions, type MathSpan } from "@wikistead/macro-render"
 import { displayMode, syntaxRevealsAt, selectionEverTouched, motionAtomProvider, observeBlockResize } from "./decorations"
 import { treeChanged } from "./tree-changed"
 
@@ -33,7 +33,7 @@ class MathWidget extends WidgetType {
     el.setAttribute("data-testid", this.display ? "math-block" : "math-inline")
     // throwOnError:false renders an error node instead of throwing on a bad formula.
     try {
-      katex.render(this.tex, el, { displayMode: this.display, throwOnError: false, trust: false, strict: "warn" })
+      katex.render(this.tex, el, mathOptions(this.display))
     } catch {
       el.textContent = this.display ? `$$${this.tex}$$` : `$${this.tex}$`
     }

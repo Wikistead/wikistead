@@ -33,6 +33,40 @@ describe("math spans on the static path", () => {
     expect(texOf("$$a+b$$")).toEqual(["block:a+b"]);
   });
 
+  it("draws a formula with its own commands, unless they make it far longer", () => {
+    const draw = (tex: string) => renderMathHtml(tex, true)!.toString();
+    expect(draw("\\newcommand{\\half}[1]{\\frac{#1}{2}} \\half{a} + \\half{b}").match(/<mfrac>/g)).toHaveLength(2);
+    const steps = `\\begin{aligned}${"a &\\neq b \\implies \\dots \\boldsymbol{x} \\pmod 3 \\iff c \\\\".repeat(30)}\\end{aligned}`;
+    expect(draw(steps), "a long one without commands of its own").not.toContain("katex-error");
+    const own = `\\newcommand{\\own}{\\mathbb{R}}${steps.replaceAll("&", "&\\own")}`;
+    expect(draw(own), "a long one with a command of its own").not.toContain("katex-error");
+    const x = "x".repeat(1_000), uses = "\\a".repeat(900);
+    const chain = Array.from({ length: 14 }, (_, i) => `\\newcommand{\\${"b".repeat(i + 1)}}[1]{\\${"b".repeat(i + 2)}{#1#1}}`).join("");
+    for (const tex of [
+      `\\def\\a{${x}}${uses}`,
+      `\\gdef\\a{${x}}${uses}`,
+      `\\newcommand{\\a}{${x}}${uses}`,
+      `\\def\\a#1|{${"#1".repeat(700)}}\\a ${x}|`,
+      `\\def\\d#1{\\def\\a{#1#1}}\\def\\a{xxxxxxxxxx}${"\\expandafter\\d\\expandafter{\\a}".repeat(12)}${"\\a".repeat(100)}`,
+      `${chain}\\def\\${"b".repeat(15)}#1{\\def\\a{#1}}\\b{x}${"\\a".repeat(100)}`,
+    ]) {
+      expect(draw(tex).length, tex.slice(0, 60)).toBeLessThan(10_000);
+      expect(draw(tex), tex.slice(0, 60)).toContain("commands of this formula");
+    }
+  });
+
+  it("counts what the commands add over all formulas of a page, also inside containers", () => {
+    const one = `$\\def\\a{${"x".repeat(50)}}\\def\\b{${"\\a".repeat(30)}}${"\\b".repeat(25)}$`;
+    const drawn = (src: string) => renderMarkdownToHtml(src).toString();
+    expect(drawn(one), "one of them alone").not.toContain("katex-error");
+    for (const page of [Array(60).fill(one).join("\n\n"), Array(60).fill(`:::x\n${one}\n:::`).join("\n\n")]) {
+      const out = drawn(page);
+      expect(out).toContain("too long");
+      expect(out.length).toBeLessThan(6_000_000);
+    }
+    expect(drawn(one), "the next page starts from zero").not.toContain("katex-error");
+  });
+
   it("renders to self-contained MathML", () => {
     const out = renderMathHtml("x^2", false)!.toString();
     expect(out).toContain("<math");

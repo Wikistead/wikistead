@@ -1,5 +1,5 @@
 import type { MarkdownConfig, InlineContext } from "@lezer/markdown";
-import { builtinInline } from "./builtin-inline.js";
+import { builtinInline } from "./builtin-rules.js";
 
 // CJK-friendly emphasis. Under strict CommonMark, `**` next to full-width punctuation often fails the
 // flanking rule, which is common in text without spaces. This applies the amendment from
