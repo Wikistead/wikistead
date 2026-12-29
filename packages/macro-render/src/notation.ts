@@ -15,9 +15,10 @@ export function checkNotation(md: string, extraNames: readonly string[] = []): N
   const bodyRequired = new Set(MCP_SYNTAX_MANIFEST.flatMap((e) => (e.bodyRequired ? e.names : [])));
   const masked = maskCodeBlocks(md);
   const out: NotationWarning[] = [];
+  let line = 1, counted = 0;
   for (const d of resolveDirectiveRanges(masked)) {
     const { name } = d;
-    const line = masked.slice(0, d.from).split("\n").length;
+    for (; counted < d.from; counted++) if (masked[counted] === "\n") line++;
     if (!known.has(name)) out.push({ line, message: `":::${name}" is not a known block` });
     if (!d.closed) out.push({ line, message: `":::${name}" is never closed with ":::"` });
     else if (bodyRequired.has(name) && !md.slice(d.bodyFrom, d.bodyTo).trim()) out.push({ line, message: `":::${name}" needs a body` });

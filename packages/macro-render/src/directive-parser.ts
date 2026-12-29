@@ -1,4 +1,4 @@
-import type { MarkdownConfig } from "@lezer/markdown";
+import type { BlockContext, MarkdownConfig } from "@lezer/markdown";
 
 // Minimal lezer extension for container directives:
 //
@@ -54,6 +54,11 @@ export function isDirectiveClose(text: string, minColons: number): boolean {
 // whatever its colon count (as in Pandoc fenced divs and remark-directive). lezer's composite
 // handling only knows each block's own colon count and can close an outer directive early, so
 // callers that need correct ranges use this instead.
+//
+// Directives open inside MAX_DIRECTIVE_DEPTH others are plain text, here and in the parser below: each
+// level costs one more pass over the text it holds.
+export const MAX_DIRECTIVE_DEPTH = 16;
+
 export interface ResolvedDirective {
   from: number;      // offset of the opening fence line start
   to: number;        // offset of the END of the closing fence line (or text end if unclosed)
@@ -76,17 +81,20 @@ export function resolveDirectiveRanges(text: string): ResolvedDirective[] {
   const stack: { from: number; bodyFrom: number; colons: number; name: string; label?: string; attrs?: Record<string, string>; depth: number }[] = [];
   const lines = text.split("\n");
   let offset = 0;
+  let tooDeep = 0; // open lines that were passed over; each still takes its closing line
   for (const line of lines) {
     const lineStart = offset;
     const lineEnd = offset + line.length;
     const bare = isBareColonLine(line);
-    if (bare && stack.length > 0) {
+    if (bare && tooDeep > 0) tooDeep--;
+    else if (bare && stack.length > 0) {
       // Close the innermost open directive regardless of colon count.
       const top = stack.pop()!;
       out.push({ from: top.from, to: lineEnd, bodyFrom: top.bodyFrom, bodyTo: lineStart, colons: top.colons, name: top.name, label: top.label, attrs: top.attrs, depth: top.depth, closed: true });
     } else {
       const open = parseDirectiveOpen(line);
-      if (open) stack.push({ from: lineStart, bodyFrom: Math.min(lineEnd + 1, text.length), colons: open.colons, name: open.name, label: open.label, attrs: open.attrs, depth: stack.length });
+      if (open && stack.length >= MAX_DIRECTIVE_DEPTH) tooDeep++;
+      else if (open) stack.push({ from: lineStart, bodyFrom: Math.min(lineEnd + 1, text.length), colons: open.colons, name: open.name, label: open.label, attrs: open.attrs, depth: stack.length });
     }
     offset = lineEnd + 1;
   }
@@ -97,6 +105,12 @@ export function resolveDirectiveRanges(text: string): ResolvedDirective[] {
   }
   // Document order (the stack pops innermost first).
   return out.sort((a, b) => a.from - b.from || b.to - a.to);
+}
+
+function atMaxDepth(cx: BlockContext): boolean {
+  let open = 0;
+  for (let depth = 0; depth < cx.depth; depth++) if (cx.parentType(depth).name === "Directive") open++;
+  return open >= MAX_DIRECTIVE_DEPTH;
 }
 
 export const directiveExtension: MarkdownConfig = {
@@ -122,12 +136,12 @@ export const directiveExtension: MarkdownConfig = {
       before: "FencedCode",
       // An opening fence interrupts a paragraph, like FencedCode; otherwise `text\n:::table` is
       // read as one paragraph.
-      endLeaf(_cx, line) {
-        return parseDirectiveOpen(line.text.slice(line.pos)) != null
+      endLeaf(cx, line) {
+        return parseDirectiveOpen(line.text.slice(line.pos)) != null && !atMaxDepth(cx)
       },
       parse(cx, line) {
         const open = parseDirectiveOpen(line.text.slice(line.pos));
-        if (!open) return false;
+        if (!open || atMaxDepth(cx)) return false;
         const from = cx.lineStart + line.pos;
         cx.startComposite("Directive", line.pos, open.colons);
         cx.addElement(cx.elt("DirectiveMark", from, cx.lineStart + line.text.length));

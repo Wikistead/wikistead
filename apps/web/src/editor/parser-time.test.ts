@@ -23,12 +23,15 @@ const READERS: Record<string, (text: string) => unknown> = {
   "a section": (s) => macro.sliceSectionBySlug(s, "word"),
   mentions: (s) => macro.extractMemberMentions(s),
   "plain text": macro.readerText,
-  HTML: (s) => macro.renderMarkdownToHtml(s),
+  HTML: (s) => macro.renderMarkdownToHtml(s, macro.builtinMacroRegistry()),
+  "notation warnings": macro.checkNotation,
 };
 
 const PATTERNS: Record<string, (n: number) => string> = {
   "spaces in a line": (n) => `<!-- c -->\n\n# word\n\na${" ".repeat(n)}b\n`,
   "spaces in a heading": (n) => `# word\n\n# a${" ".repeat(n)}b\n`,
+  "directives that open in each other": (n) => `# word\n\n${":::note\na\n".repeat(n / 10)}`,
+  "directives side by side": (n) => `# word\n\n${":::note\na\n:::\n".repeat(n / 10)}`,
 };
 
 describe("the time to read a text grows with its length", () => {
@@ -93,4 +96,28 @@ it("a heading's text is what it was", () => {
     const raw = `${"#".repeat(1 + next(6))}${Array.from({ length: next(8) }, () => pieces[next(pieces.length)]!).join("")}`;
     expect(macro.headingText(raw), JSON.stringify(raw)).toBe(before(raw));
   }
+});
+
+describe("directives inside each other", () => {
+  const LINK = "[Ann](/members/11111111-1111-4111-8111-111111111111)";
+  const nested = (levels: number) => `${":::note\n".repeat(levels)}${LINK}\n${":::\n".repeat(levels)}\nafter\n`;
+  const html = (md: string) => String(macro.renderMarkdownToHtml(md, macro.builtinMacroRegistry()));
+
+  it("are drawn up to the limit", () => {
+    const md = nested(macro.MAX_DIRECTIVE_DEPTH);
+    expect(macro.extractMemberMentions(md)).toHaveLength(1);
+    expect(macro.readerText(md)).toBe("Ann after");
+    expect(html(md).match(/callout-note/g)).toHaveLength(macro.MAX_DIRECTIVE_DEPTH);
+  });
+
+  it("are plain text past it, and the text after them stays outside", () => {
+    const md = nested(macro.MAX_DIRECTIVE_DEPTH + 3);
+    expect(macro.extractMemberMentions(md)).toEqual([]);
+    expect(html(md).match(/callout-note/g)).toHaveLength(macro.MAX_DIRECTIVE_DEPTH);
+    expect(html(md)).toMatch(/<p>after<\/p>$/);
+    const ranges = macro.resolveDirectiveRanges(md);
+    expect(ranges).toHaveLength(macro.MAX_DIRECTIVE_DEPTH);
+    expect(ranges.every((d) => d.closed)).toBe(true);
+    expect(md.slice(ranges[0]!.to)).toBe("\n\nafter\n");
+  });
 });

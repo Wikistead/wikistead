@@ -1,5 +1,5 @@
 import { parser, Strikethrough, Table, TaskList } from "@lezer/markdown";
-import { directiveExtension, parseDirectiveOpen, resolveDirectiveRanges, type ResolvedDirective } from "./directive-parser.js";
+import { MAX_DIRECTIVE_DEPTH, directiveExtension, parseDirectiveOpen, resolveDirectiveRanges, type ResolvedDirective } from "./directive-parser.js";
 import { highlightExtension } from "./highlight-ext.js";
 import { cjkFriendlyEmphasisExtension } from "./cjk-emphasis-ext.js";
 import { footnoteExtension } from "./footnote-ext.js";
@@ -93,9 +93,16 @@ export function resolvedFor(src: string): ResolvedDirective[] {
   if (!r) { r = resolveDirectiveRanges(src); if (rdCache.size > 64) rdCache.clear(); rdCache.set(src, r); }
   return r;
 }
+const byStart = new WeakMap<ResolvedDirective[], Map<number, ResolvedDirective>>();
+function resolvedAt(src: string, from: number): ResolvedDirective | undefined {
+  const all = resolvedFor(src);
+  let starts = byStart.get(all);
+  if (!starts) byStart.set(all, starts = new Map(all.map((d) => [d.from, d])));
+  return starts.get(from);
+}
 function consumedEnd(node: MdNode, src: string): number {
   if (node.name !== "Directive") return node.to;
-  const rd = resolvedFor(src).find((d) => d.from === node.from);
+  const rd = resolvedAt(src, node.from);
   return rd ? rd.to : node.to;
 }
 export function directiveBody(full: string): string {
@@ -309,6 +316,10 @@ function walkInlineNode(st: WalkState, node: MdNode): void {
   }
 }
 
+// Directives being drawn around the current text. A body is walked as a text of its own, so its parse
+// does not show how deep it is.
+let openDirectives = 0;
+
 function walkBlock(st: WalkState, node: MdNode): number | void {
   const { sink, src } = st;
   const heading = HEADINGS[node.name] as MdOpenRole | undefined;
@@ -367,22 +378,26 @@ function walkBlock(st: WalkState, node: MdNode): number | void {
       return;
     }
     case "Directive": {
-      const rd = resolvedFor(src).find((d) => d.from === node.from);
+      const rd = resolvedAt(src, node.from);
       const end = rd ? rd.to : node.to;
       const full = src.slice(node.from, end);
+      if (openDirectives >= MAX_DIRECTIVE_DEPTH) { sink.leaf("literalBlock", { text: full }); return end; }
       const nl = full.indexOf("\n");
       const parsed = parseDirectiveOpen(nl === -1 ? full : full.slice(0, nl));
-      sink.directive({
-        name: parsed?.name ?? null,
-        label: parsed?.label ?? null,
-        attrs: parsed?.attrs ?? null,
-        full,
-        body: directiveBody(full),
-        nodeFrom: node.from,
-        bodyStartRel: nl === -1 ? full.length : nl + 1,
-        resolved: !!rd,
-        walkChildren: () => walkBlockChildren(st, node),
-      });
+      openDirectives++;
+      try {
+        sink.directive({
+          name: parsed?.name ?? null,
+          label: parsed?.label ?? null,
+          attrs: parsed?.attrs ?? null,
+          full,
+          body: directiveBody(full),
+          nodeFrom: node.from,
+          bodyStartRel: nl === -1 ? full.length : nl + 1,
+          resolved: !!rd,
+          walkChildren: () => walkBlockChildren(st, node),
+        });
+      } finally { openDirectives--; }
       sink.stamp?.({ kind: "directive", name: parsed?.name ?? null });
       return end;
     }
