@@ -67,6 +67,7 @@ const PATTERNS: Record<string, (n: number) => string> = {
   "lists in lists": (n) => `# word\n\n${"- ".repeat(n)}a\n`,
   "quotes in quotes": (n) => `# word\n\n${">".repeat(n * 2)} a\n`,
   "directives that open in each other": (n) => `# word\n\n${":::note\na\n".repeat(n / 10)}`,
+  "directives that the parser ends early": (n) => `# word\n\n${":::zz\na\n :::\n".repeat(n / 10)}`,
   "a long word where a directive has its attributes": (n) => `# word\n\n:::note{${"a".repeat(n * 4)}}\n:::\n`,
   "words with dashes there": (n) => `# word\n\n:::note{${"a-".repeat(n * 2)}}\n:::\n`,
   "a definition whose title has no end": (n) => `# word\n\n[a]: b "\n${"x\n".repeat(n * 6)}`,
