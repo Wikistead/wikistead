@@ -97,7 +97,7 @@ export function planBodyEdit(current: string, op: EditOp): EditPlan {
     const content = op.content
     if (!content.trim()) throw new EditApplyError('content is empty')
     // Separate from existing content by a blank line.
-    const trimmedEnd = current.replace(/\s+$/, '')
+    const trimmedEnd = current.trimEnd()
     const insert = trimmedEnd.length === 0 ? content : `\n\n${content}`
     return { from: trimmedEnd.length, deleteCount: current.length - trimmedEnd.length, insert }
   }
@@ -107,7 +107,7 @@ export function planBodyEdit(current: string, op: EditOp): EditPlan {
   if (!op.content.trim()) throw new EditApplyError('content is empty')
   const { from, to } = targetSection(current, op.heading, op.occurrence)
   // End with a blank line (unless at EOF) so the text never fuses into the next heading or fence.
-  let insert = op.content.replace(/\s+$/, '')
+  let insert = op.content.trimEnd()
   if (op.op !== 'replace_section') {
     // A pure insertion, in its own paragraph: the text before it may end without a blank line.
     const at = op.op === 'insert_before' ? from : to
