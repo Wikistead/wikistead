@@ -1,4 +1,5 @@
-import type { BlockContext, MarkdownConfig } from "@lezer/markdown";
+import type { BlockContext, Line, MarkdownConfig } from "@lezer/markdown";
+import { builtinBlock } from "./builtin-rules.js";
 
 // Minimal lezer extension for container directives:
 //
@@ -52,9 +53,9 @@ export function isDirectiveClose(text: string, minColons: number): boolean {
 }
 
 // Resolves `:::` nesting with a stack: a bare colon line closes the innermost open directive,
-// whatever its colon count (as in Pandoc fenced divs and remark-directive). lezer's composite
-// handling only knows each block's own colon count and can close an outer directive early, so
-// callers that need correct ranges use this instead.
+// whatever its colon count, as in Pandoc's fenced divs. (remark-directive and markdown-it-container want a
+// longer fence around a nested directive.) The parser below follows the same rule but also takes indented
+// fences and those in lists and quotes, so callers that need ranges use this.
 //
 // Directives open inside MAX_DIRECTIVE_DEPTH others are plain text, here and in the parser below: each
 // level costs one more pass over the text it holds.
@@ -114,24 +115,86 @@ function atMaxDepth(cx: BlockContext): boolean {
   return open >= MAX_DIRECTIVE_DEPTH;
 }
 
+// The block of code or HTML being read. The resolver above reads its lines like any others, so a directive
+// shown in it takes the next closing line. Only a comment keeps its lines to itself: ending one early would
+// show the rest of it.
+interface OpenLeaf { directives: number; commentEnd: string | null }
+const openLeaf = new WeakMap<BlockContext, OpenLeaf>();
+
+function closesInside(cx: BlockContext, line: Line): boolean {
+  const leaf = openLeaf.get(cx);
+  if (!leaf) return false;
+  if (leaf.commentEnd) return true;
+  if (line.pos > 0 || leaf.directives === 0) return false;
+  leaf.directives--;
+  return true;
+}
+
+function readLeafLine(cx: BlockContext, line: Line): void {
+  const leaf = openLeaf.get(cx);
+  if (!leaf) return;
+  if (leaf.commentEnd && line.text.includes(leaf.commentEnd)) leaf.commentEnd = null;
+  else if (!leaf.commentEnd && parseDirectiveOpen(line.text)) leaf.directives++;
+}
+
+/** What ends the comment that starts on this line, when it ends on a later one. */
+function commentEnd(cx: BlockContext, line: Line): string | null {
+  const text = line.text.slice(line.pos);
+  const end = text.startsWith("<!--") ? "-->" : text.startsWith("<?") ? "?>" : null;
+  if (!end || text.includes(end)) return null;
+  return lastIn(cx, end) > cx.lineStart ? end : null;
+}
+
+// Where the document holds `text` last, looked up once for each parse.
+const lastPlaces = new WeakMap<BlockContext, Map<string, number>>();
+function lastIn(cx: BlockContext, text: string): number {
+  let places = lastPlaces.get(cx);
+  if (!places) lastPlaces.set(cx, places = new Map());
+  let at = places.get(text);
+  if (at === undefined) {
+    const { input } = cx as BlockContext & { input: { length: number; read(from: number, to: number): string } };
+    places.set(text, at = input.read(0, input.length).lastIndexOf(text));
+  }
+  return at;
+}
+
+function leafBlock(name: "FencedCode" | "HTMLBlock") {
+  const builtin = builtinBlock(name);
+  return {
+    // The name of the built-in rule, which it replaces in place.
+    name,
+    parse(cx: BlockContext, line: Line): boolean | null {
+      openLeaf.set(cx, { directives: 0, commentEnd: name === "HTMLBlock" ? commentEnd(cx, line) : null });
+      try { return builtin(cx, line); } finally { openLeaf.delete(cx); }
+    },
+  };
+}
+
 export const directiveExtension: MarkdownConfig = {
   defineNodes: [
     {
       name: "Directive",
       block: true,
-      composite(cx, line, value) {
-        const text = line.text.slice(line.pos);
-        if (isDirectiveClose(text, value)) {
+      composite(cx, line) {
+        if (isBareColonLine(line.text.slice(line.pos))) {
+          // The line closes the innermost directive, as in the resolver above. This is called from the
+          // outside in, so leave it to a directive directly inside this one.
+          const inner = (line as Line & { depth: number }).depth + 1;
+          if (inner < cx.depth && cx.parentType(inner).name === "Directive") return true;
+          if (closesInside(cx, line)) return true;
           line.addMarker(cx.elt("DirectiveMark", cx.lineStart + line.pos, cx.lineStart + line.text.length));
           line.moveBase(line.text.length);
           return false;
         }
+        readLeafLine(cx, line);
         return true;
       },
     },
     { name: "DirectiveMark" },
   ],
   parseBlock: [
+    leafBlock("FencedCode"),
+    leafBlock("HTMLBlock"),
     {
       name: "Directive",
       before: "FencedCode",

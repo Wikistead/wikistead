@@ -93,7 +93,7 @@ const INLINE_WRAP: Record<string, MdOpenRole> = { Emphasis: "em", StrongEmphasis
 
 export const txt = (src: string, n: MdNode): string => src.slice(n.from, n.to);
 
-// lezer closes an outer `:::` early at a nested directive's close, so `:::` ranges come from
+// The parser also takes `:::` that the ranges do not know, such as indented ones, so `:::` ranges come from
 // resolveDirectiveRanges instead. Small per-source cache.
 const rdCache = new Map<string, ResolvedDirective[]>();
 export function resolvedFor(src: string): ResolvedDirective[] {
@@ -168,6 +168,8 @@ function wrapSource(src: string, node: MdNode): MdInlineSource {
 
 // fnNumbers is null for nested bodies, which render footnotes literally.
 interface WalkState {
+  // Where `src` starts in the text the sink was given, when it is only a part of it.
+  offset?: number;
   src: string; sink: MdSink; fnNumbers: Map<string, number> | null; pendingBr?: boolean;
   // Set inside a pipe table cell, where `<br>` is a line break. Collects the breaks found.
   breaks?: { from: number; to: number }[];
@@ -376,7 +378,7 @@ function walkBlock(st: WalkState, node: MdNode): number | void {
       const body = node.getChildren("CodeText").map((t) => txt(src, t)).join("");
       const info = node.name === "FencedCode" ? node.getChild("CodeInfo") : null;
       const lang = info ? txt(src, info).trim().split(/\s+/)[0] ?? null : null;
-      sink.fence({ blockName: node.name, info: info ? txt(src, info) : null, body, nodeFrom: node.from });
+      sink.fence({ blockName: node.name, info: info ? txt(src, info) : null, body, nodeFrom: (st.offset ?? 0) + node.from });
       sink.stamp?.({ kind: "fence", name: lang });
       return;
     }
@@ -430,10 +432,10 @@ function walkBlock(st: WalkState, node: MdNode): number | void {
           attrs: parsed?.attrs ?? null,
           full,
           body: directiveBody(full),
-          nodeFrom: node.from,
+          nodeFrom: (st.offset ?? 0) + node.from,
           bodyStartRel: nl === -1 ? full.length : nl + 1,
           resolved: !!rd,
-          walkChildren: () => walkBlockChildren(st, node),
+          walkChildren: () => walkDirectiveChildren(st, node, rd ? rd.bodyTo : node.to),
         });
       } finally { openDirectives--; }
       sink.stamp?.({ kind: "directive", name: parsed?.name ?? null });
@@ -444,16 +446,57 @@ function walkBlock(st: WalkState, node: MdNode): number | void {
   }
 }
 
+// The part of a block after `from`, where a directive ends. The parser can end the directive elsewhere, and
+// then a block that began in it goes on after it.
+function walkRest(st: WalkState, node: MdNode, from: number): void {
+  const { sink, src } = st;
+  if (node.to <= from || !src.slice(from, node.to).trim()) return;
+  sink.blockGap();
+  if (/^(?:BulletList|OrderedList|ListItem|Blockquote|Directive)$/.test(node.name)) {
+    for (let c = node.firstChild; c; c = c.nextSibling) {
+      if (c.to <= from || MARKS.has(c.name)) continue;
+      if (c.from < from) { walkRest(st, c, from); continue; }
+      const list = c.name === "ListItem" ? (node.name === "OrderedList" ? "ol" : "ul") : null;
+      if (list) sink.open(list);
+      const consumed = walkBlock(st, c);
+      if (list) sink.close(list);
+      if (typeof consumed === "number") { walkRest(st, c, consumed); from = consumed; }
+    }
+  } else {
+    walkSource(st, src.slice(from, node.to), from);
+  }
+}
+
+/** Draws `source`, a part of the text that starts at `from`, as blocks of its own. */
+function walkSource(st: WalkState, source: string, from: number): void {
+  if (source.trim()) walkBlockChildren({ ...st, src: source, offset: (st.offset ?? 0) + from }, mdParser.parse(source).topNode);
+}
+
 function walkBlockChildren(st: WalkState, parent: MdNode): void {
+  walkBlocks(st, parent.firstChild, (c) => c.nextSibling, Infinity);
+}
+
+// The children of a directive. Where the parser ended it before `bodyTo`, the blocks after it are its too.
+function walkDirectiveChildren(st: WalkState, node: MdNode, bodyTo: number): void {
+  const after = (c: MdNode): MdNode | null => c.nextSibling ?? (c.parent && after(c.parent));
+  walkBlocks(st, node.firstChild, (c) => (c.to < bodyTo ? after(c) : null), bodyTo);
+}
+
+function walkBlocks(st: WalkState, first: MdNode | null, next: (c: MdNode) => MdNode | null, until: number): void {
   let skipUntil = -1; // siblings that belong to a directive's corrected range
   let emitted = false;
-  for (let c = parent.firstChild; c; c = c.nextSibling) {
+  for (let c = first; c && c.from < until; c = next(c)) {
     if (MARKS.has(c.name)) continue;
-    if (c.from < skipUntil) continue;
+    if (c.from < skipUntil) { walkRest(st, c, skipUntil); continue; }
     if (emitted) st.sink.blockGap();
-    const consumed = walkBlock(st, c);
+    let consumed: number | void = undefined;
+    if (c.name === "Paragraph" && c.to > until) { st.sink.open("p"); walkInlineChildren(st, c, undefined, until); st.sink.close("p"); }
+    // Its part after `until` is drawn after the directive.
+    else if (c.to > until && c.name !== "Directive") walkSource(st, st.src.slice(c.from, until), c.from);
+    else consumed = walkBlock(st, c);
     emitted = true;
     if (typeof consumed === "number" && consumed > skipUntil) skipUntil = consumed;
+    if (typeof consumed === "number") walkRest(st, c, consumed);
   }
 }
 
