@@ -1348,7 +1348,7 @@
     "empty": "このページは空です。",
     "emptyEditable": "このページはまだ空です。",
     "startWriting": "書き始める",
-    "editorSyncing": "最新の内容を読み込んでいます…",
+    "editorSyncing": "編集の準備をしています。まもなく入力できます。",
     "editorSyncFailed": "接続できません。",
     "output": "出力",
     "commentsCount": "コメント（{{count}} 件）",

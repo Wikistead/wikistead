@@ -1363,7 +1363,7 @@
     "empty": "This page is empty.",
     "emptyEditable": "This page is still empty.",
     "startWriting": "Start writing",
-    "editorSyncing": "Loading the latest changes…",
+    "editorSyncing": "Getting the editor ready. You can type in a moment.",
     "editorSyncFailed": "Can't connect right now.",
     "output": "Export",
     "commentsCount": "Comments ({{count}})",

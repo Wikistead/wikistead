@@ -1363,7 +1363,7 @@
     "empty": "Deze pagina is leeg.",
     "emptyEditable": "Deze pagina is nog leeg.",
     "startWriting": "Begin met schrijven",
-    "editorSyncing": "De laatste wijzigingen worden geladen…",
+    "editorSyncing": "De editor wordt voorbereid. Je kunt zo typen.",
     "editorSyncFailed": "Kan momenteel geen verbinding maken.",
     "output": "Exporteren",
     "commentsCount": "Opmerkingen ({{count}})",

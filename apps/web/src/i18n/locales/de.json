@@ -1363,7 +1363,7 @@
     "empty": "Diese Seite ist leer.",
     "emptyEditable": "Diese Seite ist noch leer.",
     "startWriting": "Mit dem Schreiben beginnen",
-    "editorSyncing": "Die neuesten Änderungen werden geladen …",
+    "editorSyncing": "Der Editor wird vorbereitet. Sie können gleich schreiben.",
     "editorSyncFailed": "Momentan keine Verbindung möglich.",
     "output": "Exportieren",
     "commentsCount": "Kommentare ({{count}})",

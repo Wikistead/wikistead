@@ -1363,7 +1363,7 @@
     "empty": "Esta página está vazia.",
     "emptyEditable": "Esta página ainda está vazia.",
     "startWriting": "Começar a escrever",
-    "editorSyncing": "Carregando as alterações mais recentes…",
+    "editorSyncing": "Preparando o editor. Você poderá escrever em instantes.",
     "editorSyncFailed": "Não é possível conectar agora.",
     "output": "Exportar",
     "commentsCount": "Comentários ({{count}})",

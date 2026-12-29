@@ -6,6 +6,7 @@ import { taskProgressExtension, type TaskProgress } from "./task-progress";
 import type { DocStats } from "./doc-stats";
 import { connect, connectEphemeral } from "./collab";
 import { mountLivePreview, mountPublishedView, vimCompartmentContent, displayModeContent, searchPhrasesContent } from "./editor-livepreview";
+import { earlyClick, focusIsTaken, placeOfClick, startOfText, type EarlyClick } from "./ready-caret";
 import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { BacklinksFooter, attachBacklinksFooterHost } from "./backlinks-footer";
@@ -99,6 +100,8 @@ export interface EditorProps {
   publishedMd?: string | null;
   // Show the edit surface (edit capability only) and enable the vim keymap.
   editing?: boolean;
+  // Whether this person may edit is still being asked.
+  preparing?: boolean;
   vim?: boolean;
   displayMode?: DisplayMode;
   // Omit to hide the image button.
@@ -157,7 +160,7 @@ function tint(color: string): string {
 // The collab connection (keyed on docName/token/collabUrl) and the CodeMirror surface have separate
 // lifecycles, so mode and vim toggles never reconnect or drop presence.
 // memo keeps host re-renders from re-rendering the editor.
-export const Editor = memo(function Editor({ docName, pageId, guestSurface = false, backlinksFooter = false, token, collabUrl, user, capability = "view", apiToken = "" as Bearer, publishedMd = null, editing = false, vim = false, displayMode = "live", onUploadImage, aiAvailable = false, inlineComments, anchorGetterRef, docTextRef, iconWriterRef, linkAppenderRef, onDraftIcon, onHeadings, onActiveHeading, onVisibleHeadings, onScrollActivity, tocJumpRef, onTaskProgress, onDocStats, dirtySignal, onLiveness, onUnsyncedChanges, registerReconnect, onAwareness, onPublish, onPublishStay, onExitEdit, onToggleTask }: EditorProps) {
+export const Editor = memo(function Editor({ docName, pageId, guestSurface = false, backlinksFooter = false, token, collabUrl, user, capability = "view", apiToken = "" as Bearer, publishedMd = null, editing = false, preparing = false, vim = false, displayMode = "live", onUploadImage, aiAvailable = false, inlineComments, anchorGetterRef, docTextRef, iconWriterRef, linkAppenderRef, onDraftIcon, onHeadings, onActiveHeading, onVisibleHeadings, onScrollActivity, tocJumpRef, onTaskProgress, onDocStats, dirtySignal, onLiveness, onUnsyncedChanges, registerReconnect, onAwareness, onPublish, onPublishStay, onExitEdit, onToggleTask }: EditorProps) {
   const previewRef = useRef<HTMLDivElement>(null);
   // Backlinks footer portal target: one element, moved into each surface's scroller on remount.
   const [footerHost] = useState(() => {
@@ -250,6 +253,17 @@ export const Editor = memo(function Editor({ docName, pageId, guestSurface = fal
   // Latched per connection: a reconnect must not turn an active edit surface read-only.
   const [syncedOnce, setSyncedOnce] = useState(false);
   const showEditable = surfaceIsEditable(surfaceKey, syncedOnce);
+  // Somebody asked to edit and cannot type yet.
+  const gettingReady = editing && (preparing || (canEdit && !syncedOnce));
+  // Until then the text area itself has the focus, so that keys press no button left behind, and the
+  // editor takes it over from there. A click in the meantime says where the caret goes.
+  const earlyClickRef = useRef<EarlyClick | null>(null);
+  // The caret of an editor that is rebuilt while it has the focus.
+  const caretRef = useRef<{ anchor: number; head: number } | null>(null);
+  useLayoutEffect(() => {
+    earlyClickRef.current = null;
+    if (editing && !focusIsTaken()) previewRef.current?.focus({ preventScroll: true });
+  }, [editing, docName]);
   // A connection that never syncs only says "connecting", so a timer turns a long wait into a
   // visible failure.
   const [syncStalled, setSyncStalled] = useState(false);
@@ -521,6 +535,7 @@ export const Editor = memo(function Editor({ docName, pageId, guestSurface = fal
 
     // View mode, and edit mode before first sync, show the published snapshot.
     if (!showEditable) {
+      caretRef.current = null;
       // Clickable checkboxes for editors. view-task-toggle.ts handles failures.
       const onToggleTaskInView = canEdit && onToggleTask
         ? (index: number, _from: number, checked: boolean) => {
@@ -544,6 +559,8 @@ export const Editor = memo(function Editor({ docName, pageId, guestSurface = fal
       return () => {
         detachFooter();
         tocCleanup();
+        // A click put the focus inside this copy. It stays with the text area for the editor that follows.
+        if (previewHost.contains(document.activeElement)) previewHost.focus({ preventScroll: true });
         views.forEach((x) => x.destroy());
         previewViewRef.current = null;
         previewHost.replaceChildren();
@@ -623,12 +640,23 @@ export const Editor = memo(function Editor({ docName, pageId, guestSurface = fal
       };
     }
     pushHighlights(previewView);
+    const text = previewView.state.doc.toString(), click = earlyClickRef.current;
+    if (caretRef.current) {
+      const at = (pos: number) => Math.min(pos, text.length);
+      previewView.dispatch({ selection: { anchor: at(caretRef.current.anchor), head: at(caretRef.current.head) } });
+    } else {
+      previewView.dispatch({ selection: { anchor: click ? placeOfClick(click, text) : startOfText(text) }, scrollIntoView: !!click });
+    }
+    if (caretRef.current || document.activeElement === previewHost) previewView.focus();
+    earlyClickRef.current = null;
     const tocCleanup = wireToc(previewView, { onHeadings, onActiveHeading, onVisibleHeadings, onScrollActivity, tocJumpRef, onTaskProgress, onDocStats });
     const detachFooter = attachBacklinksFooterHost(footerHost, previewView.scrollDOM, previewHost);
 
     return () => {
       detachFooter();
       tocCleanup();
+      const { anchor, head } = previewView.state.selection.main;
+      caretRef.current = previewView.hasFocus ? { anchor, head } : null;
       views.forEach((v) => v.destroy());
       previewViewRef.current = null;
       if (anchorGetterRef) anchorGetterRef.current = null;
@@ -714,9 +742,16 @@ export const Editor = memo(function Editor({ docName, pageId, guestSurface = fal
     <div className="h-full" data-mode={surfaceKey} data-editor-sync={syncState}>
       <section className="relative flex h-full min-h-0 min-w-0 flex-col" data-pane="preview">
         {/* min-w-0 lets a wide table scroll instead of widening the editor. */}
-        <div ref={previewRef} className="flex min-h-0 min-w-0 flex-1 flex-col" />
+        <div
+          ref={previewRef}
+          className={`flex min-h-0 min-w-0 flex-1 flex-col outline-none${gettingReady ? " cursor-progress" : ""}`}
+          tabIndex={editing ? -1 : undefined}
+          {...(gettingReady ? { role: "group", "aria-busy": true, "aria-label": t("page.editorSyncing") } : {})}
+          // Fires for a mouse and for a tap, and not for a scroll by touch.
+          onMouseDown={gettingReady ? (e) => { if (e.button === 0) earlyClickRef.current = earlyClick(previewViewRef.current, { x: e.clientX, y: e.clientY }); } : undefined}
+        />
         {/* Overlay while syncing. After STALL_MS it becomes a failure with retry. */}
-        {surfaceKey === "edit" && !syncedOnce && (
+        {gettingReady && (
           <div
             className="pointer-events-none absolute inset-x-0 top-0 z-[1] flex justify-center"
             style={{ paddingTop: "var(--wks-band-h, 0px)" }}

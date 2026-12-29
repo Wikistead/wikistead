@@ -1363,7 +1363,7 @@
     "empty": "Cette page est vide.",
     "emptyEditable": "Cette page est encore vide.",
     "startWriting": "Commencer à écrire",
-    "editorSyncing": "Chargement des dernières modifications…",
+    "editorSyncing": "Préparation de l’éditeur. Vous pourrez écrire dans un instant.",
     "editorSyncFailed": "Connexion impossible pour le moment.",
     "output": "Exporter",
     "commentsCount": "Commentaires ({{count}})",
