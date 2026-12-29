@@ -4650,8 +4650,9 @@ export async function pagesPlugin(app: FastifyInstance) {
         const tenant = req.tenant
         const log = req.log
         void (async () => {
-          const bg = await acquireTenantDb(tenant)
+          let bg: TenantDb | undefined
           try {
+            bg = await acquireTenantDb(tenant)
             const gen = titleDictGeneration(tenant.id)
             const fresh = await getTitleDictionary(bg, app.fga, { subject })
             setCachedTitleDict(tenant.id, subject, fresh, Date.now(), gen)
@@ -4662,7 +4663,8 @@ export async function pagesPlugin(app: FastifyInstance) {
             log.warn({ err: e }, 'title-dictionary background fill failed; next miss retries')
           } finally {
             endTitleDictFill(tenant.id, subject)
-            await bg.release()
+            // Nobody awaits this, so a rejection here would end the process.
+            await bg?.release().catch(() => {})
           }
         })()
       }
