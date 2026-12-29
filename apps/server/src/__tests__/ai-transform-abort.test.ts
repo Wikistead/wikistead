@@ -46,10 +46,11 @@ const fakeGappedProvider = (events: AIStreamEvent[], gapMs: number): AIProvider 
 
 // Delays every event, including the first. The gap repeats per event because back-to-back yields can
 // be processed in one microtask burst, before the socket-close macrotask flips `reply.raw.destroyed`.
-const fakeInitialGapProvider = (events: AIStreamEvent[], gapMs: number): AIProvider => ({
+const fakeInitialGapProvider = (events: AIStreamEvent[], gapMs: number, onStart: () => void): AIProvider => ({
   name: 'fake',
   complete: async () => ({ text: '' }),
   async *stream() {
+    onStart()
     for (const ev of events) {
       await new Promise((r) => setTimeout(r, gapMs))
       yield ev
@@ -109,11 +110,9 @@ describe('a client that destroys the connection mid-stream is still metered', ()
       req.end()
     })
 
-    // Let the server notice the disconnect and finish its metering write.
-    await new Promise((r) => setTimeout(r, 600))
-
+    // The server notices the disconnect and writes its metering in its own time.
+    await expect.poll(async () => (await getUsage(db, 'ai.tokens', PERIOD)) - before, { message: 'an aborted request is still metered', timeout: 8_000 }).toBeGreaterThan(0)
     const after = await getUsage(db, 'ai.tokens', PERIOD)
-    expect(after - before, 'an aborted request is still metered').toBeGreaterThan(0)
     expect(after - before, 'the undelivered done event is not recorded').not.toBe(80_000)
 
     // With `reply.hijack()` and a destroyed socket, `finish` never fires, so `onResponse` never
@@ -126,12 +125,14 @@ describe('a client that destroys the connection mid-stream is still metered', ()
 // With no delta yet, `full` is empty. The route still meters an input-only estimate unless the call failed.
 describe('destroyed before the first delta still counts', () => {
   it('usage increases even though the client never received a delta', async () => {
-    // Node does not send headers until the first write, so the client disconnects on a timer
-    // instead of waiting for a response. The first provider event is further out than that timer.
+    // No header is sent before the first delta, so there is no response to wait for. The provider says when
+    // the request has reached it, and the client leaves inside the gap before the first event.
+    let reached = () => {}
+    const started = new Promise<void>((resolve) => { reached = resolve })
     registerAIProviderFactory(() => fakeInitialGapProvider([
       { type: 'delta', text: 'unreachable — the client is already gone by the time this exists' },
       { type: 'done', inputTokens: 40_000, outputTokens: 40_000 },
-    ], 1000))
+    ], 1000, () => reached()))
     await clear()
     const before = await getUsage(db, 'ai.tokens', PERIOD)
 
@@ -142,13 +143,11 @@ describe('destroyed before the first delta still counts', () => {
     req.on('error', () => {}) // expected after destroying the request
     req.write(JSON.stringify({ action: 'improve', text: 'hello' }))
     req.end()
-    await new Promise((r) => setTimeout(r, 150)) // reaches the server, inside the 1000ms gap
+    await started
     req.destroy()
 
-    await new Promise((r) => setTimeout(r, 1300)) // past the 1000ms gap plus server bookkeeping
-
+    await expect.poll(async () => (await getUsage(db, 'ai.tokens', PERIOD)) - before, { message: 'a connection closed before any delta is still metered', timeout: 8_000 }).toBeGreaterThan(0)
     const after = await getUsage(db, 'ai.tokens', PERIOD)
-    expect(after - before, 'a connection closed before any delta is still metered').toBeGreaterThan(0)
     expect(after - before, 'the undelivered done event is not recorded').not.toBe(80_000)
   }, 15_000)
 })
