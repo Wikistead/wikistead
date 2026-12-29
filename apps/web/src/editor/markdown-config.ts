@@ -1,7 +1,7 @@
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { LanguageDescription, LanguageSupport, StreamLanguage, type StreamParser } from "@codemirror/language";
 import { directiveExtension } from "./macros/directive-parser";
-import { highlightExtension, footnoteExtension, cjkFriendlyEmphasisExtension } from "@wikistead/macro-render";
+import { highlightExtension, footnoteExtension, cjkFriendlyEmphasisExtension, spaceRunExtension } from "@wikistead/macro-render";
 
 // Fence grammars load dynamically to keep the bundle small. Unknown languages stay plain.
 
@@ -50,4 +50,4 @@ export const codeLanguages: LanguageDescription[] = [
 
 // GFM plus fence highlighting and the ::: directive extension, shared so source and live-preview
 // parsers match.
-export const markdownExtension = () => markdown({ base: markdownLanguage, codeLanguages, extensions: [directiveExtension, highlightExtension, footnoteExtension, cjkFriendlyEmphasisExtension] });
+export const markdownExtension = () => markdown({ base: markdownLanguage, codeLanguages, extensions: [directiveExtension, highlightExtension, footnoteExtension, cjkFriendlyEmphasisExtension, spaceRunExtension] });

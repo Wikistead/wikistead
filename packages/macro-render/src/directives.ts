@@ -34,8 +34,10 @@ export function parseLayoutItems(body: string, name: string): { label?: string; 
   }
   return items.map((i) => {
     const joined = i.lines.join("\n");
-    const leading = joined.length - joined.replace(/^\n+/, "").length;
-    return { label: i.label, content: joined.replace(/^\n+|\n+$/g, ""), contentOffset: i.firstLineStart + leading };
+    let from = 0, to = joined.length;
+    while (joined[from] === "\n") from++;
+    while (to > from && joined[to - 1] === "\n") to--;
+    return { label: i.label, content: joined.slice(from, to), contentOffset: i.firstLineStart + from };
   });
 }
 

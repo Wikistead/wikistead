@@ -6,13 +6,14 @@ import { footnoteExtension } from "./footnote-ext.js";
 import { safeHref } from "./url-safety.js";
 import { findMathSpans } from "./math.js";
 import { HEADINGS, footnoteRefLabel } from "./md-nodes.js";
+import { spaceRunExtension } from "./space-run-ext.js";
 
 // Shared markdown tree walk for the DOM renderer (apps/web md-render.ts) and the HTML renderer
 // (render.ts). The walker never builds markup. It only calls the sink's open/close/text/leaf hooks,
 // and `text` is always inert (textContent or escaped). Per-sink differences such as macro dispatch
 // live behind the `fence` / `directive` hooks.
 
-export const mdParser = parser.configure([directiveExtension, Strikethrough, Table, TaskList, highlightExtension, footnoteExtension, cjkFriendlyEmphasisExtension]);
+export const mdParser = parser.configure([directiveExtension, Strikethrough, Table, TaskList, highlightExtension, footnoteExtension, cjkFriendlyEmphasisExtension, spaceRunExtension]);
 export type MdNode = ReturnType<typeof mdParser.parse>["topNode"];
 
 // A body mention is a link to exactly `/members/<uuid>`: no query, fragment or trailing slash.
