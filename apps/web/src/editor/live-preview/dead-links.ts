@@ -3,6 +3,7 @@ import { StateEffect, type EditorState } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import i18n from "../../i18n";
 import { linkHref, linkStatusResolver } from "./decorations";
+import { treeChanged } from "./tree-changed";
 
 // Strikes through `/p/<id>` links the viewer cannot view. The link stays clickable. The host reports
 // only viewability, so missing and forbidden look the same.
@@ -67,7 +68,7 @@ class DeadLinkPlugin {
     this.fetchUnknown();
   }
   update(u: ViewUpdate) {
-    if (u.docChanged || u.viewportChanged || u.transactions.some((t) => t.effects.some((e) => e.is(bumpDeadLinks)))) {
+    if (u.docChanged || u.viewportChanged || treeChanged(u) || u.transactions.some((t) => t.effects.some((e) => e.is(bumpDeadLinks)))) {
       this.decorations = this.build();
       this.fetchUnknown();
     }

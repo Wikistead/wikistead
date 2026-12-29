@@ -6,6 +6,7 @@ import { syntaxTree } from "@codemirror/language"
 import katex from "katex"
 import { findMathSpans, type MathSpan } from "@wikistead/macro-render"
 import { displayMode, syntaxRevealsAt, selectionEverTouched, motionAtomProvider, observeBlockResize } from "./decorations"
+import { treeChanged } from "./tree-changed"
 
 // Whether `pos` is inside code, a comment or an address.
 function inCode(state: EditorState, pos: number): boolean {
@@ -73,7 +74,7 @@ function buildMath(state: EditorState): { deco: DecorationSet; atomic: Decoratio
 export const mathField = StateField.define<{ deco: DecorationSet; atomic: DecorationSet; blocks: { from: number; to: number }[] }>({
   create: (state) => buildMath(state),
   update(value, tr) {
-    if (tr.docChanged || tr.selection) return buildMath(tr.state)
+    if (tr.docChanged || tr.selection || treeChanged(tr)) return buildMath(tr.state)
     if (tr.startState.facet(displayMode) !== tr.state.facet(displayMode)) return buildMath(tr.state)
     return value
   },

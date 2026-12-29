@@ -46,6 +46,7 @@ import { tableInlineEditor } from "./table-edit";
 import { tableTier } from "../macros/table";
 import type { InlineController, HostSurfaceOptions, HostSurfaceHandle } from "../macros/registry";
 import { CAPACITY_REASONS, capacityNoticeBodyKey } from "../liveness";
+import { treeChanged } from "./tree-changed";
 export type { MacroTheme }; // re-exported so the Editor can type the redrawMacros payload
 // Rendered diagram macros are centred by default and take a fence `align=` attribute (others don't).
 
@@ -3695,7 +3696,7 @@ export const livePreview = StateField.define<{ decorations: DecorationSet; atomi
     if (tr.docChanged || tr.selection) return buildDecorations(tr.state);
     // Parsing continues asynchronously with no doc or selection change, so rebuild when the tree object
     // changes or blocks past the parse frontier stay plain text.
-    if (syntaxTree(tr.startState) !== syntaxTree(tr.state)) return buildDecorations(tr.state);
+    if (treeChanged(tr)) return buildDecorations(tr.state);
     // vim toggle: a reconfigure that changes reveal gating.
     if (tr.startState.facet(vimEnabled) !== tr.state.facet(vimEnabled)) return buildDecorations(tr.state);
     // So does a display mode switch.
