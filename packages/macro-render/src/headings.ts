@@ -29,9 +29,14 @@ export interface MdHeading {
   to: number; // end of the ATXHeading node
 }
 
-// Must match the editor's extractHeadings().
-function headingText(raw: string): string {
-  return raw.replace(/^\s*#{1,6}\s*/, "").replace(/\s+#*\s*$/, "").trim();
+// The text of a heading's source, without its `#` markers. Shared with the editor's extractHeadings().
+export function headingText(raw: string): string {
+  const title = raw.replace(/^\s*#{1,6}\s*/, "").trimEnd();
+  // Closing `#`s count only after a space.
+  let end = title.length;
+  while (title[end - 1] === "#") end--;
+  const text = title.slice(0, end).trimEnd();
+  return (text.length < end ? text : title).trimStart();
 }
 
 // Headings inside code fences are ignored, while headings inside `:::` directive bodies count.
@@ -64,7 +69,7 @@ export function sliceSectionBySlug(md: string, slug: string): string | null {
   for (let j = idx + 1; j < heads.length; j++) {
     if (heads[j]!.level <= level) { end = heads[j]!.from; break; }
   }
-  return md.slice(heads[idx]!.from, end).replace(/\s+$/, "");
+  return md.slice(heads[idx]!.from, end).trimEnd();
 }
 
 // `resolveDirectiveRanges` reads lines, so a `:::` shown inside a code block looks like a fence to it.
@@ -137,5 +142,5 @@ export function sliceBlockByAnchor(md: string, id: string): string | null {
     },
   });
   if (!best) return null;
-  return md.slice((best as { from: number; to: number }).from, (best as { from: number; to: number }).to).replace(markerRe, "").replace(/\s+$/, "");
+  return md.slice((best as { from: number; to: number }).from, (best as { from: number; to: number }).to).replace(markerRe, "").trimEnd();
 }

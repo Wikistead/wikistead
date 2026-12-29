@@ -1,7 +1,7 @@
 import { syntaxTree, ensureSyntaxTree } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
 import type { EditorState, Extension } from "@codemirror/state";
-import { slugify } from "@wikistead/macro-render";
+import { headingText, slugify } from "@wikistead/macro-render";
 
 // TOC headings from the syntax tree's ATXHeading nodes, so `#` inside code fences is ignored.
 
@@ -31,7 +31,7 @@ export function extractHeadings(state: EditorState): Heading[] {
       if (!m) return;
       const level = Number(m[1]);
       const raw = state.doc.sliceString(node.from, node.to);
-      const text = raw.replace(/^\s*#{1,6}\s*/, "").replace(/\s+#*\s*$/, "").trim();
+      const text = headingText(raw);
       out.push({ level, text, from: state.doc.lineAt(node.from).from, slug: slugify(text || `heading-${out.length + 1}`, seen) });
     },
   });

@@ -6,6 +6,7 @@ export { parseDirectiveOpen, isDirectiveClose, directiveExtension, resolveDirect
 export { highlightExtension } from "./highlight-ext.js";
 export { cjkFriendlyEmphasisExtension, cjkFriendlyFlanking, classifyCodePoint, isCjkCodePoint, type FlankClass } from "./cjk-emphasis-ext.js";
 export { footnoteExtension } from "./footnote-ext.js";
+export { spaceRunExtension } from "./space-run-ext.js";
 export { renderMarkdownToHtml, renderMarkdownToHtmlWithReport, mdParser } from "./render.js";
 export { findMathSpans, renderMathHtml, type MathSpan } from "./math.js";
 export type { MacroHtmlDescriptor, MacroHtmlRegistry } from "./render.js";
@@ -13,7 +14,7 @@ export { walkMarkdown, walkInlineMarkdown, walkCellMarkdown, pipeCellToText, tex
 export { readerText, readerSnippet } from "./reader-text.js";
 export { extractMemberMentions } from "./mentions.js";
 export type { MdSink, MdOpenRole, MdLeafRole, MdRoleData, MdInlineSource } from "./md-visitor.js";
-export { slugify, extractHeadingsFromMarkdown, sliceSectionBySlug, sliceBlockByAnchor, findSectionsByTitle, maskCodeBlocks, maskCode } from "./headings.js";
+export { slugify, extractHeadingsFromMarkdown, sliceSectionBySlug, sliceBlockByAnchor, findSectionsByTitle, maskCodeBlocks, maskCode, headingText } from "./headings.js";
 export { MCP_SYNTAX_MANIFEST, renderMcpSyntaxSections, type McpSyntaxEntry } from "./mcp-manifest.js";
 export { parseFrontmatterBlock, planFrontmatterTags } from "./frontmatter.js";
 export { checkNotation, type NotationWarning } from "./notation.js";
