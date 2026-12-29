@@ -1354,7 +1354,7 @@
     "empty": "此页面为空。",
     "emptyEditable": "此页面目前还是空的。",
     "startWriting": "开始写作",
-    "editorSyncing": "正在加载最新更改…",
+    "editorSyncing": "正在准备编辑器，稍后即可输入。",
     "editorSyncFailed": "目前无法连接。",
     "output": "导出",
     "commentsCount": "评论（{{count}}）",
