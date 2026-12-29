@@ -272,8 +272,8 @@ describe("authenticating into an ephemeral Excalidraw room", () => {
   });
 });
 
-// `ephemeral` drives both the edit requirement and skipping persistence. Colon-free UUIDs make `:x:`
-// unambiguous, and the ephemeral pattern is matched before the page pattern's greedy tail.
+// `ephemeral` drives both the edit requirement and skipping persistence. Ids without a colon make `:x:`
+// unambiguous.
 describe("parseDocName (ephemeral discriminant)", () => {
   it("parses a normal page room (ephemeral=false)", () => {
     expect(parseDocName("t:tenant_dev:p:demo")).toEqual({ tenantId: "tenant_dev", pageId: "demo", ephemeral: false });

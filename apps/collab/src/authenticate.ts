@@ -29,15 +29,18 @@ export interface AuthResult {
   expiresAt?: number | null;
 }
 
-// An ephemeral Excalidraw co-editing room is `t:<tenant>:p:<pageId>:x:<anchor>`: same page, never
-// persisted, requires edit. Page ids contain no colons, so `:x:` is unambiguous. The ephemeral
-// pattern is tried first because the page pattern's tail would match it too.
+// A page is `t:<tenant>:p:<pageId>`. A temporary room for editing one block together adds `:x:<anchor>`: same
+// page, never persisted, requires edit. Tenant and page ids contain no colon, but an anchor can: it names the
+// block and, in a block with several parts, the part.
+//
+// The name arrives before the client has signed in, so it is limited, matched in one pass, and never repeated
+// in the error, which is logged.
+const DOC_NAME = /^t:([^:\s]+):p:([^:\s]+)(:x:\S+)?$/;
+const MAX_DOC_NAME = 300; // two ids and an anchor take about 120
 export function parseDocName(name: string): { tenantId: string; pageId: string; ephemeral: boolean } {
-  const ex = /^t:(.+?):p:(.+?):x:.+$/.exec(name);
-  if (ex) return { tenantId: ex[1], pageId: ex[2], ephemeral: true };
-  const m = /^t:(.+?):p:(.+)$/.exec(name);
-  if (!m) throw new Error(`bad document name: ${name}`);
-  return { tenantId: m[1], pageId: m[2], ephemeral: false };
+  const m = name.length <= MAX_DOC_NAME ? DOC_NAME.exec(name) : null;
+  if (!m) throw new Error(`bad document name: ${name.length} characters`);
+  return { tenantId: m[1]!, pageId: m[2]!, ephemeral: m[3] !== undefined };
 }
 
 function assert(cond: unknown, msg: string): asserts cond {

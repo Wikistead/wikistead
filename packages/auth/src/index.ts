@@ -4,7 +4,7 @@
 // Guests get short-lived, app-signed share tokens. Guests are never OIDC accounts,
 // tenant members or billing seats. Revocation deletes the share_link tuple.
 
-import { SignJWT, jwtVerify } from "jose";
+import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 import { createHmac, randomBytes } from "node:crypto";
 import type { GuestTokenClaims, Principal, Capability, ResourceRef } from "@wikistead/types";
 
@@ -31,6 +31,29 @@ export interface GuestTokenConfig extends TokenSecret {
   ttlSeconds: number;
 }
 
+// A token can come from anybody, so it is measured before it is taken apart. The largest one we issue names a
+// member's 100 groups with 200 characters each, which takes about 80 KB when every character needs three bytes.
+const MAX_TOKEN = 128 * 1024;
+const MAX_TOKEN_HEADER = 200;
+
+/** The `typ` of a token of the right shape: three parts, of which the first is short. */
+function tokenType(token: string): string | null {
+  if (typeof token !== "string" || token.length > MAX_TOKEN) return null;
+  const header = token.indexOf(".");
+  const payload = token.indexOf(".", header + 1);
+  if (header < 1 || header > MAX_TOKEN_HEADER || payload < 0 || token.indexOf(".", payload + 1) >= 0) return null;
+  try {
+    return (JSON.parse(Buffer.from(token.slice(0, header), "base64url").toString()) as { typ?: string } | null)?.typ ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function verifyToken(cfg: TokenSecret, token: string, typ: string): Promise<JWTPayload> {
+  if (tokenType(token) !== typ) throw new Error("forbidden: not a valid token");
+  return (await jwtVerify(token, enc.encode(cfg.secret), { typ })).payload;
+}
+
 /** Mint a short-lived guest token bound to a single share link + resource. */
 export async function mintGuestToken(
   cfg: GuestTokenConfig,
@@ -54,7 +77,7 @@ export async function mintGuestToken(
 }
 
 export async function verifyGuestToken(cfg: TokenSecret, token: string): Promise<GuestTokenClaims> {
-  const { payload } = await jwtVerify(token, enc.encode(cfg.secret), { typ: "guest+jwt" });
+  const payload = await verifyToken(cfg, token, "guest+jwt");
   // Structural validation only. The capability is re-checked against OpenFGA.
   return payload as unknown as GuestTokenClaims;
 }
@@ -82,18 +105,12 @@ export async function mintMemberCollabToken(
 }
 
 export async function verifyMemberCollabToken(cfg: TokenSecret, token: string): Promise<MemberCollabClaims> {
-  const { payload } = await jwtVerify(token, enc.encode(cfg.secret), { typ: "member+jwt" });
+  const payload = await verifyToken(cfg, token, "member+jwt");
   return payload as unknown as MemberCollabClaims;
 }
 
 export function looksLikeMemberCollabToken(token: string): boolean {
-  try {
-    const [h] = token.split(".");
-    const header = JSON.parse(Buffer.from(h, "base64url").toString());
-    return header?.typ === "member+jwt";
-  } catch {
-    return false;
-  }
+  return tokenType(token) === "member+jwt";
 }
 
 // ── MCP access tokens ──────────────────────────────────────────────────────
@@ -124,7 +141,7 @@ export async function mintMcpAccessToken(
 }
 
 export async function verifyMcpAccessToken(cfg: TokenSecret, token: string): Promise<McpAccessClaims> {
-  const { payload } = await jwtVerify(token, enc.encode(cfg.secret), { typ: "mcp+jwt" });
+  const payload = await verifyToken(cfg, token, "mcp+jwt");
   return payload as unknown as McpAccessClaims;
 }
 
@@ -151,19 +168,13 @@ export async function mintUnsubToken(
 }
 
 export async function verifyUnsubToken(cfg: TokenSecret, token: string): Promise<UnsubTokenClaims> {
-  const { payload } = await jwtVerify(token, enc.encode(cfg.secret), { typ: "unsub+jwt" });
+  const payload = await verifyToken(cfg, token, "unsub+jwt");
   return payload as unknown as UnsubTokenClaims;
 }
 
 /** Best-effort discriminator so a single endpoint can accept both token kinds. */
 export function looksLikeGuestToken(token: string): boolean {
-  try {
-    const [h] = token.split(".");
-    const header = JSON.parse(Buffer.from(h, "base64url").toString());
-    return header?.typ === "guest+jwt";
-  } catch {
-    return false;
-  }
+  return tokenType(token) === "guest+jwt";
 }
 
 export type { Principal };
