@@ -982,6 +982,12 @@ async function requireNotTrashed(db: TenantDb, pageId: string): Promise<void> {
   if (!row || row.deleted_root_id) throw Object.assign(new Error('not found'), { statusCode: 404 })
 }
 
+// Taking away what is not there succeeds without an audit row or an event, as on a space.
+async function holdsTuple(fga: OpenFgaClient, tuple: { user: string; relation: string; object: string }): Promise<boolean> {
+  const { tuples } = await fga.read(tuple) // fga-read-ok: a fully named tuple matches at most once.
+  return (tuples ?? []).length > 0
+}
+
 // Moderation gate for freeze, per-actor revert and patrol: `moderate` or `manage` passes. Neither
 // implies the other in the model, so both are checked.
 export async function requireModerate(fga: OpenFgaClient, userId: string, pageId: string): Promise<void> {
@@ -1057,12 +1063,14 @@ export async function revokePageAccess(
         statusCode: 409, code: 'still_covered', coveredBy: mayNameCoverage ? covering.map((c) => c.via) : [],
       })
     }
+    const grant = { user: args.grantee, relation: fgaRelationForCap(args.relation as PageRelation), object: `page:${args.pageId}` }
+    if (!(await holdsTuple(fga, grant))) return { stillCovered: [] }
     const oid = await db.tx(async (tx) => {
       if (args.plan !== undefined) {
         await auditIfEntitled(tx, { id: args.tenantId, plan: args.plan }, { actor: `user:${args.userId}`, action: 'page.access_revoked', target: `page:${args.pageId}` })
       }
       const o = await enqueueOutbox(tx, { tenantId: args.tenantId, pageId: args.pageId, operation: 'upsert' })
-      await deleteTuples(fga, [{ user: args.grantee, relation: fgaRelationForCap(args.relation as PageRelation), object: `page:${args.pageId}` }])
+      await deleteTuples(fga, [grant])
       return o
     })
     // Reindex so the grantee drops out of the search viewer set.
@@ -1119,12 +1127,14 @@ export async function unrestrictPageAccess(
   validateRestrictee(args.principal)
   await requireVerb(fga, args.userId, args.pageId, 'share')
   await requireNotTrashed(db, args.pageId)
+  const restriction = { user: args.principal, relation: 'restricted', object: `page:${args.pageId}` }
+  if (!(await holdsTuple(fga, restriction))) return
   const oid = await db.tx(async (tx) => {
     if (args.plan !== undefined) {
       await auditIfEntitled(tx, { id: args.tenantId, plan: args.plan }, { actor: `user:${args.userId}`, action: 'page.access_unrestricted', target: `page:${args.pageId}` })
     }
     const o = await enqueueOutbox(tx, { tenantId: args.tenantId, pageId: args.pageId, operation: 'upsert' })
-    await deleteTuples(fga, [{ user: args.principal, relation: 'restricted', object: `page:${args.pageId}` }])
+    await deleteTuples(fga, [restriction])
     return o
   })
   processOutboxAsync(driver, oid, { tenantId: args.tenantId, pageId: args.pageId, operation: 'upsert' })
