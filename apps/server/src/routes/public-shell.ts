@@ -39,16 +39,33 @@ function canonicalOriginFrom(address: TenantAddress, req: FastifyRequest): strin
 
 const ANON = 'user:anonymous'
 
+// Replaces each `[label](address)`, or each image when `open` is `![`. No regex: one would read to the end
+// of the text again for every bracket that is never closed.
+function replaceLinks(text: string, open: '[' | '![', by: (label: string) => string): string {
+  let out = ''
+  let at = 0
+  for (let start = text.indexOf(open); start !== -1;) {
+    const close = text.indexOf(']', start + open.length)
+    if (close === -1) break
+    if (text[close + 1] !== '(') { start = text.indexOf(open, close + 1); continue }
+    const end = text.indexOf(')', close + 2)
+    if (end === -1) break
+    out += text.slice(at, start) + by(text.slice(start + open.length, close))
+    at = end + 1
+    start = text.indexOf(open, at)
+  }
+  return out + text.slice(at)
+}
+
 // Plain-text description from the published markdown (never the draft): a cheap markdown strip,
 // first ~160 characters. The caller escapes it.
 export function descriptionFromMd(md: string | null): string {
   if (!md) return ''
-  const text = md
+  const source = md
     .replace(/^---\n[\s\S]*?\n---\n/, '')          // frontmatter
     .replace(/```[\s\S]*?```/g, ' ')                 // fenced code
     .replace(/^:{3,}[^\n]*$/gm, ' ')                  // directive markers
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')          // images
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')         // links → text
+  const text = replaceLinks(replaceLinks(source, '![', () => ' '), '[', (label) => label)
     .replace(/[#>*_`~|-]/g, ' ')                       // markdown punctuation
     .replace(/\s+/g, ' ')
     .trim()
