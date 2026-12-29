@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Building2, CircleUserRound, KeyRound, Loader2 } from "lucide-react";
 import { AuthCard, OrDivider } from "./AuthCard";
+import { safeReturnTo } from "../data/return-to";
 import { useBranding, type LoginConnection } from "../data/queries";
 export type { LoginConnection };
 import { FALLBACK_PRODUCT_NAME } from "./product-name";
@@ -200,7 +201,10 @@ export function LoginScreen() {
   const { t } = useTranslation();
   const branding = useBranding();
   const product = branding.data?.productName || FALLBACK_PRODUCT_NAME;
-  const returnTo = window.location.pathname === "/login" ? "/" : window.location.pathname + window.location.search;
+  // Drawn in place of a member page, the screen returns there. On /login the query names the address.
+  const returnTo = window.location.pathname === "/login"
+    ? safeReturnTo(new URLSearchParams(window.location.search).get("returnTo"))
+    : window.location.pathname + window.location.search;
   const error = useAuthError();
   const errorKind = new URLSearchParams(window.location.search).get("error");
   const notMember = useNotMemberNotice(errorKind === "not_member");
