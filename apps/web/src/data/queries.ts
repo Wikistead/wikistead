@@ -1539,13 +1539,14 @@ export function useTenantGroups(spaceId: string, enabled = true) {
     enabled: enabled && spaceId.length > 0,
   });
 }
-export function usePage(pageId: string) {
+export function usePage(pageId: string, opts: { refetchOnMount?: "always" } = {}) {
   const { token } = useSession();
   return useQuery({
     queryKey: ["page", pageId],
     queryFn: () => apiFetch<PageMeta>(`/pages/${encodeURIComponent(pageId)}`, token),
     enabled: pageId.length > 0,
     staleTime: 30_000,
+    ...opts,
   });
 }
 

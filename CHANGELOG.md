@@ -59,6 +59,7 @@ images, and restart the proxy at the end, as the guide says.
   permissions could stay, and they would apply again if the person came back. Such a removal is now
   retried until it succeeds.
 - `search-sync` now prints why an entry could not be indexed, not only how many are left.
+- Deleting the page you had open from the sidebar brought you back to the deleted page. You now go to another page.
 - When signing out failed, the screen still looked signed out although the session was open. You now stay
   signed in and can try again.
 - Copy buttons reported success even when nothing was copied. They now say when a copy fails, and they
