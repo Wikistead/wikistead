@@ -1,6 +1,6 @@
 import postgres, { type Sql } from 'postgres'
 import type { Tenant } from '@wikistead/types'
-import { pool, releaseOnce, reserveTracked } from './pool.js'
+import { pool, releaseOnce, reserveTracked, setUp } from './pool.js'
 import type { TenantDb } from './tenant-db.js'
 import { requireAdminUrl } from './admin-url.js'
 
@@ -29,8 +29,14 @@ export async function acquireNamespace(tenant: Tenant): Promise<TenantDb> {
   const searchPath = `${schema}, public`
   // Uses reserveTracked instead of pool.reserve (see pool.ts).
   const reserved = await reserveTracked()
-  await reserved`SELECT set_config('search_path', ${searchPath}, false)`
-  await reserved`SELECT set_config('app.tenant_id', ${tenant.id}, false)`
+  const release = releaseOnce(reserved, async () => {
+    await reserved`SELECT set_config('search_path', 'public', false)`
+    await reserved`SELECT set_config('app.tenant_id', '', false)`
+  })
+  await setUp(release, async () => {
+    await reserved`SELECT set_config('search_path', ${searchPath}, false)`
+    await reserved`SELECT set_config('app.tenant_id', ${tenant.id}, false)`
+  })
   return {
     sql: reserved as unknown as Sql,
     tx<T>(fn: (sql: Sql) => Promise<T>): Promise<T> {
@@ -40,10 +46,7 @@ export async function acquireNamespace(tenant: Tenant): Promise<TenantDb> {
         return fn(txSql as unknown as Sql)
       }) as Promise<T>
     },
-    release: releaseOnce(reserved, async () => {
-      await reserved`SELECT set_config('search_path', 'public', false)`
-      await reserved`SELECT set_config('app.tenant_id', '', false)`
-    }),
+    release,
   }
 }
 

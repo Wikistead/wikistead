@@ -6,6 +6,7 @@ import formbody from '@fastify/formbody'
 import type { Tenant, ResourceRef, Capability } from '@wikistead/types'
 import { resolveTenantFromHost, loadTenant } from './tenant.js'
 import { acquireTenantDb } from './db/index.js'
+import { releaseRequestDb } from './request-db.js'
 import { pool } from './db/pool.js'
 import { checkReadiness, type ReadinessPings } from './readiness.js'
 import { FailureReporter } from './failure-reporter.js'
@@ -227,6 +228,8 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
 
   // Opens the request span first so tenant resolution, DB, authz and handler run inside it.
   registerRequestSpans(app)
+
+  releaseRequestDb(app)
 
   // Errors from the permission store name internal relations and object ids, so any such message is
   // replaced by a stable code and logged in full.
@@ -643,9 +646,6 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
       return
     }
   })
-
-  app.addHook('onResponse', async (req) => { await req.db?.release() })
-  app.addHook('onError',    async (req) => { await req.db?.release() })
 
   await app.register(authPlugin)
   await app.register(authLocalPlugin)

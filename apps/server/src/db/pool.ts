@@ -46,6 +46,16 @@ export async function reserveTracked(): Promise<Reserved> {
   return handle
 }
 
+/** Runs what a handle needs before its first use, and gives the connection back when that fails. */
+export async function setUp(release: () => Promise<void>, steps: () => Promise<unknown>): Promise<void> {
+  try {
+    await steps()
+  } catch (err) {
+    await release().catch(() => {})
+    throw err
+  }
+}
+
 /**
  * The `release` of a tenant handle: `reset` clears the session, then the connection goes back. Only the
  * first call does anything. Fastify runs both `onError` and `onResponse` for a failed request, and by the
