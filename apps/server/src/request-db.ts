@@ -1,5 +1,25 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { Socket } from 'node:net'
+import { Counter, Gauge } from 'prom-client'
+import { REQUEST_CONNECTIONS, reservedCount } from './db/pool.js'
+import { metricsRegistry } from './metrics.js'
+
+new Gauge({
+  name: 'db_request_connections_in_use',
+  help: 'Database connections that requests and background jobs hold right now.',
+  registers: [metricsRegistry],
+  collect() { this.set(reservedCount()) },
+})
+new Gauge({
+  name: 'db_request_connections_max',
+  help: 'How many database connections requests and background jobs can hold at once.',
+  registers: [metricsRegistry],
+}).set(REQUEST_CONNECTIONS)
+export const connectionTimeouts = new Counter({
+  name: 'db_request_connection_timeouts_total',
+  help: 'Requests answered with 503 because no database connection became free in time.',
+  registers: [metricsRegistry],
+})
 
 // Gives the connection a request holds back to the pool, once per request and however it ends.
 //
