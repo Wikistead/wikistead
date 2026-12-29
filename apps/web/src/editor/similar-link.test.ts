@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import * as Y from "yjs";
+import { EditorView, runScopeHandlers } from "@codemirror/view";
 
 vi.mock("../data/queries", () => ({
   useEmbedProviders: () => ({ data: undefined, isLoading: false }),
@@ -83,15 +84,14 @@ describe("writes a link from the similar pages Link button", () => {
     expect(ytext.toString()).toBe("Body.\n[Runbook \\[v2\\]](/p/abc-123)\n");
   });
 
-  it("is one Y.Text transaction, so one undo takes all of it back", () => {
+  it("is one change, so one undo in the editor takes all of it back", () => {
     const { ydoc, ytext, append } = draw();
-    const undo = new Y.UndoManager(ytext, { captureTimeout: 0 });
     let updates = 0;
     ydoc.on("update", () => { updates += 1; });
     act(() => { append("abc-123", "Runbook"); });
     expect(updates).toBe(1);
-    expect(undo.undoStack.length).toBe(1);
-    act(() => { undo.undo(); });
+    const view = EditorView.findFromDOM(host.querySelector<HTMLElement>(".cm-editor")!)!;
+    act(() => { runScopeHandlers(view, new KeyboardEvent("keydown", { key: "z", ctrlKey: true }), "editor"); });
     expect(ytext.toString()).toBe("Body.");
   });
 });

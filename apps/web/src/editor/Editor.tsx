@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { BacklinksFooter, attachBacklinksFooterHost } from "./backlinks-footer";
 import { buildSearchPhrases } from "./search-phrases";
+import { changeSharedText } from "./shared-text";
 import { wireToc } from "./toc-wiring";
 import { pageLinkMarkdown } from "./live-preview/paste-linkify";
 import type { DisplayMode, MacroTheme, ListSource } from "./live-preview/decorations";
@@ -479,13 +480,7 @@ export const Editor = memo(function Editor({ docName, pageId, guestSurface = fal
         if (!synced) return false;
         const change = iconChange(c.ytext.toString(), icon);
         if (!change) return true;
-        const ydoc = c.ytext.doc;
-        const apply = () => {
-          if (change.to > change.from) c.ytext.delete(change.from, change.to - change.from);
-          if (change.insert) c.ytext.insert(change.from, change.insert);
-        };
-        if (ydoc) ydoc.transact(apply); else apply();
-        return true;
+        return changeSharedText(previewViewRef.current, c.ytext, change);
       };
     }
     if (linkAppenderRef) {
@@ -494,8 +489,7 @@ export const Editor = memo(function Editor({ docName, pageId, guestSurface = fal
         const text = c.ytext.toString();
         const sep = text.length === 0 || text.endsWith("\n") ? "" : "\n";
         // A line break in a title would split the link in two.
-        c.ytext.insert(c.ytext.length, `${sep}${pageLinkMarkdown(pageId, title.replace(/[\r\n]+/g, " "))}\n`);
-        return true;
+        return changeSharedText(previewViewRef.current, c.ytext, { from: text.length, insert: `${sep}${pageLinkMarkdown(pageId, title.replace(/[\r\n]+/g, " "))}\n` });
       };
     }
     return () => {

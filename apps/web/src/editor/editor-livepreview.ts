@@ -5,7 +5,7 @@ import { tooltips, keymap } from "@codemirror/view";
 import { EditorState, Prec, type Compartment, type Extension } from "@codemirror/state";
 import { vim, getCM } from "@replit/codemirror-vim";
 import { markdownExtension } from "./markdown-config";
-import { yCollab } from "y-codemirror.next";
+import { sharedText } from "./shared-text";
 import type * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import { livePreview, selectionTouched, reAnchorAfterReveal, atomClipboard, atomSelectionTint, livePreviewTheme, linkClicks, blockEntry, atomHiddenCaretGuard, wysiwygInlineSkip, motionKeyTracker, vimEnabled, displayMode, guestSurfaceFacet, imageResolver, attachmentResolver, diagramRenderer, transcludeResolver, listSource, linkStatusResolver, memberStatusResolver, type MemberStatusResolver, type MemberMentionPicker, embedAllowlist, embedFrameabilityCheck, embedUrlPrompt, linkPrompt, tagSuggestSource, tagPrompt, checkboxControl, enterMacroCommand, nestedDeleteChange, ephemeralCollab, macroPresence, coEditHost, nestedLivePreviewConfig, type ImageResolver, type AttachmentResolver, type DiagramRenderer, type TranscludeResolver, type ListSource, type LinkStatusResolver, type EmbedFrameabilityCheck, type DisplayMode, type EphemeralCollabFactory, type MacroPresence, type CoEditHost, type EmbedUrlPrompt, type TagSuggestSource, type TagPrompt, type LinkPrompt } from "./live-preview/decorations";
@@ -297,7 +297,7 @@ export function mountLivePreview(
       // Temporary rooms for collab-capable modals.
       ...(opts.ephemeralCollab ? [ephemeralCollab.of(opts.ephemeralCollab)] : []),
       ...(opts.macroPresence ? [macroPresence.of(opts.macroPresence)] : []),
-      yCollab(ytext, provider.awareness),
+      sharedText(ytext, provider.awareness),
       remoteCursors,
       // Outline and avatar on macros someone else is editing.
       ...(opts.macroPresence ? [macroPresenceOverlay] : []),

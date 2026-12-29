@@ -1,5 +1,5 @@
 import { Vim, getCM } from "@replit/codemirror-vim";
-import { ySyncFacet } from "y-codemirror.next";
+import { isFromSharedText } from "../shared-text";
 import { EditorState, EditorSelection, type Extension } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { livePreview, displayMode, nestedDeleteChange, enterMacroCommand, atomSelectableSelectedAt, isInlineAtom, wholeBlockForLineOp } from "./decorations";
@@ -13,9 +13,7 @@ export const atomDelete: Extension = EditorState.transactionFilter.of((tr) => {
   if (!tr.docChanged) return tr;
   // Only what the author deletes here. A change from the shared page (another person's, or an undo) must
   // stay as it is: a replacement loses its mark, so it would be deleted from the page a second time.
-  // Such a change is already in the Y.Text, while one made here is not yet.
-  const page = (tr.startState.facet(ySyncFacet) as { ytext?: { length: number } } | undefined)?.ytext;
-  if ((page && page.length !== tr.startState.doc.length) || tr.isUserEvent("undo") || tr.isUserEvent("redo")) return tr;
+  if (isFromSharedText(tr) || tr.isUserEvent("undo") || tr.isUserEvent("redo")) return tr;
   let del: { fromA: number; toA: number } | null = null;
   let other = false;
   tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
