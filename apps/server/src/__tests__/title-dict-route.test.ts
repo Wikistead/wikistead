@@ -3,7 +3,7 @@
 import { TEST_VALKEY_URL } from './helpers/valkey-url.js'
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import type { FastifyInstance } from 'fastify'
-import { pool } from '../db/pool.js'
+import { pool, REQUEST_CONNECTIONS, reservedCount } from '../db/pool.js'
 import { TenantRegistry } from '../db/registry.js'
 import { acquireTenantDb } from '../db/tenant-db.js'
 import type { TenantDb } from '../db/index.js'
@@ -13,7 +13,7 @@ import { createSpace, deleteSpace } from '../routes/spaces.js'
 import { createPage, deletePage, publishPage } from '../routes/pages.js'
 import { buildApp } from '../app.js'
 import IORedis from 'ioredis'
-import { clearTitleDictCache } from '../title-dict-cache.js'
+import { clearTitleDictCache, getCachedTitleDict } from '../title-dict-cache.js'
 import { DICT_CHANNEL_PREFIX } from '../search/outbox.js'
 import type { Tenant } from '@wikistead/types'
 
@@ -48,6 +48,13 @@ afterAll(async () => {
   await pool.end()
 }, 60_000)
 
+const until = async (done: () => boolean | Promise<boolean>, what: string, ms = 10_000) => {
+  const end = Date.now() + ms
+  while (!(await done())) {
+    if (Date.now() > end) throw new Error(`waited ${ms} ms for ${what}`)
+    await new Promise((r) => setTimeout(r, 50))
+  }
+}
 const get = (id: string) => app.inject({ method: 'GET', url: `/pages/${id}/title-dictionary`, headers: H })
 
 describe('the cached dictionary route', () => {
@@ -68,6 +75,30 @@ describe('the cached dictionary route', () => {
     }
     expect(warm, 'filled dictionary expected').not.toBeNull()
     expect(warm!.entries.some((e) => e.title.includes(tag)), 'and it is the real, viewer-scoped content').toBe(true)
+  }, 120_000)
+
+  it('tries again after a fill that got no database connection', async () => {
+    const holder = { id: 'the-holder', isolation: 'logical' } as Tenant
+    const rejections: unknown[] = []
+    const heard = (e: unknown) => rejections.push(e)
+    process.on('unhandledRejection', heard)
+    await until(() => reservedCount() === 1, 'earlier requests to end') // `db` above
+    // All but the one the request takes.
+    const held = await Promise.all(Array.from({ length: REQUEST_CONNECTIONS - 2 }, () => acquireTenantDb(holder)))
+    try {
+      const answer = get(pageId).then((r) => r) // an injected request starts with the first `then`
+      while (reservedCount() < REQUEST_CONNECTIONS) await new Promise((r) => setImmediate(r))
+      // Next in the queue, so the connection the request gives back does not go to the fill.
+      held.push(await acquireTenantDb(holder))
+      expect((await answer).json().degraded).toBe(true)
+      await new Promise((r) => setTimeout(r, 6_000))
+      expect(getCachedTitleDict(tenant.id, 'user:dev-user'), 'the fill got no connection').toBeUndefined()
+      expect(rejections).toEqual([])
+    } finally {
+      for (const h of held) await h.release()
+      process.off('unhandledRejection', heard)
+    }
+    await until(async () => !((await get(pageId)).json() as { degraded?: boolean }).degraded, 'the filled dictionary', 60_000)
   }, 120_000)
 
   it('notifies the tenant dictionary channel when the fill completes', async () => {
