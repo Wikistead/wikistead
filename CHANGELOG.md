@@ -2,6 +2,59 @@
 
 Notable changes to Wikistead, newest first.
 
+## 0.4.3 (2026-12-31)
+
+In 0.4.2 and earlier, the server could stop answering everybody, in one case for a while and in another until
+it was restarted. If you run your own server, we recommend updating.
+
+### Fixed
+
+- A database connection could stay in use after its request was over. When none was left, the server answered
+  nobody until it was restarted. Every connection is now given back.
+- Some unusual page text took the server very long to read, and nobody got an answer in the meantime. It now
+  reads the kinds of text we found much faster.
+- A malformed request could keep the editing server busy. Such requests are now refused.
+- If you run Wikistead from a checkout with `docker compose up` or the `apps` profile, the ports of Postgres, OpenFGA
+  and the other services were open to other machines, although the guide said that only the proxy was. They are now
+  open to the same machine only. Installations made with `install.sh` or the Helm chart are not affected.
+- A click made before a page was ready for editing did not count, and what you typed after it was lost. Now the
+  caret goes to the place you clicked as soon as the page is ready. A new page can be typed in without a click.
+  Until then, the page says that you can type in a moment. What you type before that is still not kept.
+- An AI assistant could not be connected over MCP in a workspace where members sign in with a password only, which is
+  how a new installation starts. The connection now opens the sign-in screen and goes on from there. In a workspace
+  with several ways to sign in, you can choose one.
+- Text right after nested blocks, such as a callout inside a callout, was missing for readers and in exports. It is
+  shown again.
+- A page with very deeply nested styles or images could not be published. It can be published now.
+- When no database connection was free while the page titles for automatic links were being read, the server could
+  stop, or that person got no automatic links until the next restart. The next request now tries again.
+- When something unexpected went wrong, an API answer could carry the text of the internal error, such as the name of
+  an internal host. The answer now says only that something went wrong on the server, and the text goes to the log.
+
+### Changed
+
+- When all database connections for requests are in use, a request waits five seconds at most and then gets a 503
+  (`server_busy`) with `Retry-After`. It used to wait without end. After 30 seconds without a free connection,
+  `/api/readyz` answers 503 too, so a load balancer can use another server. `/api/healthz` does not change. The new
+  metrics `db_request_connections_in_use`, `db_request_connections_max` and `db_request_connection_timeouts_total`
+  show the state.
+- Very large or very deep pages now meet some limits. What is past them is shown as text, and nothing you wrote is
+  removed. The limits are 16 levels of blocks such as callouts inside each other, 100 levels of quotes and lists (a
+  list counts as two), and 100 levels of bold and other styles. One paragraph can hold at least 5,000 marks such as
+  `**` or `[`.
+- A formula that defines its own commands can grow to 50,000 symbols at most, and all such formulas of an exported
+  page to 300,000 together. Beyond that, its source is shown in red.
+- A page adds at most 65,536 empty cells to table rows that are shorter than their header.
+
+### Upgrading
+
+Follow [Upgrading](https://github.com/wikistead/wikistead/blob/v0.4.3/docs/self-hosting.md#upgrading). From 0.4.2
+there is no database migration and no other step, and nobody has to sign in again. From an older version, read the
+notes of 0.4.2 first. Then reload any page that was already open in a browser.
+
+If you run it from a checkout, run `docker compose --profile apps up -d --build` after the update, which closes the
+ports. If other machines could reach them before, somebody may have read or changed your data.
+
 ## 0.4.2 (2026-12-29)
 
 This release fixes several ways to lose text or files, and several permission problems. Updating is

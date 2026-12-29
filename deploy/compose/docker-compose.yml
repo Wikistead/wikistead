@@ -60,7 +60,7 @@ services:
   # Applies the schema shipped in the server image and creates or verifies the restricted `app`
   # role. Safe on every `up`: applied migrations are skipped.
   migrate:
-    image: ghcr.io/wikistead/wikistead-server:${WIKISTEAD_VERSION:-0.4.2}
+    image: ghcr.io/wikistead/wikistead-server:${WIKISTEAD_VERSION:-0.4.3}
     command: ["node", "dist/migrate.js"]
     read_only: true
     cap_drop: [ALL]
@@ -163,7 +163,7 @@ services:
   # Compose has no initContainers: copy the SPA's index.html out of the same web image so the public
   # HTML shell under /pub matches the SPA.
   web-shell:
-    image: ghcr.io/wikistead/wikistead-web:${WIKISTEAD_VERSION:-0.4.2}
+    image: ghcr.io/wikistead/wikistead-web:${WIKISTEAD_VERSION:-0.4.3}
     command: ["sh", "-c", "cp /usr/share/nginx/html/index.html /shell/index.html"]
     # The volume belongs to root, so this one copy runs as root, with no capabilities and no network.
     user: "0:0"
@@ -176,7 +176,7 @@ services:
     restart: "no"
 
   server:
-    image: ghcr.io/wikistead/wikistead-server:${WIKISTEAD_VERSION:-0.4.2}
+    image: ghcr.io/wikistead/wikistead-server:${WIKISTEAD_VERSION:-0.4.3}
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -242,7 +242,7 @@ services:
     restart: unless-stopped
 
   collab:
-    image: ghcr.io/wikistead/wikistead-collab:${WIKISTEAD_VERSION:-0.4.2}
+    image: ghcr.io/wikistead/wikistead-collab:${WIKISTEAD_VERSION:-0.4.3}
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -280,7 +280,7 @@ services:
     restart: unless-stopped
 
   web:
-    image: ghcr.io/wikistead/wikistead-web:${WIKISTEAD_VERSION:-0.4.2}
+    image: ghcr.io/wikistead/wikistead-web:${WIKISTEAD_VERSION:-0.4.3}
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
