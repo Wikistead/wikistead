@@ -18,6 +18,7 @@ const problems = []
 // directory that links the checkout but uses `.env.example` as `.env`, since `.env` is gitignored and
 // is what a self-hoster copies anyway. A render failure fails the check.
 let config
+const everyProfile = {} // each compose file of the checkout, rendered with all of its profiles
 let renderFailure = null
 {
   const hermetic = mkdtempSync(join(tmpdir(), 'selfhost-profile-'))
@@ -27,14 +28,19 @@ let renderFailure = null
       symlinkSync(join(root, entry), join(hermetic, entry))
     }
     copyFileSync(join(root, '.env.example'), join(hermetic, '.env'))
-    config = JSON.parse(
-      execFileSync('docker', ['compose', '--project-directory', hermetic, '--profile', 'apps', 'config', '--format', 'json'], {
+    const render = (file, profile) => JSON.parse(
+      execFileSync('docker', ['compose', '--project-directory', hermetic, '-f', join(hermetic, file), '--profile', profile, 'config', '--format', 'json'], {
         cwd: hermetic,
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
         env: { ...process.env, SITE_HOST: process.env.SITE_HOST ?? 'dev.localhost' },
       }),
     )
+    config = render('docker-compose.yml', 'apps')
+    // An override file belongs to whoever runs the checkout, not to the repository.
+    for (const file of readdirSync(root).filter((f) => /^(docker-)?compose.*\.ya?ml$/.test(f) && !f.includes('.override.'))) {
+      everyProfile[file] = render(file, '*')
+    }
   } catch (err) {
     renderFailure = String(err.stderr || err.message).trim().split('\n').pop()
   } finally {
@@ -104,6 +110,21 @@ for (const name of ['web', 'server', 'collab']) {
   }
 }
 if (!(services.proxy?.ports ?? []).length) problems.push('`proxy` publishes no port — nothing would be reachable at all')
+
+// ── Only the proxy is open to other machines ─────────────────────────────────────────────────
+// These stacks use the passwords published in this repository, and Docker opens a port past most host firewalls.
+let localPorts = 0
+for (const [file, { services: all }] of Object.entries(everyProfile)) {
+  for (const [name, svc] of Object.entries(all ?? {})) {
+    if (file === 'docker-compose.yml' && name === 'proxy') continue
+    if (svc.network_mode === 'host') problems.push(`${file}: \`${name}\` uses the network of the host, which opens all of its ports`)
+    for (const port of svc.ports ?? []) {
+      localPorts++
+      if (port.host_ip !== '127.0.0.1') problems.push(`${file}: \`${name}\` opens port ${port.published ?? port.target} to other machines; publish it as "127.0.0.1:…"`)
+    }
+  }
+}
+if (localPorts === 0) problems.push('no published port was found in the compose files; the search is broken')
 
 // ── The public shell is handed over ──────────────────────────────────────────────────────────
 // Without it /pub returns 404 for every published page, and the release traversal would not notice a JSON 404.
@@ -233,5 +254,6 @@ if (problems.length) {
 console.log(
   `check-selfhost-profile OK — apps profile: ${profileServices} services rendered from .env.example; web/server/collab/proxy in the apps profile, NODE_ENV pinned, ` +
   `no host-shaped URLs, one published origin, /pub shell mounted; ` +
+  `${localPorts} other ports in ${Object.keys(everyProfile).length} compose files, all on 127.0.0.1; ` +
   `deploy/compose bundle: ${bundleServices} services, published images only, secrets generated, Caddyfile in sync.`,
 )

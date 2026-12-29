@@ -7,13 +7,13 @@ name: ${COMPOSE_PROJECT_NAME:-wikistead-server-test}
 services:
   postgres:
     extends: { file: docker-compose.middleware.yml, service: postgres }
-    ports: ["${SRVTEST_PG_PORT:-5434}:5432"]
+    ports: ["127.0.0.1:${SRVTEST_PG_PORT:-5434}:5432"]
     volumes:
       - srvtest_pgdata:/var/lib/postgresql/data
 
   valkey:
     extends: { file: docker-compose.middleware.yml, service: valkey }
-    ports: ["${SRVTEST_VALKEY_PORT:-6381}:6379"]
+    ports: ["127.0.0.1:${SRVTEST_VALKEY_PORT:-6381}:6379"]
 
   # Ephemeral: teardown runs `down -v`, and migrate re-runs on the fresh volume.
   openfga-db-role:
@@ -30,14 +30,14 @@ services:
     extends: { file: docker-compose.middleware.yml, service: openfga }
     depends_on:
       openfga-migrate: { condition: service_completed_successfully }
-    ports: ["${SRVTEST_FGA_HTTP_PORT:-8092}:8080", "${SRVTEST_FGA_GRPC_PORT:-8093}:8081"]
+    ports: ["127.0.0.1:${SRVTEST_FGA_HTTP_PORT:-8092}:8080", "127.0.0.1:${SRVTEST_FGA_GRPC_PORT:-8093}:8081"]
     environment:
       # As in docker-compose.e2e.yml: this stack's Postgres is not shared with dev.
       OPENFGA_DATASTORE_MAX_OPEN_CONNS: "40"
 
   meilisearch:
     extends: { file: docker-compose.middleware.yml, service: meilisearch }
-    ports: ["${SRVTEST_MEILI_PORT:-7702}:7700"]
+    ports: ["127.0.0.1:${SRVTEST_MEILI_PORT:-7702}:7700"]
     volumes: ["srvtest_meilidata:/meili_data"]
 
   # SeaweedFS S3 on host :9003.
@@ -46,13 +46,13 @@ services:
     # Fixed volume budget. By default the volume count derives from free disk, so on a nearly full
     # disk a PUT into a second bucket hangs ("Not enough data nodes found").
     command: "server -dir=/data -volume.max=100 -master.volumeSizeLimitMB=64 -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -s3.allowedOrigins=http://dev.localhost:5180"
-    ports: ["${SRVTEST_S3_PORT:-9003}:8333"]
+    ports: ["127.0.0.1:${SRVTEST_S3_PORT:-9003}:8333"]
     volumes:
       - srvtest_seaweeddata:/data
 
   mailpit:
     extends: { file: docker-compose.middleware.yml, service: mailpit }
-    ports: ["${SRVTEST_SMTP_PORT:-1027}:1025", "${SRVTEST_MAILPIT_PORT:-8027}:8025"] # distinct host ports so dev + e2e + server-test coexist
+    ports: ["127.0.0.1:${SRVTEST_SMTP_PORT:-1027}:1025", "127.0.0.1:${SRVTEST_MAILPIT_PORT:-8027}:8025"] # distinct host ports so dev + e2e + server-test coexist
 
 volumes:
   srvtest_pgdata:

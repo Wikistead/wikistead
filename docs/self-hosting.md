@@ -174,14 +174,17 @@ Three things about that URL, because each one is a way the stack silently does n
 
 - **One origin, and the proxy is not optional.** The SPA calls a relative `/api`, so a web container
   on its own answers its own page to every API call. `--profile apps` starts a Caddy in front, and
-  nothing else publishes a port.
+  only its ports 80 and 443 are open to other machines. The database and the other services also publish their
+  ports, but only on `127.0.0.1`, for `pnpm dev` and the setup commands.
 - **HTTPS, and the browser will warn once.** The profile runs with `NODE_ENV=production`, which makes
   the session cookie `secure` — over plain `http://` the browser drops it and sign-in fails with no
   error at all. Caddy issues an internal certificate for a `.localhost` name without contacting a CA;
   `caddy trust` (on the host, from a Caddy install) adds it to your trust store and the warning goes.
 - **A different host is one variable.** `SITE_HOST=app.example.com docker compose --profile apps up -d`
   serves that name and gets a real certificate over ACME instead — which needs the name to resolve to
-  the machine from the public internet.
+  the machine from the public internet. For a server that people use, take the
+  [quickstart](#quickstart-single-host-one-command) instead: it generates every password, while this file
+  keeps the published ones for Postgres.
 
 Then finish setup in the browser — no checkout or command needed:
 

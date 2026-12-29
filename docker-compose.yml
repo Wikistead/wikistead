@@ -1,11 +1,12 @@
 # Local development stack: all middleware, so `pnpm dev` (or the app containers) can run against
 # real services. Shared service definitions live in docker-compose.middleware.yml. This file adds the
 # dev ports and volumes, the OpenFGA playground, and the dev-only `apps` profile and extras.
+# Every port except the proxy's is open to this machine only: the passwords here are published fixtures.
 services:
   postgres:
     extends: { file: docker-compose.middleware.yml, service: postgres }
     # If upgrading from an older setup: docker compose down -v && docker compose up -d
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -14,7 +15,7 @@ services:
 
   valkey:
     extends: { file: docker-compose.middleware.yml, service: valkey }
-    ports: ["6379:6379"]
+    ports: ["127.0.0.1:6379:6379"]
 
   # OpenFGA on the persistent Postgres datastore, so the store and model IDs in .env survive
   # `docker compose down`. The one-shot migrate is idempotent.
@@ -34,11 +35,11 @@ services:
       OPENFGA_PLAYGROUND_ENABLED: "true"
     depends_on:
       openfga-migrate: { condition: service_completed_successfully }
-    ports: ["8080:8080", "8081:8081", "3000:3000"]
+    ports: ["127.0.0.1:8080:8080", "127.0.0.1:8081:8081", "127.0.0.1:3000:3000"]
 
   meilisearch:
     extends: { file: docker-compose.middleware.yml, service: meilisearch }
-    ports: ["7700:7700"]
+    ports: ["127.0.0.1:7700:7700"]
     volumes: ["meilidata:/meili_data"]
 
   # S3 gateway (container :8333) on host :9000 so S3_ENDPOINT is unchanged.
@@ -62,7 +63,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 40
-    ports: ["9000:8333"]
+    ports: ["127.0.0.1:9000:8333"]
     volumes:
       - seaweeddata:/data
 
@@ -197,7 +198,7 @@ services:
 
   mailpit:
     extends: { file: docker-compose.middleware.yml, service: mailpit }
-    ports: ["1025:1025", "8025:8025"]
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
 
   # PlantUML rendering via a Kroki gateway. Opt-in (`--profile diagrams`); without
   # PLANTUML_RENDER_URL a diagram renders as its source. PlantUML is GPL, so it runs out of process in
@@ -207,7 +208,7 @@ services:
   kroki:
     image: yuzutech/kroki:0.32.1
     profiles: ["diagrams"]
-    ports: ["8000:8000"]
+    ports: ["127.0.0.1:8000:8000"]
     restart: unless-stopped
 
   # Page embedder for related pages, topics and hybrid search. Opt-in (`--profile embeddings`):
@@ -218,7 +219,7 @@ services:
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1
     profiles: ["embeddings"]
     command: ["--model-id=intfloat/multilingual-e5-small", "--revision=614241f622f53c4eeff9890bdc4f31cfecc418b3", "--auto-truncate", "--port=80"]
-    ports: ["8088:80"]
+    ports: ["127.0.0.1:8088:80"]
     volumes: ["embeddingsmodels:/data"]
     restart: unless-stopped
 
