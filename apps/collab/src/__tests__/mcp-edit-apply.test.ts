@@ -10,6 +10,20 @@ const apply = (text: string, op: EditOp) => {
   return text.slice(0, p.from) + p.insert + text.slice(p.from + p.deleteCount)
 }
 
+describe('the time to plan an edit grows with the length of the text', () => {
+  const text = (n: number) => `# S\n\na${' '.repeat(n)}b\n`
+  const ops: Record<string, (s: string) => unknown> = {
+    'appending to it': (s) => planBodyEdit(s, { op: 'append', content: 'x' }),
+    'a new section': (s) => planBodyEdit('# S\n\nx', { op: 'replace_section', heading: 'S', content: s }),
+  }
+  // Compares two lengths with each other: about 4 when time grows with length, 16 with its square.
+  it.each(Object.entries(ops))('%s', (_name, run) => {
+    const best = (s: string) => Math.min(...Array.from({ length: 5 }, () => { const t = performance.now(); run(s); return performance.now() - t }))
+    best(text(5_000))
+    expect(best(text(20_000)) / Math.max(best(text(5_000)), 1)).toBeLessThan(9)
+  }, 60_000)
+})
+
 describe('planBodyEdit appending', () => {
   it('appends a block separated by a blank line', () => {
     expect(apply('# Title\n\nHello', { op: 'append', content: 'A new paragraph.' }))
