@@ -10,19 +10,20 @@ import { canonicalOrigin } from './mcp-oauth-metadata.js'
 import { canonicalRedirectTarget, redirectToCanonicalHost } from '../tenant-canonical-redirect.js'
 import { tenantBaseUrl } from '../email/base-url.js'
 import { resolvePageLocale } from '../locale.js'
-import { tenantMailLang } from '../auth/session.js'
+import { readSession, SESSION_COOKIE, tenantMailLang } from '../auth/session.js'
+import { resolveLoginConnections } from '../auth/login-methods.js'
 import { renderConsentPage } from './mcp-consent-page.js'
 
-// MCP OAuth authorization-code flow. Login is delegated to the tenant's OIDC, and /token mints the access
+// MCP OAuth authorization-code flow. Login is the app's own member sign-in, and /token mints the access
 // token and verifies PKCE (RFC 7636).
-//   GET  /mcp/oauth/authorize  validate, store the request in Valkey, redirect to /auth/login
+//   GET  /mcp/oauth/authorize  validate, store the request in Valkey, send the browser to sign in
 //   GET  /mcp/oauth/complete   render the consent page (login alone is never approval)
 //   POST /mcp/oauth/consent    consume the request and redirect with a one-time code or access_denied
 
 const randomToken = () => randomBytes(32).toString('base64url')
 
 // Flow-binding cookie against login CSRF and code injection. SameSite=Lax lets it follow the top-level
-// redirect chain through /auth/login but not cross-site sub-requests. Lifetime matches the pending TTL.
+// redirect chain through sign-in but not cross-site sub-requests. Lifetime matches the pending TTL.
 const FLOW_COOKIE = 'mcp_flow'
 // `secure` follows the request protocol so the flow still works on self-hosted installs without TLS.
 const flowCookieOptions = (req: Pick<FastifyRequest, 'headers' | 'protocol'>) =>
@@ -37,6 +38,22 @@ async function redirectToCanonicalHostForFlow(
 ): Promise<boolean> {
   const address = await tenantBaseUrl(req.db.sql, req.tenant)
   return redirectToCanonicalHost(reply, canonicalRedirectTarget(address, req.headers.host ?? '', req.url, req.method))
+}
+
+const completePath = (reqId: string) => `/mcp/oauth/complete?req=${encodeURIComponent(reqId)}`
+const signInScreen = (returnTo: string) => `/login?returnTo=${encodeURIComponent(returnTo)}`
+
+// Where authorize sends the browser. A live member session goes straight to consent. A single external
+// provider is started directly, and anything else is for the sign-in screen to offer.
+async function signInTarget(req: FastifyRequest, returnTo: string): Promise<string> {
+  const sid = req.cookies?.[SESSION_COOKIE]
+  const live = sid ? await readSession(sid, req.db.sql) : null
+  if (live && live.tenantId === req.tenant.id) return returnTo
+  const ways = await resolveLoginConnections(req.db, req.tenant)
+  if (ways.length === 1 && (ways[0]!.kind === 'oidc' || ways[0]!.kind === 'platform')) {
+    return `/auth/login?returnTo=${encodeURIComponent(returnTo)}`
+  }
+  return signInScreen(returnTo)
 }
 
 interface AuthorizeQuery {
@@ -79,13 +96,21 @@ export async function mcpOAuthFlowPlugin(app: FastifyInstance) {
       scopes: validated.scopes, state: validated.state, tenantId: req.tenant.id, flowNonce, iss: await canonicalOrigin(req),
     })
     reply.setCookie(FLOW_COOKIE, flowNonce, flowCookieOptions(req))
-    const returnTo = `/mcp/oauth/complete?req=${encodeURIComponent(reqId)}`
-    return reply.redirect(`/auth/login?returnTo=${encodeURIComponent(returnTo)}`)
+    return reply.redirect(await signInTarget(req, completePath(reqId)))
   })
 
   // Member route. Peeks the pending request (only the POST consumes it) and mints nothing. The flow
   // cookie is kept for the POST's double-submit check.
-  app.get<{ Querystring: { req?: string } }>('/mcp/oauth/complete', async (req, reply) => {
+  app.get<{ Querystring: { req?: string } }>('/mcp/oauth/complete', {
+    // A person opens this address, so a session that ran out leads to sign-in and back, not to JSON.
+    onSend: async (req, reply, payload) => {
+      if (reply.statusCode !== 401) return payload
+      reply.code(302).header('location', signInScreen(completePath((req.query as { req?: string }).req ?? '')))
+      reply.removeHeader('content-type')
+      reply.removeHeader('content-length')
+      return ''
+    },
+  }, async (req, reply) => {
     if (await redirectToCanonicalHostForFlow(req, reply)) return
     const reqId = req.query?.req ?? ''
     const pending = await peekPendingAuthorize(app.valkey, reqId)

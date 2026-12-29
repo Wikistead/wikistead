@@ -44,6 +44,26 @@ describe("/login", () => {
   it("never follows an address from the query", () => {
     expect(visit("/login?return_to=https://evil.example")).toBe("sign-in form");
   });
+  it("sends someone already signed in on to returnTo, by a full navigation", () => {
+    const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
+    visit(`/login?returnTo=${encodeURIComponent("/mcp/oauth/complete?req=abc")}`);
+    expect(replace).toHaveBeenCalledWith("/mcp/oauth/complete?req=abc");
+    replace.mockClear();
+    visit("/login?returnTo=//evil.example");
+    expect(replace).toHaveBeenCalledWith("/");
+    replace.mockRestore();
+  });
+  it("holds returnTo while signed out, refused, or on the dev token", () => {
+    const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
+    h.status = "anon";
+    expect(visit("/login?returnTo=/p/a")).toBe("sign-in form");
+    h.status = "authed";
+    expect(visit("/login?error=access&returnTo=/p/a")).toBe("sign-in form");
+    h.devMode = true;
+    expect(visit("/login?returnTo=/p/a")).toBe("sign-in form");
+    expect(replace).not.toHaveBeenCalled();
+    replace.mockRestore();
+  });
   it("waits for the session before choosing", () => {
     h.status = "loading";
     expect(visit("/login")).toBe("loading");
