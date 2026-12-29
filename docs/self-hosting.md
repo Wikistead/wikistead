@@ -1,25 +1,23 @@
 # Self-hosting Wikistead
 
-This guide takes you from a clean machine to a running Wikistead instance — first a
-single-host evaluation setup with Docker Compose, then a production deployment on
-Kubernetes. It documents what the code in this repository actually does; where a
-production hardening step is still missing, the gap is called out instead of
-glossed over.
+This guide covers installing, upgrading, backing up and running Wikistead on your own
+server: with Docker Compose on one machine, or with the Helm chart on Kubernetes.
 
 ## What you are deploying
 
-Wikistead is three application processes over five infrastructure services:
+Wikistead is three application processes over five infrastructure services, with a reverse proxy in front:
 
 | Component | Role | Image / source |
 |---|---|---|
 | `web` | Static SPA (Vite + React + CodeMirror) | built from `apps/web` |
-| `server` | Fastify API — tenants, spaces/pages, search, share links, billing, MCP | built from `apps/server` |
+| `server` | Fastify API — tenants, spaces/pages, search, share links, MCP | built from `apps/server` |
 | `collab` | Hocuspocus WebSocket server — real-time CRDT editing | built from `apps/collab` |
 | Postgres 16 | App database (row-level-security tenant isolation) + OpenFGA datastore | `postgres:16` |
 | Valkey | Collab scale-out + rate limiting + short-lived flow state | `valkey/valkey:8` |
 | OpenFGA | Authorization (ReBAC) — **the** source of truth for permissions | `openfga/openfga` |
 | Meilisearch | Full-text search (single index, tenant tokens) | `getmeili/meilisearch:v1.13.3` |
 | SeaweedFS | Default S3-compatible object storage (attachments, revision snapshots) | `chrislusf/seaweedfs` — swappable for S3 / R2 |
+| Caddy | Reverse proxy and HTTPS certificates, in the Docker Compose bundle | `caddy:2.10-alpine` |
 | SMTP (optional) | Invitation / notification email | any relay; dev uses Mailpit |
 | Kroki (optional) | Server-side PlantUML rendering | `yuzutech/kroki` |
 
@@ -31,14 +29,14 @@ Two invariants shape every deployment:
    directly.
 2. **OpenFGA must run on a persistent datastore** (Postgres — never the in-memory
    engine: a restart would silently erase every permission in the system). The
-   compose file wires this with a host volume; on Kubernetes that means a
+   compose file keeps it in a named volume; on Kubernetes that means a
    PVC-backed StatefulSet or a managed/operator database — a Postgres pod without
    a volume loses the app database and every permission on restart.
 
 ## Requirements
 
-- Docker + Docker Compose (evaluation) or a Kubernetes cluster with an nginx
-  ingress controller + cert-manager (production). The chart does not install a controller. Its Ingress
+- Docker with Docker Compose, or a Kubernetes cluster with an nginx
+  ingress controller and cert-manager. The chart does not install a controller. Its Ingress
   annotations are written for the community ingress-nginx, which
   [was retired in March 2026](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) and gets no
   more security fixes, so do not set it up for a new cluster. Support for the Gateway API is planned; until
@@ -61,7 +59,8 @@ Two invariants shape every deployment:
 (`ghcr.io/wikistead/wikistead-{server,web,collab}` plus Postgres, OpenFGA, Meilisearch, Valkey,
 SeaweedFS and Caddy), its `.env.example`, the `Caddyfile` it mounts, and `install.sh`. You need
 Docker with the Compose plugin (v2.23 or newer) and nothing else — no checkout, Node or build. Ports 80 and
-443 must be free on the machine. With other ports, pages work but attachments do not load.
+443 must be free on the machine. With other ports, pages work but attachments do not load. If a reverse proxy
+already uses them, see [Behind a reverse proxy you already run](#behind-a-reverse-proxy-you-already-run).
 
 1. Download the four files:
 
@@ -106,6 +105,80 @@ new release, see [Upgrading](#upgrading).
 Back up the `pgdata` and `seaweeddata` volumes **and `.env`** — `OIDC_SECRET_ENC_KEY` in it is what
 decrypts stored identity-provider secrets.
 
+### Behind a reverse proxy you already run
+
+If Traefik, nginx or another Caddy already uses ports 80 and 443, keep it in front and let it pass both host names to
+the bundled Caddy over HTTPS. The browser then sees only your proxy's certificate.
+
+1. Point `wiki.example.com` and `s3.wiki.example.com` at your proxy, with a certificate for each.
+2. Download the files as in the quickstart and run `cp .env.example .env`. In `.env`, set these two lines. The bundled
+   Caddy then signs its own certificate and believes the client addresses your proxy sends:
+
+   ```bash
+   SITE_HOST=wiki.example.com
+   CADDY_GLOBAL_OPTIONS="local_certs\nservers {\ntrusted_proxies static private_ranges\n}"
+   ```
+
+3. Create `docker-compose.override.yml`, so that only this machine can reach the bundled Caddy (Docker Compose 2.24.4
+   or newer):
+
+   ```yaml
+   services:
+     proxy:
+       ports: !override
+         - "127.0.0.1:8443:443"
+   ```
+
+4. Run `./install.sh` without a host name.
+5. Send both names from your proxy to `https://127.0.0.1:8443`. It has to keep the `Host` header, send the same name
+   in the TLS handshake (SNI), accept the bundled Caddy's certificate, pass WebSocket connections, and allow uploads as
+   large as your files.
+
+With nginx, inside the `server` block for both names:
+
+```nginx
+client_max_body_size 0;
+location / {
+  proxy_pass https://127.0.0.1:8443;
+  proxy_ssl_server_name on;
+  proxy_ssl_name $host;
+  proxy_http_version 1.1;
+  proxy_set_header Host $host;
+  proxy_set_header X-Forwarded-For $remote_addr;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection $connection_upgrade;
+  proxy_read_timeout 1h;
+}
+```
+
+and once, in the `http` block:
+
+```nginx
+map $http_upgrade $connection_upgrade {
+  default upgrade;
+  ''      close;
+}
+```
+
+With Caddy:
+
+```
+wiki.example.com, s3.wiki.example.com {
+  reverse_proxy https://127.0.0.1:8443 {
+    header_up Host {host}
+    transport http {
+      tls_server_name {host}
+      tls_insecure_skip_verify
+    }
+  }
+}
+```
+
+A proxy that runs in a container of its own cannot reach `127.0.0.1` of the machine. Publish the port on an address it
+can reach, and keep everybody else away from that port: the bundled Caddy believes the client address that any private
+address sends.
+
 ### Without a mail server
 
 The bundle runs without one. Nothing is emailed until `SMTP_HOST` is set, and the screens say so:
@@ -121,7 +194,7 @@ The bundle runs without one. Nothing is emailed until `SMTP_HOST` is set, and th
 ## From source (build the images yourself)
 
 ```bash
-git clone <this-repo> wikistead && cd wikistead
+git clone https://github.com/wikistead/wikistead.git && cd wikistead
 cp .env.example .env
 cp apps/web/.env.example apps/web/.env.local   # web → API host wiring (tenant routing)
 ```
@@ -146,8 +219,9 @@ openssl rand -base64 24                                                        #
 Also set real values for `S3_ACCESS_KEY`/`S3_SECRET_KEY` (the compose file hands the same pair to
 the bundled SeaweedFS at startup, so changing them in `.env` is the whole move — and production
 refuses to boot on the published `wksadmin` fixture pair). `DATABASE_URL` is the restricted runtime role;
-`DATABASE_ADMIN_URL` is used only by the migration runner and the operator
-commands — keep it out of app processes. The two must be **different roles**:
+`DATABASE_ADMIN_URL` is for the migration runner and the operator commands. The Docker
+Compose files also hand it to the `server` container, so that those commands run there;
+`collab` does not get it, and with the Helm chart no serving pod does. The two must be **different roles**:
 the server and collab refuse to start when `DATABASE_URL` is a superuser, has
 `BYPASSRLS`, or owns tables, because row-level security is the second layer that
 keeps one workspace out of another's rows and a role like that skips it. The
@@ -233,11 +307,11 @@ silently does nothing.
 ## Production (Kubernetes)
 
 The Helm chart in `charts/wikistead` deploys the same topology as the compose
-file above (the six services plus the two invariants); other manifests that
+file above (the same services and the two invariants); other manifests that
 express it work too. What production needs beyond the compose defaults:
 
 - **Secrets**: provide the runtime env (database URLs, `MEILI_MASTER_KEY`,
-  S3 keys, `OIDC_SECRET_ENC_KEY`, `GUEST_TOKEN_SECRET`, SMTP, Stripe) through
+  S3 keys, `OIDC_SECRET_ENC_KEY`, `GUEST_TOKEN_SECRET`, SMTP) through
   your cluster's secret tooling (Kubernetes Secrets, SOPS, sealed-secrets,
   an external manager — your choice). Never commit real credential values.
 - **Postgres / OpenFGA**: run OpenFGA against Postgres (the persistent engine is
@@ -451,7 +525,7 @@ administrator — after a restore, or one that was provisioned and never used:
 pnpm --filter @wikistead/server tenant:local-admin <tenant-slug> <email> --origin=https://wiki.example.com
 ```
 
-For the single-workspace evaluation stack that is `… tenant:local-admin default you@example.com`,
+With the Docker Compose bundle that is `… tenant:local-admin default you@example.com`,
 with no `--create` and no `--origin` (the link is built from `WKS_PUBLIC_BASE_URL`). The address must not
 belong to a member yet. If the only administrator has lost the password and mail is not set up, use a second
 address of yours. An existing
@@ -781,4 +855,4 @@ The header comment of each script under `apps/server/src/` lists its arguments a
 ## Where the user documentation lives
 
 This file is the deployment guide. The end-user documentation
-(getting started, editor guide, feature docs) is published separately.
+(getting started, editor guide, feature docs) is at <https://docs.wikistead.com>.
