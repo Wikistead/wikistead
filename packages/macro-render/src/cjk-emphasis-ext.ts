@@ -1,4 +1,5 @@
-import { parser as baseParser, type MarkdownConfig, type InlineContext } from "@lezer/markdown";
+import type { MarkdownConfig, InlineContext } from "@lezer/markdown";
+import { builtinInline } from "./builtin-inline.js";
 
 // CJK-friendly emphasis. Under strict CommonMark, `**` next to full-width punctuation often fails the
 // flanking rule, which is common in text without spaces. This applies the amendment from
@@ -115,10 +116,7 @@ function classBefore(cx: InlineContext, pos: number): FlankClass {
 // resolveMarkers only treats lezer's private Emphasis delimiter type as emphasis, so we let the
 // built-in parser add the run and then rewrite its open/close bits. This depends on @lezer/markdown
 // internals. The version is fixed and cjk-emphasis.test.ts covers it.
-type InlineParse = (cx: InlineContext, next: number, pos: number) => number;
-const internals = baseParser as unknown as { inlineParsers: Array<InlineParse | undefined>; inlineNames: string[] };
-const builtinEmphasis = internals.inlineParsers[internals.inlineNames.indexOf("Emphasis")];
-if (!builtinEmphasis) throw new Error("cjk-emphasis-ext: @lezer/markdown has no built-in Emphasis parser");
+const builtinEmphasis = builtinInline("Emphasis");
 
 type DelimiterPart = { from: number; to: number; side: number };
 
@@ -128,7 +126,7 @@ export const cjkFriendlyEmphasisExtension: MarkdownConfig = {
       // Same name as the built-in parser: lezer replaces it in place (same precedence slot).
       name: "Emphasis",
       parse(cx, next, start) {
-        const end = builtinEmphasis!(cx, next, start);
+        const end = builtinEmphasis(cx, next, start);
         if (end < 0) return end;
         const parts = (cx as unknown as { parts: Array<DelimiterPart | null> }).parts;
         const run = parts[parts.length - 1];

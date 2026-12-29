@@ -6,6 +6,10 @@ import { footnoteExtension } from "./footnote-ext.js";
 import { safeHref } from "./url-safety.js";
 import { findMathSpans } from "./math.js";
 import { HEADINGS, footnoteRefLabel } from "./md-nodes.js";
+import { unendedHtmlExtension } from "./unended-html-ext.js";
+import { linkEndExtension } from "./link-end-ext.js";
+import { markerLimitExtension } from "./marker-limit-ext.js";
+import { nestingLimitExtension } from "./nesting-limit-ext.js";
 import { spaceRunExtension } from "./space-run-ext.js";
 
 // Shared markdown tree walk for the DOM renderer (apps/web md-render.ts) and the HTML renderer
@@ -13,7 +17,7 @@ import { spaceRunExtension } from "./space-run-ext.js";
 // and `text` is always inert (textContent or escaped). Per-sink differences such as macro dispatch
 // live behind the `fence` / `directive` hooks.
 
-export const mdParser = parser.configure([directiveExtension, Strikethrough, Table, TaskList, highlightExtension, footnoteExtension, cjkFriendlyEmphasisExtension, spaceRunExtension]);
+export const mdParser = parser.configure([directiveExtension, Strikethrough, Table, TaskList, highlightExtension, footnoteExtension, cjkFriendlyEmphasisExtension, spaceRunExtension, unendedHtmlExtension, linkEndExtension, markerLimitExtension, nestingLimitExtension]);
 export type MdNode = ReturnType<typeof mdParser.parse>["topNode"];
 
 // A body mention is a link to exactly `/members/<uuid>`: no query, fragment or trailing slash.
@@ -320,6 +324,11 @@ function walkInlineNode(st: WalkState, node: MdNode): void {
 // does not show how deep it is.
 let openDirectives = 0;
 
+// The empty cells added so far to rows shorter than their header, in the page being drawn. There is a limit
+// to them, as in cmark-gfm and markdown-it.
+export const MAX_ADDED_CELLS = 65_536;
+let addedCells = 0;
+
 function walkBlock(st: WalkState, node: MdNode): number | void {
   const { sink, src } = st;
   const heading = HEADINGS[node.name] as MdOpenRole | undefined;
@@ -366,7 +375,12 @@ function walkBlock(st: WalkState, node: MdNode): number | void {
         const slots = tableRowSlots(row);
         if (width === null) width = slots.length;
         const role: MdOpenRole = isHeader ? "th" : "td";
-        for (let i = 0; i < width; i++) {
+        let cells = width;
+        if (slots.length < width) {
+          addedCells += width - slots.length;
+          if (addedCells > MAX_ADDED_CELLS) cells = slots.length;
+        }
+        for (let i = 0; i < cells; i++) {
           const cell = slots[i] ?? null;
           sink.open(role); if (cell) walkInlineChildren(cellState, cell); sink.close(role);
         }
@@ -439,6 +453,7 @@ function emitFootnoteSection(st: WalkState, fn: FootnoteData): void {
 // topLevel collects footnotes into an end-of-document section. Nested macro bodies pass false.
 export function walkMarkdown(src: string, sink: MdSink, opts: { topLevel: boolean }): void {
   const tree = mdParser.parse(src);
+  if (openDirectives === 0) addedCells = 0;
   const fn = opts.topLevel ? collectFootnotes(tree.topNode, src) : null;
   const st: WalkState = { src, sink, fnNumbers: fn ? fn.numbers : null };
   walkBlockChildren(st, tree.topNode);
