@@ -25,11 +25,16 @@ const READERS: Record<string, (text: string) => unknown> = {
   "plain text": macro.readerText,
   HTML: (s) => macro.renderMarkdownToHtml(s, macro.builtinMacroRegistry()),
   "notation warnings": macro.checkNotation,
+  "sections by title": (s) => macro.findSectionsByTitle(s, "word"),
+  "a marked block": (s) => macro.sliceBlockByAnchor(`${s}\n\nword ^abc`, "abc"),
 };
 
 const PATTERNS: Record<string, (n: number) => string> = {
   "spaces in a line": (n) => `<!-- c -->\n\n# word\n\na${" ".repeat(n)}b\n`,
   "spaces in a heading": (n) => `# word\n\n# a${" ".repeat(n)}b\n`,
+  "headings with the same words": (n) => "# word\n".repeat(n / 7),
+  "headings in directives": (n) => ":::note\n# word\n:::\n".repeat(n / 20),
+  "lists in lists": (n) => `# word\n\n${"- ".repeat(n / 10)}a\n`,
   "directives that open in each other": (n) => `# word\n\n${":::note\na\n".repeat(n / 10)}`,
   "directives side by side": (n) => `# word\n\n${":::note\na\n:::\n".repeat(n / 10)}`,
 };
