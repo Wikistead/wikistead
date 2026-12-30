@@ -21,9 +21,9 @@ A self-hosted Markdown wiki with live editing, free single sign-on, page permiss
 
 ## What makes it different
 
-Send someone a share link and they can **edit with you immediately** — no account, no invitation,
-no billing seat. A guest holds a short-lived token bound to exactly one page or space; revoking it
-is a single operation, and the link can carry an expiry and a password.
+Send someone a share link and they can **edit with you immediately**, without an account or an
+invitation. A link opens one page or one space. It can have an expiry and a password, and revoking it
+disconnects the guests who came through it.
 
 Everything is written on **one live-preview surface** over a single CRDT document. Diagrams, tables
 and callouts render where you type them while the source underneath stays plain Markdown, so what
@@ -34,24 +34,34 @@ not a separate editor.
 
 ## Features
 
-- **Anonymous real-time co-editing** through share links — time-limited, password-protectable, revocable in one operation.
+- **Anonymous real-time co-editing** through share links, with an optional expiry and password.
 - **One Markdown surface.** Live preview and source are the same editor; no block format to convert into and out of.
 - **Real vim mode** — a keymap toggle, with ex commands and blockwise visual selection.
 - **Rich blocks that stay Markdown**: Mermaid, Excalidraw, PlantUML (rendered by a service you run, off by default), KaTeX math, tables, callouts, columns, tabs, details, task lists, page transclusion and embeds.
-- **Permissions with real depth** — space-to-page inheritance, per-page overrides, groups and roles, backed by OpenFGA.
+- **Page permissions** — pages inherit from their space, with per-page overrides, groups and roles. OpenFGA makes the decisions.
 - **Sign-in your way** — password, OIDC single sign-on and passkeys, with two-factor authentication.
-- **Search that can't leak** — hits are filtered by what the viewer may see and confirmed again before they are shown.
+- **Search that follows permissions** — results are filtered by what the viewer may open, and each hit is checked again before it is shown.
 - **History** — revisions, diffs and restore.
 - **Publishing** — pages and spaces can be made public, off by default for the whole tenant.
 - **Comments, mentions, watches and notifications.**
 - **Bring what you have** — import from Confluence, Notion, Obsidian, Docmost, Outline and Word.
-- **Nothing is trapped inside** — export a page as Markdown or HTML, or a whole space as an archive you can import back.
+- **Export** — a page as Markdown or HTML, or a whole space as an archive you can import back.
 - **An API and an MCP endpoint** — scoped API keys, and assistants that read and write pages under the same permission checks a person gets.
-- **Multi-tenant** — one deployment serves many tenants, isolated at the database.
-- **Twelve interface languages** — English, Japanese, German, Spanish, French, Italian, Korean, Dutch, Brazilian Portuguese, Russian, Ukrainian and Simplified Chinese.
+- **One workspace by default.** One deployment can also host several workspaces, kept apart by row-level security in Postgres; that needs a wildcard domain and is off unless you turn it on.
+- **Twelve interface languages** — English, Japanese, German, Spanish, French, Italian, Korean, Dutch, Brazilian Portuguese, Russian, Ukrainian and Simplified Chinese. All except English and Japanese are machine translations that no native speaker has reviewed yet.
 
 ## Before you install
 
+- **Status**: young. The first public release was 0.4.1 in December 2026, and one person maintains the project. Take
+  backups, and read the changelog before you upgrade.
+- **What runs**: nine containers. Three are Wikistead (web, server and real-time editing); the others are Postgres,
+  Valkey, OpenFGA, Meilisearch, SeaweedFS and Caddy. There is no single-container or SQLite version.
+- **Size**: an idle installation used about 550 MiB of memory, and its images took 1.8 GB of disk space
+  ([how it was measured](docs/self-hosting.md#requirements)).
+- **Network**: Caddy takes ports 80 and 443 and handles HTTPS. For a trial on the same machine, `localhost` is enough.
+  Otherwise you need a host name and a second one for files, such as `wiki.example.com` and `s3.wiki.example.com`; an
+  IP address does not work. If you already run a reverse proxy, see
+  [Behind a reverse proxy you already run](docs/self-hosting.md#behind-a-reverse-proxy-you-already-run).
 - **Releases**: every version is on the [releases page](https://github.com/wikistead/wikistead/releases), with its
   changes in the [changelog](CHANGELOG.md). [Upgrading](docs/self-hosting.md#upgrading) explains how to move to a newer one.
 - **Docker images**: `ghcr.io/wikistead/wikistead-server`, `-web` and `-collab`, for amd64 and arm64. There is also a
@@ -60,12 +70,10 @@ not a separate editor.
   Authentik, Entra ID or Google. There is no limit on users.
 - **Backup**: your data is in Postgres and an S3-compatible file store. The guide has the
   [commands to back up and restore](docs/self-hosting.md#backing-up-and-restoring).
-- **Size**: an idle installation used about 550 MiB of memory
-  ([how it was measured](docs/self-hosting.md#requirements)).
 
 ## Getting started
 
-On any machine with Docker and the Compose plugin — no checkout, no Node, no build:
+On a machine with Docker and the Compose plugin, with ports 80 and 443 free:
 
 ```bash
 mkdir wikistead && cd wikistead
@@ -83,6 +91,9 @@ the warning at **https://localhost/setup** and, once, at **https://s3.localhost*
 normal), or images and files will not load. Then enter the token, name the workspace and create the
 first administrator. If you would rather fill `.env` yourself, `docker compose up -d`
 starts the same stack; it refuses to start while a required secret is empty.
+
+If you were only trying it out, `docker compose down -v` in the same directory removes the containers and deletes all
+of its data.
 
 > The stack runs the published images `ghcr.io/wikistead/wikistead-{server,web,collab}`, at the version
 > `WIKISTEAD_VERSION` in `.env` names.
@@ -144,8 +155,8 @@ Pull requests are not accepted at this time (see below).
 ## AI usage
 
 Wikistead is developed with extensive use of AI coding tools: much of the code is written with them.
-The maintainer decides what is built and what is released, and a release goes out only after the
-automated tests pass. If something is wrong, please open an issue.
+The maintainer decides what is built and what is released. Since 0.4.2, a version is tagged only after
+the automated tests have passed on that commit. If something is wrong, please open an issue.
 
 AI features inside the app are a separate matter. They are off by default and use your own key.
 
@@ -154,14 +165,14 @@ AI features inside the app are a separate matter. They are off by default and us
 Wikistead has a [Code of Conduct](CODE_OF_CONDUCT.md). **Security issues** must go through the
 private channel described in [SECURITY.md](SECURITY.md) — never a public issue.
 
-Wikistead is open source, but it does not accept outside pull requests at this time. Bug reports and
-feature requests are welcome as [issues](https://github.com/wikistead/wikistead/issues/new/choose). [CONTRIBUTING.md](CONTRIBUTING.md)
+Wikistead is open source, but it does not accept outside pull requests at this time. Bug reports,
+feature requests and questions are welcome as [issues](https://github.com/wikistead/wikistead/issues/new/choose). [CONTRIBUTING.md](CONTRIBUTING.md)
 explains the policy and how to run the project from source.
 
 ## License
 
-This repository is **AGPL-3.0-only**. Every bundled dependency is permissive (MIT / Apache-2.0 / BSD /
-ISC), so nothing copyleft is linked into a distributable; CI enforces that on every change.
+This repository is **AGPL-3.0-only**. Its dependencies are under permissive licenses such as MIT, Apache-2.0, BSD
+and ISC; MPL-2.0 is also allowed, for packages used without changes. CI checks the licenses on every push.
 
 The name and logo are not covered by the code license. See [TRADEMARKS.md](TRADEMARKS.md).
 
