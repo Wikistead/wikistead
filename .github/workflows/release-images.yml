@@ -201,6 +201,17 @@ jobs:
             exit 1
           fi
           cat "$RUNNER_TEMP/notes.md"
+      # The four install files in one download. GNU tar with a fixed order, owner, mode and time, so building the
+      # same tag again gives the same bytes. No entry for the directory itself: unpacking over an existing
+      # install must not change that directory's permissions. No `.env` either: that is where secrets live.
+      - name: Build the install archive
+        run: |
+          set -euo pipefail
+          tar --create --format=ustar --owner=0 --group=0 --numeric-owner --mode=u=rwX,go=rX \
+            --mtime="@$(git log -1 --format=%ct)" --transform='s,^,wikistead/,' \
+            --directory=deploy/compose .env.example Caddyfile docker-compose.yml install.sh \
+            | gzip -n -9 > "$RUNNER_TEMP/wikistead.tar.gz"
+          tar -tvzf "$RUNNER_TEMP/wikistead.tar.gz"
       - name: Create or update the GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -212,9 +223,11 @@ jobs:
           else
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag --draft
           fi
-          # The install instructions download these from the latest release. GitHub renames an asset that
-          # starts with a dot, so .env.example is attached as example.env.
+          # The install instructions download the archive from the latest release. The single files stay for
+          # instructions already written down elsewhere. GitHub renames an asset that starts with a dot, so
+          # .env.example is attached as example.env.
           cp deploy/compose/.env.example "$RUNNER_TEMP/example.env"
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-            deploy/compose/docker-compose.yml deploy/compose/Caddyfile deploy/compose/install.sh "$RUNNER_TEMP/example.env"
+            deploy/compose/docker-compose.yml deploy/compose/Caddyfile deploy/compose/install.sh "$RUNNER_TEMP/example.env" \
+            "$RUNNER_TEMP/wikistead.tar.gz"
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
