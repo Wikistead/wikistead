@@ -17,6 +17,8 @@ let app: FastifyInstance
 beforeAll(async () => {
   app = await buildApp({ logStream: stream })
   app.get('/__errlog_boom', async () => { throw new Error('kaboom-errlog') })
+  app.get('/__errlog_library', async () => { throw Object.assign(new Error('duplicate key value (email)=(a@example.test)'), { code: '23505' }) })
+  app.get('/__errlog_ours', async () => { throw Object.assign(new Error('the page tree is broken'), { statusCode: 500, code: 'page_tree_corrupt' }) })
   app.get('/__errlog_teapot', async () => { throw Object.assign(new Error('short and stout'), { statusCode: 418 }) })
   await app.ready()
 }, 60_000)
@@ -50,5 +52,19 @@ describe('unhandled route error logging', () => {
     const res = await app.inject({ method: 'GET', url: '/__errlog_teapot', headers: H })
     expect(res.statusCode).toBe(418)
     expect(errorLines()).toHaveLength(0)
+  })
+
+  it.each(['boom', 'library'])('tells the caller nothing about a fault nobody foresaw (%s)', async (name) => {
+    lines.length = 0
+    const res = await app.inject({ method: 'GET', url: `/__errlog_${name}`, headers: H })
+    expect(res.statusCode).toBe(500)
+    expect(res.json()).toMatchObject({ code: 'internal_error', detail: 'something went wrong on the server' })
+    expect(res.body).not.toMatch(/kaboom|duplicate|example\.test|23505/)
+    expect(JSON.stringify(errorLines()), 'the log has it').toMatch(/kaboom-errlog|duplicate key/)
+  })
+
+  it('passes on a fault we named ourselves', async () => {
+    const res = await app.inject({ method: 'GET', url: '/__errlog_ours', headers: H })
+    expect(res.json()).toMatchObject({ status: 500, code: 'page_tree_corrupt', detail: 'the page tree is broken' })
   })
 })

@@ -98,7 +98,7 @@ import { workspaceRemovalPlugin, isFrozenWrite } from './routes/workspace-remova
 import { accountDeletionPlugin } from './routes/account-deletion.js'
 import { dataExportPlugin } from './routes/data-export.js'
 import { leaveWorkspacePlugin } from './routes/leave-workspace.js'
-import { problem, problemFromLegacy, tooManyRequests, defaultProblemCode } from './problem.js'
+import { problem, problemFromLegacy, tooManyRequests, defaultProblemCode, isProblemCode } from './problem.js'
 import { maskLogUrl, maskLogLine } from './log-url.js'
 import { reportMemberActivity } from './activity/sink.js'
 import { allowedDuringDeletionHold, allowedWhileSeatPaused } from './auth/member-hold.js'
@@ -260,8 +260,12 @@ export async function buildApp(opts: BuildAppOpts = {}): Promise<FastifyInstance
       const headers = (err as { headers?: Record<string, string | number | string[] | undefined> }).headers
       if (headers) for (const [k, v] of Object.entries(headers)) if (v !== undefined) reply.header(k, v)
       const thrownCode = (err as { code?: unknown }).code
-      const message = String((err as Error | undefined)?.message ?? '')
-      return problem(reply, status, typeof thrownCode === 'string' && thrownCode !== '' ? thrownCode : defaultProblemCode(status), message, { message })
+      // A fault nobody foresaw is described in the log only. Its text can quote a query, an address or a
+      // file, and its code is the library's. One we threw on purpose names itself with a code of ours.
+      const foreseen = status < 500 || ((err as { statusCode?: number }).statusCode !== undefined && isProblemCode(thrownCode))
+      const message = foreseen ? String((err as Error | undefined)?.message ?? '') : 'something went wrong on the server'
+      const code = foreseen && typeof thrownCode === 'string' && thrownCode !== '' ? thrownCode : defaultProblemCode(status)
+      return problem(reply, status, code, message, { message })
     }
     req.log.error({ err }, 'the permission store refused a call; its text was withheld from the response')
     return problem(reply, status >= 500 ? status : 500, 'authz_store_error', 'the permission store refused this call', {
