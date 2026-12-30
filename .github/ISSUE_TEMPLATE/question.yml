@@ -1,0 +1,18 @@
+name: Question
+description: Ask about installing, running or using Wikistead
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What are you trying to do, and what have you tried? Leave out passwords, tokens and keys.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and how you run it
+      placeholder: 0.4.3 with Docker Compose
+    validations:
+      required: false

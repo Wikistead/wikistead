@@ -25,8 +25,8 @@ A good report lets us reproduce and fix quickly:
 
 - The type of issue (e.g. cross-tenant access, share-link/guest capability escalation,
   authorization bypass, XSS/sanitization, SSRF, secret exposure, denial of service).
-- The affected component and version/commit (`git rev-parse HEAD`) and your deployment
-  shape (self-hosted, dev, which middleware).
+- The affected component, the version (at the bottom of the account menu, or in the answer of
+  `/api/healthz`; from source, `git rev-parse HEAD`) and how you run it.
 - Step-by-step reproduction, proof-of-concept, or the request/response involved.
 - The impact you believe it has (what a malicious actor could read, write, or break),
   and any suggested remediation.

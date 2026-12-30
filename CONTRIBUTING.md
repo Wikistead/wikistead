@@ -6,7 +6,7 @@ is young, which keeps its licensing simple. This file will say so if the policy 
 
 ## Issues are welcome
 
-Bug reports and feature requests are welcome as
+Bug reports, feature requests and questions are welcome as
 [issues](https://github.com/wikistead/wikistead/issues/new/choose).
 
 - For a bug, give the steps to reproduce, what you expected, what happened, the version and your
