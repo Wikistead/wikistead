@@ -40,8 +40,10 @@ export function defaultProblemCode(status: number): string {
 
 // Legacy `{ error: 'some_code' }` bodies put the machine key in `error`, so a code-shaped string is reused.
 const CODE_SHAPE = /^[a-z][a-z0-9_]*$/
+/** Whether an error's `code` is one of ours. Those of libraries (`23505`, `ECONNREFUSED`) have another shape. */
+export const isProblemCode = (code: unknown): code is string => typeof code === 'string' && CODE_SHAPE.test(code)
 export function codeFromLegacyError(error: unknown, status: number): string {
-  return typeof error === 'string' && CODE_SHAPE.test(error) ? error : defaultProblemCode(status)
+  return isProblemCode(error) ? error : defaultProblemCode(status)
 }
 
 // `title` is fixed per code: the code with its underscores read as spaces, first letter capitalised.
