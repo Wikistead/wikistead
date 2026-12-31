@@ -56,8 +56,9 @@ there is no database migration and no other step, and nobody has to sign in agai
 notes of 0.4.2 first. Then reload any page that was already open in a browser. If you run an OpenFGA server of your
 own, we recommend 1.19.0 or newer.
 
-If you run it from a checkout, run `docker compose --profile apps up -d --build` after the update, which closes the
-ports. If other machines could reach them before, somebody may have read or changed your data.
+If you run it from a checkout, run `docker compose --profile apps up -d --build` after the update, without
+`--profile apps` if you do not use it. This closes the ports. If other machines could reach them before, somebody may
+have read or changed your data.
 
 ## 0.4.2 (2026-12-29)
 
