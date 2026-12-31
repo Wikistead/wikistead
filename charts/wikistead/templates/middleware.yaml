@@ -140,6 +140,8 @@ spec:
           env:
             # The default level logs every request body, and a guest's check names the share link, whose id is its credential.
             - { name: OPENFGA_LOG_LEVEL, value: warn }
+            # By default OpenFGA runs all checks of a batch at once. Five at a time take as long and much less memory.
+            - { name: OPENFGA_MAX_CONCURRENT_CHECKS_PER_BATCH_CHECK, value: "5" }
             - { name: OPENFGA_DATASTORE_ENGINE, value: {{ .Values.openfga.datastoreEngine | quote }} }
             {{- include "wikistead.openfgaDatastoreEnv" . | nindent 12 }}
           ports: [{ containerPort: 8080 }, { containerPort: 8081 }]

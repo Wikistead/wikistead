@@ -74,7 +74,7 @@ services:
     restart: "no"
 
   openfga-migrate:
-    image: openfga/openfga:v1.18.3
+    image: openfga/openfga:v1.23.1
     command: migrate
     environment:
       OPENFGA_DATASTORE_ENGINE: postgres
@@ -88,7 +88,7 @@ services:
     restart: "no"
 
   openfga:
-    image: openfga/openfga:v1.18.3
+    image: openfga/openfga:v1.23.1
     command: run
     environment:
       OPENFGA_DATASTORE_ENGINE: postgres
@@ -98,6 +98,8 @@ services:
       OPENFGA_LOG_LEVEL: warn
       # FGA shares Postgres with the app, so the cap bounds its share of connections.
       OPENFGA_DATASTORE_MAX_OPEN_CONNS: "10"
+      # By default OpenFGA runs all checks of a batch at once. Five at a time take as long and much less memory.
+      OPENFGA_MAX_CONCURRENT_CHECKS_PER_BATCH_CHECK: "5"
       OPENFGA_PLAYGROUND_ENABLED: "false"
     healthcheck:
       test: ["CMD", "/usr/local/bin/grpc_health_probe", "-addr=127.0.0.1:8081"]

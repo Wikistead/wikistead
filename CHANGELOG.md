@@ -30,6 +30,9 @@ it was restarted. If you run your own server, we recommend updating.
   stop, or that person got no automatic links until the next restart. The next request now tries again.
 - When something unexpected went wrong, an API answer could carry the text of the internal error, such as the name of
   an internal host. The answer now says only that something went wrong on the server, and the text goes to the log.
+- When the database was busy, the bundled OpenFGA, which decides who may open what, could stop answering until it was
+  restarted, and no page opened. It could also run out of memory. Wikistead now installs OpenFGA 1.23.1, which ends
+  such waits, and lets it run fewer checks at once.
 
 ### Changed
 
@@ -50,7 +53,8 @@ it was restarted. If you run your own server, we recommend updating.
 
 Follow [Upgrading](https://github.com/wikistead/wikistead/blob/v0.4.3/docs/self-hosting.md#upgrading). From 0.4.2
 there is no database migration and no other step, and nobody has to sign in again. From an older version, read the
-notes of 0.4.2 first. Then reload any page that was already open in a browser.
+notes of 0.4.2 first. Then reload any page that was already open in a browser. If you run an OpenFGA server of your
+own, we recommend 1.19.0 or newer.
 
 If you run it from a checkout, run `docker compose --profile apps up -d --build` after the update, which closes the
 ports. If other machines could reach them before, somebody may have read or changed your data.
