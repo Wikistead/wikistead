@@ -143,7 +143,7 @@ openfga:
   enabled: true
   # Fixed version: the datastore migration runs at every start, so a floating tag could change the
   # authorization store's schema unannounced.
-  image: openfga/openfga:v1.18.3
+  image: openfga/openfga:v1.23.1
   # `memory` loses every tuple on restart, so the server refuses to start in production without `postgres`.
   datastoreEngine: postgres
   # Defaults to the bundled postgres, as OpenFGA's own `openfga` role (never the bootstrap superuser). A URI of your own may use
