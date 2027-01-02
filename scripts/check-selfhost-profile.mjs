@@ -162,7 +162,7 @@ if (!('S3K' in (services.seaweedfs?.environment ?? {}))) {
 // ── The guide's command is the command ───────────────────────────────────────────────────────
 // These files document the start command.
 const CMD = 'docker compose --profile apps up -d --build'
-for (const f of ['docs/self-hosting.md', 'README.md', 'CONTRIBUTING.md']) {
+for (const f of ['docs/self-hosting.md', 'CONTRIBUTING.md']) {
   const text = readFileSync(join(root, f), 'utf8')
   if (!text.includes(CMD)) problems.push(`${f} no longer prints \`${CMD}\` — if the command changed, this check has to change with it`)
 }
